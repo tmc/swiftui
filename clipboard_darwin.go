@@ -4,6 +4,7 @@ package swiftui
 
 import (
 	"errors"
+	"runtime"
 
 	"github.com/ebitengine/purego/objc"
 )
@@ -28,6 +29,10 @@ func CopyText(text string) {
 }
 
 func writeAppKitClipboard(text string) bool {
+	// The autorelease pool belongs to the OS thread through the last send.
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+
 	sel := objc.RegisterName
 	pool := objc.ID(objc.GetClass("NSAutoreleasePool")).Send(sel("new"))
 	defer pool.Send(sel("drain"))
