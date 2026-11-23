@@ -27,10 +27,14 @@ const (
 	chartExplicitXLabels
 	chartAutomaticGridLabels
 	chartRoundedGridLabels
+	chartUnroundedGridLabels
+	chartAutomaticXLabels
+	chartExplicitNumericGridY
+	chartExplicitNumericGridLabelsY
 )
 
 func (style chartAxisStyle) xAxis() bool {
-	return style == chartDateTicks || style == chartCategoryTicks || style == chartExplicitX || style == chartExplicitNumericX || style == chartExplicitXLabels
+	return style == chartDateTicks || style == chartCategoryTicks || style == chartExplicitX || style == chartExplicitNumericX || style == chartExplicitXLabels || style == chartAutomaticXLabels
 }
 
 // ChartXHourMinuteAxis uses native calendar minute ticks and Foundation
@@ -115,15 +119,15 @@ func (v View) chartStyledAxis(style chartAxisStyle, makeMarks func(*Scope, *char
 }
 
 func trainingAxisValues(c *chartsaxis.Library, style chartAxisStyle, count int) (*chartsaxis.AxisMarkValues, error) {
-	if style == chartCategoryTicks {
+	if style == chartCategoryTicks || style == chartAutomaticXLabels {
 		values := c.AxisMarkValues().Automatic()
 		if values == nil {
 			return nil, chartAxisError(c)
 		}
 		return values, nil
 	}
-	if style == chartRoundedGrid || style == chartRoundedGridLabels {
-		return trainingAxisRoundedStride(c, count)
+	if style == chartRoundedGrid || style == chartRoundedGridLabels || style == chartUnroundedGridLabels {
+		return trainingAxisStride(c, count, style != chartUnroundedGridLabels)
 	}
 	round := false
 	if style == chartAutomaticGrid || style == chartAutomaticGridLabels {
@@ -167,7 +171,7 @@ func trainingAxisMark(c *chartsaxis.Library, style chartAxisStyle) (swiftValue, 
 	if err != nil {
 		return swiftValue{}, err
 	}
-	if style == chartExplicitXLabels {
+	if style == chartExplicitXLabels || style == chartAutomaticXLabels {
 		return swiftValue{rawLabel}, nil
 	}
 	defer rawLabel.Close()
@@ -185,7 +189,7 @@ func trainingAxisMark(c *chartsaxis.Library, style chartAxisStyle) (swiftValue, 
 		if grid == nil {
 			return swiftValue{}, fmt.Errorf("ui: chart axis grid: %w", chartAxisError(c))
 		}
-		if style == chartAutomaticGridLabels || style == chartRoundedGridLabels {
+		if style == chartAutomaticGridLabels || style == chartRoundedGridLabels || style == chartUnroundedGridLabels || style == chartExplicitNumericGridLabelsY {
 			return packChartAxis(c, grid, swiftValue{rawLabel})
 		}
 		tick, err := copiedTrainingAxisTick(c, native, style)
@@ -345,7 +349,7 @@ func chartTimeFormatError(c *chartstimeformat.Library) error {
 	return swiftgo.ErrClosed
 }
 
-func trainingAxisRoundedStride(c *chartsaxis.Library, step int) (*chartsaxis.AxisMarkValues, error) {
+func trainingAxisStride(c *chartsaxis.Library, step int, round bool) (*chartsaxis.AxisMarkValues, error) {
 	lib := c.SwiftLibrary()
 	typ, err := lib.TypeByMangledName("Sd")
 	if err != nil {
@@ -359,6 +363,5 @@ func trainingAxisRoundedStride(c *chartsaxis.Library, step int) (*chartsaxis.Axi
 		return nil, err
 	}
 	defer box.Close()
-	round := true
 	return c.AxisMarkValues().StrideByRoundLowerBound(swiftValue{box}, &round, &round)
 }

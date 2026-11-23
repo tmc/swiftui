@@ -48,6 +48,26 @@ func (v View) ChartYGridStrideLabels(step int) View {
 	return v.chartTrainingAxis(chartRoundedGridLabels, step)
 }
 
+// ChartXCategoryAxisLabels draws native categorical X labels without tick strokes.
+func (v View) ChartXCategoryAxisLabels() View {
+	return v.chartTrainingAxis(chartAutomaticXLabels, 1)
+}
+
+// ChartYNumberGridValues uses explicitly positioned numeric labels, ticks and grid lines.
+func (v View) ChartYNumberGridValues(values []float64) View {
+	return chartExplicitAxis(v, chartExplicitNumericGridY, "Sd", values)
+}
+
+// ChartYNumberGridLabels draws dashed lines and labels at explicit numeric positions.
+func (v View) ChartYNumberGridLabels(values []float64) View {
+	return chartExplicitAxis(v, chartExplicitNumericGridLabelsY, "Sd", values)
+}
+
+// ChartYUnroundedGridStrideLabels draws the numeric major grid and labels at unrounded strides.
+func (v View) ChartYUnroundedGridStrideLabels(step int) View {
+	return v.chartTrainingAxis(chartUnroundedGridLabels, step)
+}
+
 func chartExplicitAxis[T string | int | float64](v View, style chartAxisStyle, metadata string, values []T) View {
 	values = slices.Clone(values)
 	return v.chartStyledAxis(style, func(s *Scope, c *chartsaxis.Library, preset *chartsaxis.AxisMarkPreset, position *chartsaxis.AxisMarkPosition, builder chartAxisBuilder) (*chartAxisMarks, error) {
