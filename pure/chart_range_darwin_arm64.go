@@ -70,6 +70,10 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 			*option = &value
 		}
 	}
+	var symbol View
+	if opts.PointSymbol != nil {
+		symbol = *opts.PointSymbol
+	}
 	series := make([]CategoryIntervalSeries, len(input))
 	hasMarks := false
 	for i, row := range input {
@@ -107,6 +111,18 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 				return nil, fmt.Errorf("ui: category interval grouping axis: %w", err)
 			}
 		}
+		var symbolBody *swiftgo.Value
+		if !symbol.IsEmpty() {
+			body, err := symbol.Materialize(s)
+			if err != nil {
+				return nil, err
+			}
+			symbolBody, err = copyChartValue(c.SwiftLibrary(), body.SwiftValue())
+			if err != nil {
+				return nil, err
+			}
+			defer symbolBody.Close()
+		}
 		var marks []chartsbind.ChartContent
 		for i, row := range series {
 			if len(row.Ranges)+len(row.Whiskers) == 0 {
@@ -140,6 +156,16 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 					return nil, fmt.Errorf("ui: series %d mark %d: %w", i, a.mark, err)
 				}
 				parts[a.mark] = result
+			}
+			if symbolBody != nil {
+				for index := len(row.Ranges) + 3; index < len(parts); index += 4 {
+					result, err := c.SymbolSymbol(parts[index], chartsbind.ValueBuilder[swiftValue]{Fallback: swiftValue{symbolBody}})
+					if err != nil {
+						return nil, fmt.Errorf("ui: series %d point symbol: %w", i, err)
+					}
+					s.Track(result)
+					parts[index] = result
+				}
 			}
 			marks = append(marks, parts...)
 		}

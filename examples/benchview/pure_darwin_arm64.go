@@ -289,14 +289,17 @@ func absolutePreview(table tableView) ui.View {
 	}
 	whiskerOpacity, pointArea := 0.55, math.Pi*25
 	opts := ui.ChartIntervalOptions{
-		Annotations: labels, WhiskerOpacity: &whiskerOpacity, PointArea: &pointArea, HideWhiskersFromAccessibility: true,
+		Annotations: labels, Accessibility: absoluteAccessibility(table), WhiskerOpacity: &whiskerOpacity,
+		PointArea: &pointArea, HideWhiskersFromAccessibility: true, WhiskerColors: style.Colors, AutomaticPositionAxis: true,
 	}
 	if len(series) > 1 {
 		pointOpacity := 0.95
 		opts.PointOpacity = &pointOpacity
+		opts.PointSymbol = absolutePointSymbol()
 	}
 	chart := ui.GroupedCategoryIntervalChartWithOptions(table.Metric, "Benchmark", "Input", series, style, opts).
 		ChartYDomain(categories).
+		ChartYCategoryAxisLabels().
 		ChartXScale(&ui.Chart3DNumericDomain{Lower: 0, Upper: maxValue * 1.08}, ui.Chart3DScaleAutomatic).
 		ChartXNumericAxis(compactAxisValue).
 		ChartXAxisLabel(table.Metric)
@@ -374,18 +377,57 @@ func absoluteMarks(table tableView) ([]ui.CategoryIntervalSeries, []string, ui.C
 	return series, categories, benchChartStyle(table.Configs, 0), annotations
 }
 
+func absoluteAccessibility(table tableView) []ui.ChartIntervalAccessibility {
+	indices := make([]int, len(table.Configs))
+	var specs []ui.ChartIntervalAccessibility
+	for _, row := range table.Rows {
+		for i, cell := range row.Cells {
+			if i >= len(indices) || !cell.HasValue || !cell.Stat.OK {
+				continue
+			}
+			specs = append(specs, ui.ChartIntervalAccessibility{
+				Series: i, Index: indices[i], Target: ui.ChartAnnotationWhiskerPoint,
+				Label: fmt.Sprintf("%s %s", row.Name, table.Configs[i]), Value: cell.Value,
+			})
+			indices[i]++
+		}
+	}
+	return specs
+}
+
+func deltaAccessibility(table tableView) []ui.ChartIntervalAccessibility {
+	indices := make([]int, len(table.Configs))
+	var specs []ui.ChartIntervalAccessibility
+	for _, row := range table.Rows {
+		for i := 1; i < len(row.Cells) && i < len(indices); i++ {
+			cell := row.Cells[i]
+			if !cell.HasDelta {
+				continue
+			}
+			specs = append(specs, ui.ChartIntervalAccessibility{
+				Series: i - 1, Index: indices[i], Target: ui.ChartAnnotationRange,
+				Label: fmt.Sprintf("%s %s delta", row.Name, table.Configs[i]), Value: formatDeltaPercent(cell.DeltaPct),
+			})
+			indices[i]++
+		}
+	}
+	return specs
+}
+
 func deltaPreview(table tableView) ui.View {
 	series, categories, labels, maxAbs := deltaMarks(table)
 	height := math.Min(300, math.Max(170, 90+26*float64(len(categories))))
 	rangeOpacity := 0.9
 	chart := ui.GroupedCategoryIntervalChartWithOptions("Delta", "Benchmark", "Input", series, benchChartStyle(table.Configs[1:], 1), ui.ChartIntervalOptions{
-		Annotations: labels, RangeOpacity: &rangeOpacity,
+		Annotations: labels, Accessibility: deltaAccessibility(table), RangeOpacity: &rangeOpacity,
+		RangeCornerRadius: 5, AutomaticPositionAxis: true,
 		Reference: &ui.ChartVerticalReference{
 			Label: "Baseline", X: 0, Color: ui.ColorRGBA(1, 1, 1, 0.35),
 			LineWidth: 1, Dash: []float64{3, 3}, AccessibilityHidden: true,
 		},
 	}).
 		ChartYDomain(categories).
+		ChartYCategoryAxisLabels().
 		ChartXScale(&ui.Chart3DNumericDomain{Lower: -maxAbs * 1.15, Upper: maxAbs * 1.15}, ui.Chart3DScaleAutomatic).
 		ChartXNumericAxis(percentAxisValue).
 		ChartXAxisLabel("delta %").

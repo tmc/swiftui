@@ -24,3 +24,19 @@ The delta chart shows grouped changes from zero with signed range labels.
 Both use the report's explicit scale domains, and the delta chart has
 a dashed zero reference line. The X axes use the legacy compact and percent formatters, with
 monospaced labels and native grid lines. Some legacy styling remains pending.
+
+## Complete stock build
+
+The complete stock build adds the legacy inset point outline to the
+generated arm64 renderer. It uses the same pinned local SwiftGo module
+and file proxy as the Charts Showcase. Follow the setup in
+[Charts Showcase](../charts/README.md#build-with-the-local-swiftgo-revision)
+and substitute this build command, with the same environment.
+
+```sh
+./examples/benchview/build-pure.sh release-build -o "$scratch/benchview"
+"$scratch/benchview" baseline.txt current.txt
+```
+
+The ordinary tagged build continues to use the published SwiftGo pin and
+the native stock symbol without an inset outline.

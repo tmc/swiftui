@@ -39,6 +39,7 @@ type ChartIntervalOptions struct {
 	Reference                                  *ChartVerticalReference
 	RangeOpacity, WhiskerOpacity, PointOpacity *float64
 	PointArea                                  *float64
+	PointSymbol                                *View
 	HideWhiskersFromAccessibility              bool
 	RangeCornerRadius                          float64
 	WhiskerColors                              []ChartSeriesColor
