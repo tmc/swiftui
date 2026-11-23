@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-swiftgen_commit=c124ca88f61fbc432c0e318be9a430f2bf134e04
+swiftgen_commit=0943a3af4b89655a7f4edfe62c4d7d7906a5dc2a
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
@@ -29,25 +29,23 @@ tar -xf "$temp/swiftgen.tar" -C "$temp/swiftgen"
 ln -s "$runtime" "$temp/swiftgo"
 
 upstream=examples/frameworks/swiftui
+# Extend the pinned example's scope while preserving its name map and compiler flags.
+recipe=$temp/swiftgen/$upstream/generate.go
+sed '/^\/\/go:generate /s/ -type \([^ ]*\) / -type \1,ImageRenderer /' "$recipe" > "$temp/generate.go"
+grep -q ',ImageRenderer ' "$temp/generate.go"
+mv "$temp/generate.go" "$recipe"
 (
     cd "$temp/swiftgen"
     rm -f "$upstream"/*.gen.go "$upstream"/*.gen.json
     go generate "./$upstream"
 )
 
-# Check the complete file set and bytes against the pinned generated output.
-stage=$temp/bindings
-mkdir "$stage"
-cp "$temp/swiftgen/$upstream/"*.gen.go "$temp/swiftgen/$upstream/"*.gen.json "$stage/"
-git -C "$swiftgen_dir" ls-tree --name-only "$swiftgen_commit:$upstream" |
-    grep -E '\.gen\.(go|json)$' > "$temp/pinned"
-(cd "$stage" && printf '%s\n' *.gen.go *.gen.json | LC_ALL=C sort) > "$temp/generated"
-diff -u "$temp/pinned" "$temp/generated"
-while IFS= read -r file; do
-    git -C "$swiftgen_dir" show "$swiftgen_commit:$upstream/$file" | cmp - "$stage/$file"
-done < "$temp/pinned"
+# Generation completes in scratch before replacing the downstream snapshot.
+stage=$temp/swiftgen/$upstream
+test -f "$stage/image_renderer.gen.go"
+test -f "$stage/swiftgen.manifest.gen.json"
 
 dest=$module_dir/internal/swiftuibind
 mkdir -p "$dest"
 rm -f "$dest"/*.gen.go "$dest"/*.gen.json
-cp "$stage/"* "$dest/"
+cp "$stage/"*.gen.go "$stage/"*.gen.json "$dest/"

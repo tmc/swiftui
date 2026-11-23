@@ -121,6 +121,7 @@
   "horizontal_edge.gen.go",
   "image.gen.go",
   "image_dynamic_range.gen.go",
+  "image_renderer.gen.go",
   "image_resource.gen.go",
   "interface_orientation.gen.go",
   "key_equivalent.gen.go",

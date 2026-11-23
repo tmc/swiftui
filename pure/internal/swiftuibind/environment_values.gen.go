@@ -1620,6 +1620,31 @@ func (v *EnvironmentValues) DocumentConfiguration() *DocumentConfiguration {
 	return &DocumentConfiguration{lib: v.lib, val: retVal}
 }
 
+var planEnvironmentValuesUndoManager = swiftcall.Plan{
+	Symbol: "$s7SwiftUI17EnvironmentValuesV11undoManagerSo06NSUndoF0CSgvg",
+	Self:   swiftcall.SelfPointer,
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// UndoManager reads Swift property EnvironmentValues.undoManager. It returns zero for nil. The caller must release a nonzero Objective-C reference.
+func (v *EnvironmentValues) UndoManager() uintptr {
+	if v == nil || v.val == nil {
+		return 0
+	}
+	if err := v.lib.ready(); err != nil {
+		return 0
+	}
+	bp, err := v.lib.bind(planEnvironmentValuesUndoManager)
+	if err != nil {
+		return 0
+	}
+	res, err := bp.ExecuteOn(v.val, 0, nil)
+	if err != nil {
+		return 0
+	}
+	return res.R1
+}
+
 var planEnvironmentValuesOpenSettings = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI17EnvironmentValuesV12openSettingsAA04OpenF6ActionVvg",
 	Self:           swiftcall.SelfPointer,

@@ -485,6 +485,38 @@ func (v *Image) SymbolColorRenderingMode(mode *SymbolColorRenderingMode) *Image 
 	return &Image{lib: v.lib, val: retVal}
 }
 
+var planImageTypeMainNamedBundle = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV16_mainNamedBundleSo8NSBundleCSgvgZ",
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// MainNamedBundle reads Swift property Image._mainNamedBundle. It returns zero for nil. The caller must release a nonzero Objective-C reference.
+func (t ImageType) MainNamedBundle() uintptr {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallMainNamedBundle()
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallMainNamedBundle() (uintptr, error) {
+	if err := t.lib.ready(); err != nil {
+		return 0, err
+	}
+	bp, err := t.lib.bind(planImageTypeMainNamedBundle)
+	if err != nil {
+		return 0, err
+	}
+	res, err := bp.Execute(0, 0, nil)
+	if err != nil {
+		return 0, err
+	}
+	return res.R1, nil
+}
+
+// ImageMainNamedBundle reads Swift property Image._mainNamedBundle.
+func ImageMainNamedBundle() uintptr {
+	return Default().Image().MainNamedBundle()
+}
+
 var planImageTypeNewSystemName = swiftcall.Plan{
 	Symbol: "$s7SwiftUI5ImageV10systemNameACSS_tcfC",
 	Args: []swiftcall.ArgSpec{

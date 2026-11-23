@@ -1729,6 +1729,41 @@ func (v *Color) ResolveHDR(environment *EnvironmentValues) *ColorResolvedHDR {
 	return &ColorResolvedHDR{lib: v.lib, val: retVal}
 }
 
+var planColorCgColor = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ColorV02cgC0So10CGColorRefaSgvg",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// CgColor reads Swift property Color.cgColor. It returns zero for nil. The caller must release a nonzero Objective-C reference.
+func (v *Color) CgColor() uintptr {
+	if v == nil || v.val == nil {
+		return 0
+	}
+	if err := v.lib.ready(); err != nil {
+		return 0
+	}
+	bp, err := v.lib.bind(planColorCgColor)
+	if err != nil {
+		return 0
+	}
+	vptr0, err := v.val.PointerFor(v.lib.lib)
+	if err != nil {
+		return 0
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(*(*uintptr)(vptr0)),
+	}
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(v.val)
+	if err != nil {
+		return 0
+	}
+	return res.R1
+}
+
 var planColorHash = swiftcall.Plan{
 	Symbol: "$s7SwiftUI5ColorV4hash4intoys6HasherVz_tF",
 	Args: []swiftcall.ArgSpec{
@@ -1917,6 +1952,38 @@ func (v *Color) HashValue() (int, error) {
 		return 0, err
 	}
 	return int(res.R1), nil
+}
+
+var planColorTypeMainNamedBundle = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ColorV16_mainNamedBundleSo8NSBundleCSgvgZ",
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// MainNamedBundle reads Swift property Color._mainNamedBundle. It returns zero for nil. The caller must release a nonzero Objective-C reference.
+func (t ColorType) MainNamedBundle() uintptr {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallMainNamedBundle()
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ColorType) swiftgenCallMainNamedBundle() (uintptr, error) {
+	if err := t.lib.ready(); err != nil {
+		return 0, err
+	}
+	bp, err := t.lib.bind(planColorTypeMainNamedBundle)
+	if err != nil {
+		return 0, err
+	}
+	res, err := bp.Execute(0, 0, nil)
+	if err != nil {
+		return 0, err
+	}
+	return res.R1, nil
+}
+
+// ColorMainNamedBundle reads Swift property Color._mainNamedBundle.
+func ColorMainNamedBundle() uintptr {
+	return Default().Color().MainNamedBundle()
 }
 
 var planColorTypeNewColorResource = swiftcall.Plan{
