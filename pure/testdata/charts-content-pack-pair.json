@@ -1,0 +1,5 @@
+{
+  "goName": "BuildChartContentPair",
+  "builder": "Charts.ChartContentBuilder.buildBlock",
+  "protocol": "Charts.ChartContent"
+}

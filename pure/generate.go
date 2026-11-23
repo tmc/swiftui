@@ -6,4 +6,6 @@ package pure
 
 //go:generate bash generate-charts-axis.sh
 
+//go:generate bash generate-charts-content-pair.sh
+
 //go:generate bash generate-training-bindings.sh
