@@ -18,6 +18,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+	"github.com/tmc/swiftui/quicklook/native"
 )
 
 type document struct {
@@ -117,20 +118,16 @@ func stringObject(s string) objc.ID {
 }
 
 type previewSession struct {
-	app, controller, item, panel, view objc.ID
-	closing                            bool
+	app, controller, panel objc.ID
+	path, title            string
+	preview                *native.Preview
+	closing                bool
 }
 
 func showDocument(doc document) error {
-	for _, path := range []string{
-		"/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
-		"/System/Library/Frameworks/QuickLookUI.framework/Versions/A/QuickLookUI",
-	} {
-		// AppKit and Quick Look keep their ObjC classes registered for the
-		// process lifetime. The framework handles deliberately stay open.
-		if _, err := purego.Dlopen(path, purego.RTLD_NOW|purego.RTLD_GLOBAL); err != nil {
-			return fmt.Errorf("open %s: %w", filepath.Base(path), err)
-		}
+	const appKit = "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit"
+	if _, err := purego.Dlopen(appKit, purego.RTLD_NOW|purego.RTLD_GLOBAL); err != nil {
+		return fmt.Errorf("open AppKit: %w", err)
 	}
 	pool := send(class("NSAutoreleasePool"), "new")
 	defer send(pool, "drain")
@@ -147,14 +144,7 @@ func showDocument(doc document) error {
 	send(window, "setReleasedWhenClosed:", false)
 	send(window, "setTitle:", stringObject("QuickLook Preview"))
 
-	item := send(class("NSURL"), "fileURLWithPath:", stringObject(doc.path))
-	if item == 0 {
-		return fmt.Errorf("create URL for %s", doc.path)
-	}
-	send(item, "retain")
-	defer send(item, "release")
-
-	session := &previewSession{app: app, item: item}
+	session := &previewSession{app: app, path: doc.path, title: doc.name}
 	controller, err := session.newController(window)
 	if err != nil {
 		return err
@@ -209,7 +199,9 @@ func (s *previewSession) newController(window objc.ID) (objc.ID, error) {
 			}},
 			{Cmd: sel("windowWillClose:"), Fn: func(_ objc.ID, _ objc.SEL, notice objc.ID) {
 				if send(notice, "object") == s.panel {
-					send(s.view, "setPreviewItem:", objc.ID(0))
+					if err := s.preview.SetActive(false); err != nil {
+						log.Print(err)
+					}
 					return
 				}
 				s.closePanel()
@@ -243,22 +235,28 @@ func (s *previewSession) showPanel() error {
 		if panel == 0 {
 			return fmt.Errorf("create native Quick Look panel")
 		}
-		view := send(send(class("QLPreviewView"), "alloc"), "initWithFrame:", frame)
-		if view == 0 {
+		preview, err := native.Open(s.path)
+		if err != nil {
 			send(panel, "release")
-			return fmt.Errorf("create native Quick Look view")
+			return err
 		}
-		// Keep one native preview view across preview-window dismissals.
-		// QLPreviewView.close is permanent and belongs to session teardown.
-		send(view, "setShouldCloseWithWindow:", false)
-		s.panel, s.view = panel, view
+		if err := preview.WithNSView(func(view objc.ID) error {
+			send(view, "setFrame:", frame)
+			send(panel, "setContentView:", view)
+			return nil
+		}); err != nil {
+			_ = preview.Close()
+			send(panel, "release")
+			return err
+		}
+		s.panel, s.preview = panel, preview
 		send(panel, "setReleasedWhenClosed:", false)
 		send(panel, "setDelegate:", s.controller)
-		send(panel, "setTitle:", send(s.item, "lastPathComponent"))
-		send(panel, "setContentView:", view)
+		send(panel, "setTitle:", stringObject(s.title))
 		send(panel, "center")
+	} else if err := s.preview.SetActive(true); err != nil {
+		return err
 	}
-	send(s.view, "setPreviewItem:", s.item)
 	send(s.panel, "makeKeyAndOrderFront:", objc.ID(0))
 	return nil
 }
@@ -270,12 +268,12 @@ func (s *previewSession) closePanel() {
 	s.closing = true
 	if s.panel != 0 {
 		send(s.panel, "setDelegate:", objc.ID(0))
-		send(s.view, "setPreviewItem:", objc.ID(0))
-		send(s.view, "close")
+		if err := s.preview.Close(); err != nil {
+			log.Print(err)
+		}
 		send(s.panel, "close")
-		send(s.view, "release")
 		send(s.panel, "release")
-		s.view, s.panel = 0, 0
+		s.preview, s.panel = nil, 0
 	}
 }
 
