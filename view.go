@@ -453,6 +453,9 @@ func (v View) viewPtr() uintptr { return v.ptr }
 // This is used by companion packages (e.g. charts) that construct
 // views via their own Swift bridge functions.
 func ViewFromPointer(ptr uintptr) View {
+	if stockOnlyBridge && ptr != 0 {
+		panic(Err())
+	}
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 

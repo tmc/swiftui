@@ -20,7 +20,9 @@ const rootBridgeChild = "SWIFTUI_TEST_ROOT_BRIDGE_CHILD"
 
 func TestRootBridgeInitialization(t *testing.T) {
 	mode := "eager"
-	if lazyBridge {
+	if stockOnlyBridge {
+		mode = "failure"
+	} else if lazyBridge {
 		mode = "lazy"
 	}
 	bin, err := os.Executable()

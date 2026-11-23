@@ -3,17 +3,12 @@
 package swiftui
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"sync"
 
 	"github.com/tmc/swiftui/internal/bridgeutil"
-	embeddedbridge "github.com/tmc/swiftui/internal/embeddedbridge"
 
 	"github.com/ebitengine/purego"
 )
@@ -120,103 +115,6 @@ func discoverBuiltDylib() (string, error) {
 		return "", fmt.Errorf("swiftui: %w", err)
 	}
 	return path, nil
-}
-
-func embeddedBridgeCacheDir() (string, error) {
-	dir, err := bridgeutil.SwiftUICacheDir("bridge-cache")
-	if err != nil {
-		return "", fmt.Errorf("swiftui: %w", err)
-	}
-	return dir, nil
-}
-
-func embeddedBridgeMatches(path string, want [32]byte) (bool, error) {
-	info, err := os.Lstat(path)
-	if err != nil {
-		if os.IsNotExist(err) {
-			return false, nil
-		}
-		return false, fmt.Errorf("swiftui: stat embedded bridge cache: %w", err)
-	}
-	if !info.Mode().IsRegular() {
-		return false, fmt.Errorf("swiftui: embedded bridge cache entry %s is not a regular file", path)
-	}
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return false, fmt.Errorf("swiftui: read embedded bridge cache: %w", err)
-	}
-	return sha256.Sum256(data) == want, nil
-}
-
-func materializeEmbeddedBridge(data []byte, name string) (string, error) {
-	if len(data) == 0 {
-		return "", nil
-	}
-	if name == "" {
-		name = "libSwiftUIBridge.dylib"
-	}
-	sum := sha256.Sum256(data)
-	cacheDir, err := embeddedBridgeCacheDir()
-	if err != nil {
-		return "", err
-	}
-	path := filepath.Join(cacheDir, hex.EncodeToString(sum[:])+"-"+name)
-	if ok, err := embeddedBridgeMatches(path, sum); err != nil {
-		return "", err
-	} else if ok {
-		return path, nil
-	}
-	tmp, err := os.CreateTemp(cacheDir, name+".*.tmp")
-	if err != nil {
-		return "", fmt.Errorf("swiftui: create embedded bridge temp file: %w", err)
-	}
-	tmpPath := tmp.Name()
-	defer os.Remove(tmpPath)
-	if _, err := tmp.Write(data); err != nil {
-		_ = tmp.Close()
-		return "", fmt.Errorf("swiftui: write embedded bridge: %w", err)
-	}
-	if err := tmp.Close(); err != nil {
-		return "", fmt.Errorf("swiftui: close embedded bridge temp file: %w", err)
-	}
-	if err := os.Chmod(tmpPath, 0o500); err != nil {
-		return "", fmt.Errorf("swiftui: chmod embedded bridge temp file: %w", err)
-	}
-	if err := os.Rename(tmpPath, path); err != nil {
-		if ok, matchErr := embeddedBridgeMatches(path, sum); matchErr == nil && ok {
-			return path, nil
-		} else if matchErr != nil {
-			return "", matchErr
-		}
-		return "", fmt.Errorf("swiftui: finalize embedded bridge: %w", err)
-	}
-	if ok, err := embeddedBridgeMatches(path, sum); err != nil {
-		return "", err
-	} else if ok {
-		return path, nil
-	}
-	return "", fmt.Errorf("swiftui: embedded bridge cache verification failed")
-}
-
-func loadEmbeddedBridge() (uintptr, error) {
-	data, name := embeddedbridge.Payload()
-	if len(data) == 0 {
-		return 0, nil
-	}
-	path, err := materializeEmbeddedBridge(data, name)
-	if err != nil {
-		return 0, err
-	}
-	handle, err := purego.Dlopen(path, purego.RTLD_LAZY|purego.RTLD_GLOBAL)
-	if err != nil {
-		return 0, fmt.Errorf("swiftui: dlopen embedded bridge %s: %w", path, err)
-	}
-	return handle, nil
-}
-
-// buildSwiftBridge builds the vendored Swift bridge dylib if it doesn't already exist.
-func buildSwiftBridge() (string, error) {
-	return bridgeutil.BuildSwiftBridge(swiftBridgeDir(), "libSwiftUIBridge.dylib", "swiftui")
 }
 
 // tryRegisterLibFunc attempts to register a C function from the dylib.
@@ -564,77 +462,8 @@ var (
 )
 
 func loadBridge() {
-	// Search order:
-	//  1. explicit env override
-	//  2. existing build outputs
-	//  3. embedded payload cache
-	//  4. local rebuild into secure scratch cache
-	//  5. compatibility fallback paths
-	var lastErr error
-
-	if path := os.Getenv("LIBSWIFTUI_BRIDGE_PATH"); path != "" {
-		var err error
-		libHandle, err = purego.Dlopen(path, purego.RTLD_LAZY|purego.RTLD_GLOBAL)
-		if err != nil {
-			lastErr = err
-		}
-	}
-
-	if libHandle == 0 {
-		if path, err := discoverBuiltDylib(); err == nil {
-			libHandle, err = purego.Dlopen(path, purego.RTLD_LAZY|purego.RTLD_GLOBAL)
-			if err != nil {
-				lastErr = err
-			}
-		} else {
-			lastErr = err
-		}
-	}
-
-	// Try embedded bridge payload before any untrusted search path.
-	if libHandle == 0 {
-		if handle, err := loadEmbeddedBridge(); err == nil {
-			libHandle = handle
-		} else {
-			lastErr = err
-		}
-	}
-
-	// Auto-build from vendored Swift source if needed.
-	if libHandle == 0 {
-		if path, err := buildSwiftBridge(); err == nil {
-			libHandle, err = purego.Dlopen(path, purego.RTLD_LAZY|purego.RTLD_GLOBAL)
-			if err != nil {
-				lastErr = err
-			}
-		} else {
-			lastErr = err
-		}
-	}
-
-	// Compatibility fallback paths.
-	if libHandle == 0 {
-		for _, path := range []string{
-			"libSwiftUIBridge.dylib",
-			"/usr/local/lib/libSwiftUIBridge.dylib",
-		} {
-			var err error
-			libHandle, err = purego.Dlopen(path, purego.RTLD_LAZY|purego.RTLD_GLOBAL)
-			if err == nil {
-				break
-			}
-			lastErr = err
-		}
-	}
-
-	if libHandle == 0 {
-		if _, err := exec.LookPath("swift"); err != nil {
-			loadErr = fmt.Errorf("swiftui: swift toolchain not found; install Xcode or Command Line Tools")
-		} else if lastErr != nil {
-			loadErr = fmt.Errorf("swiftui: failed to load bridge dylib: %w", lastErr)
-		} else {
-			loadErr = fmt.Errorf("swiftui: bridge dylib not loaded")
-		}
+	libHandle, loadErr = loadNativeBridge()
+	if stockOnlyBridge || libHandle == 0 {
 		setUnavailableStubs()
 		return
 	}

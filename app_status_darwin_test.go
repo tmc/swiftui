@@ -24,6 +24,9 @@ func TestBareStatusLifecycle(t *testing.T) {
 	}
 	var receipts [2]string
 	for i, mode := range []string{"legacy", "native"} {
+		if stockOnlyBridge && mode == "legacy" {
+			continue
+		}
 		ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 		cmd := exec.CommandContext(ctx, bin)
 		cmd.Env = append(os.Environ(), bareStatusChild+"="+mode)
@@ -39,7 +42,7 @@ func TestBareStatusLifecycle(t *testing.T) {
 			}
 		}
 	}
-	if receipts[0] == "" || receipts[0] != receipts[1] {
+	if receipts[1] == "" || (!stockOnlyBridge && receipts[0] != receipts[1]) {
 		t.Fatalf("legacy/native receipts differ: %q", receipts)
 	}
 }
@@ -185,15 +188,25 @@ func checkBareStatus(mode string) error {
 			}
 			fmt.Println("lazy root: no project image after bare status app")
 		}
-		if activeBareStatus.Load() != nil || !errors.Is(OpenWindow("unknown"), ErrAppNotRunning) {
-			return fmt.Errorf("native application retained status route after stop")
-		}
-		legacyCalled := false
-		_SUIRunApp = func(_ int32, _ uintptr, _ *byte, _, _ float64, _ int32, _, _ *byte, content uintptr, _, _ float64, _ int32) {
-			legacyCalled = content == 1
-		}
-		if err := RunMenuBar(config, View{ptr: 1}); err != nil || !legacyCalled {
-			return fmt.Errorf("nonempty popover did not retain raw bridge routing: %v", err)
+
+		if stockOnlyBridge {
+			if activeBareStatus.Load() != nil || OpenWindow("unknown") != Err() {
+				return fmt.Errorf("stock-only application retained status route after stop")
+			}
+			if err := RunMenuBar(config, View{ptr: 1}); err != Err() {
+				return fmt.Errorf("stock-only application accepted a raw popover: %v", err)
+			}
+		} else {
+			if activeBareStatus.Load() != nil || !errors.Is(OpenWindow("unknown"), ErrAppNotRunning) {
+				return fmt.Errorf("native application retained status route after stop")
+			}
+			legacyCalled := false
+			_SUIRunApp = func(_ int32, _ uintptr, _ *byte, _, _ float64, _ int32, _, _ *byte, content uintptr, _, _ float64, _ int32) {
+				legacyCalled = content == 1
+			}
+			if err := RunMenuBar(config, View{ptr: 1}); err != nil || !legacyCalled {
+				return fmt.Errorf("nonempty popover did not retain raw bridge routing: %v", err)
+			}
 		}
 	} else {
 		appState.mu.Lock()

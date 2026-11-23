@@ -40,6 +40,14 @@ lazy build, preset `Font` variables describe their fonts before the bridge is
 available. Use `Err()` to check availability instead of comparing a preset
 with the zero `Font` value.
 
+On macOS, build with `-tags swiftui_stock_only` to omit the root SwiftUI
+bridge payload. The root package still offers `OpenPanel`, `SavePanel`,
+`ClipboardWriteString`, `CopyText`, `PlaySystemSound`, and menu-bar items
+without hosted content. Legacy SwiftUI views and state require an ordinary
+build. In stock-only builds `Err()` reports that the legacy bridge is
+disabled, and a legacy constructor such as `Text` panics with that error
+and the symbol name. This tag affects the root package only.
+
 ## Quick start
 
 ```go
