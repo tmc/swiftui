@@ -101,36 +101,46 @@ func (v View) hierarchicalForeground(symbol string) View {
 
 // CircleStroke draws the stroke centered on the circle's boundary.
 func CircleStroke(color Color, lineWidth float64) View {
+	return shapeStroke(Circle(), color, lineWidth)
+}
+
+// RoundedRectangleStroke draws a stroke centered on the boundary of a rounded rectangle.
+func RoundedRectangleStroke(cornerRadius float64, color Color, lineWidth float64) View {
+	return shapeStroke(RoundedRectangle(cornerRadius), color, lineWidth)
+}
+
+func shapeStroke(shape View, color Color, lineWidth float64) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		lib := s.lib.SwiftLibrary()
 		rt, err := lib.Runtime()
 		if err != nil {
 			return nil, err
 		}
-		circleType, err := s.lib.Circle().SwiftType()
+		base, err := shape.Materialize(s)
 		if err != nil {
 			return nil, err
 		}
-		if circleType.Layout().Size != 0 {
-			return nil, fmt.Errorf("ui: expected zero-sized circle")
+		shapeType, err := base.SwiftType()
+		if err != nil {
+			return nil, err
 		}
 		shapeProto, err := s.lib.ShapeProtocol()
 		if err != nil {
 			return nil, err
 		}
-		circleWitness, err := circleType.WitnessTable(shapeProto)
+		shapeWitness, err := shapeType.WitnessTable(shapeProto)
 		if err != nil {
 			return nil, err
 		}
-		strokedType, err := rt.TypeByMangledName("7SwiftUI13_StrokedShapeVyAA6CircleVG")
+		strokedAccessor, err := lib.Resolve("$s7SwiftUI13_StrokedShapeVMa")
+		if err != nil {
+			return nil, err
+		}
+		strokedType, err := rt.InstantiateGeneric(strokedAccessor, shapeType.Pointer(), shapeWitness)
 		if err != nil {
 			return nil, err
 		}
 		strokedWitness, err := strokedType.WitnessTable(shapeProto)
-		if err != nil {
-			return nil, err
-		}
-		resultType, err := rt.TypeByMangledName("7SwiftUI10_ShapeViewVyAA08_StrokedC0VyAA6CircleVGAA5ColorVG")
 		if err != nil {
 			return nil, err
 		}
@@ -139,7 +149,7 @@ func CircleStroke(color Color, lineWidth float64) View {
 			return nil, s.valueError()
 		}
 		defer style.Close()
-		stroke, err := lib.Bind(circleStrokeShapePlan)
+		stroke, err := lib.Bind(strokeShapePlan)
 		if err != nil {
 			return nil, err
 		}
@@ -147,11 +157,21 @@ func CircleStroke(color Color, lineWidth float64) View {
 		if err != nil {
 			return nil, err
 		}
+		ownedShape, err := base.SwiftValue().Clone()
+		if err != nil {
+			return nil, err
+		}
+		defer ownedShape.Close()
+		shapePtr, err := ownedShape.PointerFor(lib)
+		if err != nil {
+			return nil, err
+		}
 		stroked, err := lib.NewValue(strokedType, func(dst unsafe.Pointer) error {
-			args := []swiftcall.Arg{swiftcall.Int(0), swiftcall.Int(uintptr(stylePtr))}
-			if _, err := stroke.Execute(0, uintptr(dst), args, circleType.Pointer(), circleWitness); err != nil {
+			args := []swiftcall.Arg{swiftcall.Int(uintptr(shapePtr)), swiftcall.Int(uintptr(stylePtr))}
+			if _, err := stroke.Execute(0, uintptr(dst), args, shapeType.Pointer(), shapeWitness); err != nil {
 				return err
 			}
+			ownedShape.Discard()
 			style.SwiftValue().Discard()
 			return nil
 		})
@@ -175,12 +195,20 @@ func CircleStroke(color Color, lineWidth float64) View {
 		if err != nil {
 			return nil, err
 		}
+		viewAccessor, err := lib.Resolve("$s7SwiftUI10_ShapeViewVMa")
+		if err != nil {
+			return nil, err
+		}
+		resultType, err := rt.InstantiateGeneric(viewAccessor, strokedType.Pointer(), colorType.Pointer(), strokedWitness, colorWitness)
+		if err != nil {
+			return nil, err
+		}
 		copy, err := c.SwiftValue().Clone()
 		if err != nil {
 			return nil, err
 		}
 		defer copy.Close()
-		out, err := assembleCircleOutline(lib, resultType, stroked, copy, strokedWitness, colorWitness)
+		out, err := assembleShapeOutline(lib, resultType, stroked, copy, strokedWitness, colorWitness)
 		if err != nil {
 			return nil, err
 		}
@@ -189,8 +217,8 @@ func CircleStroke(color Color, lineWidth float64) View {
 	}}
 }
 
-func assembleCircleOutline(lib *swiftgo.Library, resultType swiftruntime.Type, stroked, color *swiftgo.Value, strokedWitness, colorWitness uintptr) (*swiftgo.Value, error) {
-	init, err := lib.Bind(circleOutlinePlan)
+func assembleShapeOutline(lib *swiftgo.Library, resultType swiftruntime.Type, stroked, color *swiftgo.Value, strokedWitness, colorWitness uintptr) (*swiftgo.Value, error) {
+	init, err := lib.Bind(shapeOutlinePlan)
 	if err != nil {
 		return nil, err
 	}
@@ -215,12 +243,11 @@ func assembleCircleOutline(lib *swiftgo.Library, resultType swiftruntime.Type, s
 }
 
 // The Swift client IR uses these native initializers for the stroked content.
-// Circle is zero-sized, so its generic address operand is undef.
-var circleStrokeShapePlan = swiftcall.Plan{
+var strokeShapePlan = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI13_StrokedShapeV5shape5styleACyxGx_AA11StrokeStyleVtcfC",
 	IndirectResult: true,
 	Args: []swiftcall.ArgSpec{
-		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 1, Ownership: swiftcall.OwnershipTake},
 		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Count: 1, Ownership: swiftcall.OwnershipTake},
 	},
 	Hidden: []swiftcall.ArgSpec{
@@ -230,7 +257,7 @@ var circleStrokeShapePlan = swiftcall.Plan{
 	Result: swiftcall.ResultSpec{Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
 }
 
-var circleOutlinePlan = swiftcall.Plan{
+var shapeOutlinePlan = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI10_ShapeViewV5shape5style9fillStyleACyxq_Gx_q_AA04FillH0VtcfC",
 	IndirectResult: true,
 	Args: []swiftcall.ArgSpec{
