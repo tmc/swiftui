@@ -1,5 +1,4 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && amd64
 
 // Command counter demonstrates reactive state management with SwiftUI from Go.
 //
@@ -79,12 +78,7 @@ func main() {
 					)
 				}),
 				swiftui.AnimatedDynamicView(count, swiftui.TransitionScale, func(v int) swiftui.View {
-					return swiftui.Text(fmt.Sprintf("%d", v)).
-						Font(swiftui.FontSystem(72)).
-						FontWeight(swiftui.WeightBold).
-						FontDesign(swiftui.DesignRounded).
-						MonospacedDigit().
-						AsView()
+					return counterNumber(v)
 				}),
 			),
 			swiftui.HStackSpaced(12,
@@ -111,6 +105,15 @@ func main() {
 	}}}); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func counterNumber(v int) swiftui.View {
+	return swiftui.Text(fmt.Sprintf("%d", v)).
+		Font(swiftui.FontSystem(72)).
+		FontWeight(swiftui.WeightBold).
+		FontDesign(swiftui.DesignRounded).
+		MonospacedDigit().
+		AsView()
 }
 
 func counterFootnote(v int) swiftui.View {
