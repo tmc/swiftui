@@ -1,4 +1,4 @@
-//go:build darwin && (!chartssectorpure || !arm64)
+//go:build darwin && (amd64 || legacy)
 
 // Command charts showcases native Swift Charts bindings generated for Go.
 //

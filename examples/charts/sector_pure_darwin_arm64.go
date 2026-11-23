@@ -1,4 +1,4 @@
-//go:build chartssectorpure
+//go:build darwin && arm64 && !legacy
 
 // Command charts showcases generated Go bindings for stock Swift Charts.
 package main
@@ -46,7 +46,7 @@ func main() {
 		}
 		width, height := 920.0, card.height+192
 		render := func() ui.Viewable { return card.view() }
-		if *highlights || (fullShowcase && !(*training || *mixed || *regional)) {
+		if *highlights || !(*training || *mixed || *regional) {
 			width, height = windowWidth, windowHeight
 			shell := showcaseStockShell()
 			render = func() ui.Viewable { return shell }

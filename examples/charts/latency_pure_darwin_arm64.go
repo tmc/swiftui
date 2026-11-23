@@ -1,4 +1,4 @@
-//go:build chartssectorpure
+//go:build darwin && arm64 && !legacy
 
 package main
 

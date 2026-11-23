@@ -1,4 +1,4 @@
-//go:build chartssectorpure
+//go:build darwin && arm64 && !legacy
 
 package main
 
@@ -28,23 +28,17 @@ func showcaseStockShell() ui.View {
 }
 
 func researchStockScreen() ui.View {
-	badges := []string{"evaluation", "matrix"}
+	badges := researchBadges()
 	cards := []ui.Viewable{evaluationStockCard().contents(false), matrixStockCard().contents(false, matrixStockLegend()), trainingThroughputCard().contents(false)}
-	if fullShowcase {
-		badges = researchBadges()
-		cards = append(cards, showcaseCoverageBand(screenCoverageTitle, researchCoverageLines()...))
-	}
+	cards = append(cards, showcaseCoverageBand(screenCoverageTitle, researchCoverageLines()...))
 	sections := append(showcaseBenchmarkSections(), highlightsSection(evaluationTitle, evaluationSummary, cards...))
 	return showcaseScreen(researchTitle, researchSummary, badges, sections...)
 }
 
 func operationsStockScreen() ui.View {
-	badges := []string{"latency", "counts", "power scale"}
+	badges := operationsBadges()
 	cards := []ui.Viewable{regionalErrorsCard().contents(false), latencyDistributionCard().contents(false), backlogCard().contents(false), latencyEnvelopeCard().contents(false)}
-	if fullShowcase {
-		badges = operationsBadges()
-		cards = append(cards, showcaseCoverageBand(screenCoverageTitle, operationsCoverageLines()...))
-	}
+	cards = append(cards, showcaseCoverageBand(screenCoverageTitle, operationsCoverageLines()...))
 	return showcaseScreen(operationsTitle, operationsSummary, badges,
 		highlightsSection(operationsLatencyTitle, operationsLatencySummary, latencyPercentileStockCard().contents(true)),
 		highlightsSection(operationsCountsTitle, operationsCountsSummary, cards...))
