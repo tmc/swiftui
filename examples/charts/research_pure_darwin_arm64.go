@@ -36,7 +36,11 @@ func researchStockScreen() ui.View {
 func operationsStockScreen() ui.View {
 	return showcaseScreen(operationsTitle, operationsSummary, []string{"latency", "counts", "power scale"},
 		highlightsSection(operationsLatencyTitle, operationsLatencySummary, latencyPercentileStockCard().contents(true)),
-		highlightsSection(operationsCountsTitle, operationsCountsSummary, regionalErrorsCard().contents(false), latencyDistributionCard().contents(false), backlogCard().contents(false)))
+		highlightsSection(operationsCountsTitle, operationsCountsSummary,
+			regionalErrorsCard().contents(false),
+			latencyDistributionCard().contents(false),
+			backlogCard().contents(false),
+			latencyEnvelopeCard().contents(false)))
 }
 
 func matrixStockCard() showcaseCard {
