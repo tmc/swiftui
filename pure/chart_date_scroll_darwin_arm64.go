@@ -67,14 +67,19 @@ func (v View) ChartHorizontalDateScroll(start time.Time, interval time.Duration)
 	}}
 }
 
+// ChartXScalePadding applies a numeric X domain with native plot padding.
+func (v View) ChartXScalePadding(domain Chart3DNumericDomain, lower, upper float64) View {
+	return v.chartScalePadding(true, domain.materialize, lower, upper)
+}
+
 // ChartYScalePadding applies a numeric Y domain with native plot padding.
 func (v View) ChartYScalePadding(domain Chart3DNumericDomain, lower, upper float64) View {
-	return v.chartYScalePadding(domain.materialize, lower, upper)
+	return v.chartScalePadding(false, domain.materialize, lower, upper)
 }
 
 // ChartYIntegerScalePadding applies an integral Y domain with native plot padding.
 func (v View) ChartYIntegerScalePadding(minimum, maximum int, lower, upper float64) View {
-	return v.chartYScalePadding(func(lib *swiftgo.Library) (*swiftgo.Value, uintptr, error) {
+	return v.chartScalePadding(false, func(lib *swiftgo.Library) (*swiftgo.Value, uintptr, error) {
 		if minimum > maximum {
 			return nil, 0, fmt.Errorf("ui: reversed integer chart domain [%d, %d]", minimum, maximum)
 		}
@@ -82,10 +87,10 @@ func (v View) ChartYIntegerScalePadding(minimum, maximum int, lower, upper float
 	}, lower, upper)
 }
 
-func (v View) chartYScalePadding(domain chart3DDomain, lower, upper float64) View {
+func (v View) chartScalePadding(x bool, domain chart3DDomain, lower, upper float64) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		if !finiteChartCoordinate(lower) || !finiteChartCoordinate(upper) {
-			return nil, fmt.Errorf("ui: chart Y padding must be finite")
+			return nil, fmt.Errorf("ui: chart padding must be finite")
 		}
 		c := chartstraining.Default()
 		if err := c.Err(); err != nil {
@@ -107,9 +112,13 @@ func (v View) chartYScalePadding(domain chart3DDomain, lower, upper float64) Vie
 			return nil, err
 		}
 		defer base.Close()
-		out, err := c.ChartYScale(swiftValue{base}, swiftValue{values}, span, nil)
+		apply := c.ChartYScale[swiftValue, swiftValue, *chartstraining.PlotDimensionScaleRange]
+		if x {
+			apply = c.ChartXScaleDomainRange[swiftValue, swiftValue, *chartstraining.PlotDimensionScaleRange]
+		}
+		out, err := apply(swiftValue{base}, swiftValue{values}, span, nil)
 		if err != nil {
-			return nil, fmt.Errorf("ui: set padded chart Y scale: %w", err)
+			return nil, fmt.Errorf("ui: set padded chart scale: %w", err)
 		}
 		defer out.Close()
 		return copySectorView(s, out.SwiftValue())

@@ -279,7 +279,288 @@ func (l *Library) ChartXVisibleDomain[SwiftgenSelf View, P Plottable](receiver S
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
-var planChartXScale = swiftcall.Plan{
+var planChartXScaleDomainRange = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewP6ChartsE11chartXScale6domain5range4typeQrqd___qd_0_AD9ScaleTypeVSgtAD0J6DomainRd__AD08PositionJ5RangeRd_0_r0_lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 7, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 0},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// ChartXScaleDomainRange calls Swift method SwiftUICore.View.chartXScale(domain:range:type:).
+func (l *Library) ChartXScaleDomainRange[SwiftgenSelf View, Domain ScaleDomain, Range PositionScaleRange](receiver SwiftgenSelf, domain Domain, rangeArg Range, typeArg *ScaleType) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planChartXScaleDomainRange)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := domain.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	gval1 := rangeArg.SwiftValue()
+	if gval1 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := gval1.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	optElemType2, err := l.lib.TypeByAccessor("$s6Charts9ScaleTypeVMa")
+	if err != nil {
+		return nil, err
+	}
+	var optVal2 *swiftgo.Value
+	if typeArg != nil {
+		if typeArg.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal2 = typeArg.val
+	}
+	optarg2, err := l.lib.WrapOptionalValue(optElemType2, optVal2)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg2.Destroy()
+	defer runtime.KeepAlive(optarg2)
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(uintptr(optarg2.Pointer())),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := domain.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta2, err := rangeArg.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta2.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 6)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	hidden = append(hidden, genMeta2.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s6Charts11ScaleDomainMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	genProto2, err := l.Protocol("$s6Charts18PositionScaleRangeMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT2, err := genMeta2.WitnessTable(genProto2)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT2)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewP6ChartsE11chartXScale6domain5range4typeQrqd___qd_0_AD9ScaleTypeVSgtAD0J6DomainRd__AD08PositionJ5RangeRd_0_r0_lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	runtime.KeepAlive(gval1)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planChartXScaleDefaultDomainRange = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewP6ChartsE11chartXScale6domain5range4typeQrqd___qd_0_AD9ScaleTypeVSgtAD0J6DomainRd__AD08PositionJ5RangeRd_0_r0_lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 7, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 0},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// ChartXScaleDefaultDomainRange calls Swift method SwiftUICore.View.chartXScale(domain:range:type:) with defaults.
+func (l *Library) ChartXScaleDefaultDomainRange[SwiftgenSelf View, Domain ScaleDomain, Range PositionScaleRange](receiver SwiftgenSelf, domain Domain, rangeArg Range) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planChartXScaleDefaultDomainRange)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := domain.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	gval1 := rangeArg.SwiftValue()
+	if gval1 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := gval1.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	optElemType2, err := l.lib.TypeByAccessor("$s6Charts9ScaleTypeVMa")
+	if err != nil {
+		return nil, err
+	}
+	optarg2, err := l.lib.WrapOptionalValue(optElemType2, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg2.Destroy()
+	defer runtime.KeepAlive(optarg2)
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(uintptr(optarg2.Pointer())),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := domain.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta2, err := rangeArg.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta2.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 6)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	hidden = append(hidden, genMeta2.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s6Charts11ScaleDomainMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	genProto2, err := l.Protocol("$s6Charts18PositionScaleRangeMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT2, err := genMeta2.WitnessTable(genProto2)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT2)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewP6ChartsE11chartXScale6domain5range4typeQrqd___qd_0_AD9ScaleTypeVSgtAD0J6DomainRd__AD08PositionJ5RangeRd_0_r0_lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	runtime.KeepAlive(gval1)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planChartXScaleDomainType = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewP6ChartsE11chartXScale6domain4typeQrqd___AD9ScaleTypeVSgtAD0I6DomainRd__lF",
 	Self:           swiftcall.SelfPointer,
 	IndirectResult: true,
@@ -296,12 +577,12 @@ var planChartXScale = swiftcall.Plan{
 	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
 }
 
-// ChartXScale calls Swift method SwiftUICore.View.chartXScale(domain:type:).
-func (l *Library) ChartXScale[SwiftgenSelf View, Domain ScaleDomain](receiver SwiftgenSelf, domain Domain, typeArg *ScaleType) (*SwiftOpaqueValue, error) {
+// ChartXScaleDomainType calls Swift method SwiftUICore.View.chartXScale(domain:type:).
+func (l *Library) ChartXScaleDomainType[SwiftgenSelf View, Domain ScaleDomain](receiver SwiftgenSelf, domain Domain, typeArg *ScaleType) (*SwiftOpaqueValue, error) {
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
-	bp, err := l.bind(planChartXScale)
+	bp, err := l.bind(planChartXScaleDomainType)
 	if err != nil {
 		return nil, err
 	}
@@ -393,7 +674,7 @@ func (l *Library) ChartXScale[SwiftgenSelf View, Domain ScaleDomain](receiver Sw
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
-var planChartXScaleDefault = swiftcall.Plan{
+var planChartXScaleDefaultDomain = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewP6ChartsE11chartXScale6domain4typeQrqd___AD9ScaleTypeVSgtAD0I6DomainRd__lF",
 	Self:           swiftcall.SelfPointer,
 	IndirectResult: true,
@@ -410,12 +691,12 @@ var planChartXScaleDefault = swiftcall.Plan{
 	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
 }
 
-// ChartXScaleDefault calls Swift method SwiftUICore.View.chartXScale(domain:type:) with defaults.
-func (l *Library) ChartXScaleDefault[SwiftgenSelf View, Domain ScaleDomain](receiver SwiftgenSelf, domain Domain) (*SwiftOpaqueValue, error) {
+// ChartXScaleDefaultDomain calls Swift method SwiftUICore.View.chartXScale(domain:type:) with defaults.
+func (l *Library) ChartXScaleDefaultDomain[SwiftgenSelf View, Domain ScaleDomain](receiver SwiftgenSelf, domain Domain) (*SwiftOpaqueValue, error) {
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
-	bp, err := l.bind(planChartXScaleDefault)
+	bp, err := l.bind(planChartXScaleDefaultDomain)
 	if err != nil {
 		return nil, err
 	}

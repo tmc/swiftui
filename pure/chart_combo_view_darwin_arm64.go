@@ -25,7 +25,7 @@ func (v View) ChartXCategories(categories []string) View {
 		if scale == nil {
 			return nil, errors.Join(c.Err(), swiftgo.ErrClosed)
 		}
-		return c.ChartXScale(root, swiftValue{domain}, scale)
+		return c.ChartXScaleDomainType(root, swiftValue{domain}, scale)
 	})
 }
 

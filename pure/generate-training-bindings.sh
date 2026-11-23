@@ -33,7 +33,11 @@ foundation=/System/Library/Frameworks/Foundation.framework/Foundation
 "$generator" gen -framework Charts -interface "$module_dir/testdata/charts-training-axis.swiftinterface"     -image "$charts" -import SwiftUI -import Foundation -import CoreFoundation     -type AxisTick,AxisTick.Length,AxisValueLabel,AxisValueLabelOrientation,AxisValueLabelCollisionResolution,SwiftUICore.Alignment,SwiftUICore.UnitPoint,SwiftUICore.StrokeStyle,Swift.Never     -protocol Charts.AxisMark -pkg chartstrainingaxis -out-dir "$temp/generated"
 "$generator" gen -framework Foundation -interface "$module_dir/testdata/charts-training-date-format.swiftinterface"     -image "$foundation"     -type Date.FormatStyle,Date.FormatStyle.Symbol.Hour,Date.FormatStyle.Symbol.Hour.AMPMStyle,Date.FormatStyle.Symbol.Minute     -pkg chartstimeformat -out-dir "$temp/generated"
 
-for pkg in chartstraining chartstrainingaxis chartstimeformat; do
+"$generator" gen -framework SwiftUI -interface "$module_dir/testdata/swiftui-segmented-picker.swiftinterface" \
+    -image /System/Library/Frameworks/SwiftUI.framework/SwiftUI -type SegmentedPickerStyle \
+    -pkg swiftuisegmented -out-dir "$temp/generated"
+
+for pkg in chartstraining chartstrainingaxis chartstimeformat swiftuisegmented; do
     source=$temp/generated/$pkg
     dest=$module_dir/internal/$pkg
     test -f "$source/swiftgen.manifest.gen.json"

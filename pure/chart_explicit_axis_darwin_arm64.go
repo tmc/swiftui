@@ -18,7 +18,17 @@ func (v View) ChartYIntegerValues(values []int) View {
 	return chartExplicitAxis(v, chartExplicitY, "Si", values)
 }
 
-func chartExplicitAxis[T string | int](v View, style chartAxisStyle, metadata string, values []T) View {
+// ChartXNumberValues draws native ticks and labels at numeric coordinates.
+func (v View) ChartXNumberValues(values []float64) View {
+	return chartExplicitAxis(v, chartExplicitNumericX, "Sd", values)
+}
+
+// ChartYNumberValues draws native ticks and labels at numeric coordinates.
+func (v View) ChartYNumberValues(values []float64) View {
+	return chartExplicitAxis(v, chartExplicitNumericY, "Sd", values)
+}
+
+func chartExplicitAxis[T string | int | float64](v View, style chartAxisStyle, metadata string, values []T) View {
 	values = slices.Clone(values)
 	return v.chartStyledAxis(style, func(s *Scope, c *chartsaxis.Library, preset *chartsaxis.AxisMarkPreset, position *chartsaxis.AxisMarkPosition, builder chartAxisBuilder) (*chartAxisMarks, error) {
 		lib := c.SwiftLibrary()

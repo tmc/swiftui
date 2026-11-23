@@ -22,10 +22,12 @@ const (
 	chartRoundedGrid
 	chartExplicitX
 	chartExplicitY
+	chartExplicitNumericX
+	chartExplicitNumericY
 )
 
 func (style chartAxisStyle) xAxis() bool {
-	return style == chartDateTicks || style == chartCategoryTicks || style == chartExplicitX
+	return style == chartDateTicks || style == chartCategoryTicks || style == chartExplicitX || style == chartExplicitNumericX
 }
 
 // ChartXHourMinuteAxis uses native calendar minute ticks and Foundation
@@ -173,7 +175,7 @@ func trainingAxisMark(c *chartsaxis.Library, style chartAxisStyle) (*chartsaxis.
 		return nil, err
 	}
 	defer rawLabel.Close()
-	if style.xAxis() {
+	if style.xAxis() || style == chartExplicitNumericY {
 		return c.BuildAxisMarkPair(swiftValue{rawTick}, swiftValue{rawLabel})
 	}
 	stroke := c.StrokeStyle().NewLineWidthLineCapLineJoinMiterLimitDashDashPhase(1, 0, 0, 10, []float64{3, 5}, 0)
@@ -193,7 +195,7 @@ func trainingAxisMark(c *chartsaxis.Library, style chartAxisStyle) (*chartsaxis.
 }
 
 func trainingAxisTick(c *chartstrainingaxis.Library, style chartAxisStyle) (*chartstrainingaxis.AxisTick, error) {
-	if style == chartCategoryTicks {
+	if style == chartCategoryTicks || style == chartExplicitNumericX || style == chartExplicitNumericY {
 		length := c.AxisTickLength().Automatic()
 		defer length.Close()
 		if length == nil {
