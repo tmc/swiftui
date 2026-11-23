@@ -46,10 +46,11 @@ bridge payload. The root package still offers `OpenPanel`, `SavePanel`,
 without hosted content. Legacy SwiftUI views and state require an ordinary
 build. In stock-only builds `Err()` reports that the legacy bridge is
 disabled, and a legacy constructor such as `Text` panics with that error
-and the symbol name. The tag also omits the Quick Look and AVKit overlays
-and disables their raw SwiftUI constructors. For AppKit previews and media
-playback, use `quicklook/native` and `avkit/native`. Other overlay packages
-keep their current loaders.
+and the symbol name. The tag also omits the Quick Look, AVKit, and SceneKit
+overlays and disables their raw SwiftUI entry points. For AppKit previews and
+media playback, use `quicklook/native` and `avkit/native`. The `pure` module
+provides typed SceneKit views on Apple silicon. Other overlay packages keep
+their current loaders.
 
 ## Quick start
 
