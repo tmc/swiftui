@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
@@ -55,6 +56,19 @@ func TestVideoPlayerEmpty(t *testing.T) {
 }
 
 func TestVideoPlayerNativePlayback(t *testing.T) {
+	const child = "SWIFTUI_TEST_AVKIT_PLAYBACK_CHILD"
+	if os.Getenv(child) == "" {
+		bin, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command(bin, "-test.run=^TestVideoPlayerNativePlayback$", "-test.v", "-test.timeout=20s")
+		cmd.Env = append(os.Environ(), child+"=1")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("fresh VideoPlayer process: %v\n%s", err, out)
+		}
+		return
+	}
 	data, err := base64.StdEncoding.DecodeString(avkitBlueMP4)
 	if err != nil {
 		t.Fatal(err)
@@ -67,11 +81,11 @@ func TestVideoPlayerNativePlayback(t *testing.T) {
 }
 
 func testVideoNative(path string) error {
-	kit, err := purego.Dlopen("/System/Library/Frameworks/AVKit.framework/AVKit", purego.RTLD_LAZY|purego.RTLD_LOCAL)
+	foundation, err := purego.Dlopen("/System/Library/Frameworks/AVFoundation.framework/AVFoundation", purego.RTLD_NOW|purego.RTLD_LOCAL)
 	if err != nil {
 		return err
 	}
-	defer purego.Dlclose(kit)
+	defer purego.Dlclose(foundation)
 	// Load SwiftUI (and AppKit) before class lookups, following the window host.
 	bindings, err := swiftui.Open()
 	if err != nil {
@@ -88,6 +102,16 @@ func testVideoNative(path string) error {
 	if player == 0 {
 		send(pool, "drain")
 		return fmt.Errorf("create native AVPlayer from fixture")
+	}
+	// The caller has loaded AVFoundation but no AVKit. Assert that neither
+	// player construction nor the SwiftUI host silently warmed the image.
+	const rtldNoLoad = 0x10 // Darwin RTLD_NOLOAD
+	const avkitPath = "/System/Library/Frameworks/AVKit.framework/AVKit"
+	if handle, err := purego.Dlopen(avkitPath, purego.RTLD_NOW|rtldNoLoad); err == nil {
+		purego.Dlclose(handle)
+		send(player, "release")
+		send(pool, "drain")
+		return fmt.Errorf("AVKit was loaded before mounting the player")
 	}
 	live, closeWeak := weakAVObject(player)
 	defer closeWeak()

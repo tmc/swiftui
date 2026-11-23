@@ -27,6 +27,13 @@ var loadAVFoundation = sync.OnceValue(func() error {
 	return err
 })
 
+const avkitFramework = "/System/Library/Frameworks/AVKit.framework/AVKit"
+
+var loadAVKit = sync.OnceValue(func() error {
+	_, err := purego.Dlopen(avkitFramework, purego.RTLD_NOW|purego.RTLD_LOCAL)
+	return err
+})
+
 // NewVideoPlayer presents player using native playback controls. It retains
 // player until Close. A zero player presents an empty video player.
 func NewVideoPlayer(player objc.ID) (*VideoPlayer, error) {
@@ -77,6 +84,10 @@ func (p *VideoPlayer) materialize(s *Scope) (swiftui.View, error) {
 	}
 	if p == nil || p.closed {
 		return nil, swiftgo.ErrClosed
+	}
+	// The Swift overlay resolves its AVPlayerView superclass from AVKit.
+	if err := loadAVKit(); err != nil {
+		return nil, fmt.Errorf("pure: load AVKit: %w", err)
 	}
 	host := s.lib.SwiftLibrary()
 	rt, err := host.Runtime()
