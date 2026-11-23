@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"log"
 	"runtime"
-	"time"
 
 	"github.com/tmc/swiftui"
 	"github.com/tmc/swiftui/charts"
@@ -46,13 +45,6 @@ type benchInterval struct {
 	Mean float64
 	Low  float64
 	High float64
-}
-
-type latencyPoint struct {
-	At  time.Time
-	P50 float64
-	P95 float64
-	P99 float64
 }
 
 type latencySpread struct {
@@ -213,9 +205,9 @@ func opsScreen() swiftui.View {
 			"Latency Reviews",
 			"Latency percentiles and service spread are presented as first-class operational views instead of generic chart samples.",
 			featuredCard(
-				"Latency Percentile Review",
-				"p50, p95, and p99 share one scrollable review chart with explicit SLO markers and scale-aware symbols that stay legible on dark plot chrome.",
-				"LineMark, PointMark, RuleMark, log scale, date axes, scroll position.",
+				latencyPercentileTitle,
+				latencyPercentileSummary,
+				latencyPercentileFeatures,
 				chartView(latencyChart(), tallChart),
 			),
 		),
@@ -1001,21 +993,7 @@ func heatmapChart() charts.ChartView {
 }
 
 func latencyChart() charts.ChartView {
-	start := time.Date(2026, time.March, 16, 10, 0, 0, 0, time.Local)
-	data := []latencyPoint{
-		{At: start.Add(0 * time.Minute), P50: 28, P95: 94, P99: 162},
-		{At: start.Add(5 * time.Minute), P50: 29, P95: 98, P99: 174},
-		{At: start.Add(10 * time.Minute), P50: 31, P95: 104, P99: 182},
-		{At: start.Add(15 * time.Minute), P50: 32, P95: 110, P99: 191},
-		{At: start.Add(20 * time.Minute), P50: 34, P95: 116, P99: 206},
-		{At: start.Add(25 * time.Minute), P50: 35, P95: 124, P99: 228},
-		{At: start.Add(30 * time.Minute), P50: 36, P95: 129, P99: 241},
-		{At: start.Add(35 * time.Minute), P50: 38, P95: 137, P99: 258},
-		{At: start.Add(40 * time.Minute), P50: 41, P95: 149, P99: 282},
-		{At: start.Add(45 * time.Minute), P50: 40, P95: 143, P99: 264},
-		{At: start.Add(50 * time.Minute), P50: 37, P95: 136, P99: 238},
-		{At: start.Add(55 * time.Minute), P50: 35, P95: 130, P99: 216},
-	}
+	start, data := latencyPercentileData()
 	type seriesPoint struct {
 		name  string
 		value float64
@@ -1114,8 +1092,8 @@ func latencyChart() charts.ChartView {
 			ChartXAxisLabel("request time").
 			ChartYAxisLabel("latency ms").
 			ChartScrollableAxes(charts.ScrollAxisHorizontal).
-			ChartScrollPositionInitialXDate(start.Add(20*time.Minute)).
-			ChartXVisibleDomainLength(30*60),
+			ChartScrollPositionInitialXDate(start.Add(latencyScrollStart)).
+			ChartXVisibleDomainLength(latencyVisible.Seconds()),
 		"log scale + scroll window",
 	)
 }
