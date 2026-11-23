@@ -614,7 +614,5 @@ func UpdateMenuBarStatus(label, systemImage string, style MenuBarLabelStyle) {
 // "Glass", "Hero", "Morse", "Ping", "Pop", "Purr", "Sosumi",
 // "Submarine", "Tink".
 func PlaySystemSound(name string) {
-	withCString(name, func(n *byte) {
-		_SUIPlaySystemSound(n)
-	})
+	playSystemSound(name)
 }
