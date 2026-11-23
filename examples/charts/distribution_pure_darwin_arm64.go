@@ -6,9 +6,9 @@ import ui "github.com/tmc/swiftui/pure"
 
 func latencyDistributionCard() showcaseCard {
 	return showcaseCard{
-		"Latency Distribution Summary",
-		"Pre-bucketed bars model a histogram-like latency distribution while native reference lines call out p50, p95, and p99 cut points.",
-		"BarMark, RuleMark, string buckets, square-root scale, AxisValueLabels, Annotation.",
+		latencyDistributionTitle,
+		latencyDistributionSummary,
+		latencyDistributionFeatures,
 		latencyDistributionStockChart(), chartWidth, tallChart,
 	}
 }
@@ -18,19 +18,12 @@ func latencyDistributionStockChart() ui.View {
 }
 
 func latencyDistributionPlot() ui.View {
-	bars := []ui.CategoryBar{
-		{Category: "0-25", Value: 880},
-		{Category: "25-50", Value: 610},
-		{Category: "50-75", Value: 390},
-		{Category: "75-100", Value: 260},
-		{Category: "100-150", Value: 170},
-		{Category: "150-200", Value: 94},
-		{Category: "200-300", Value: 46},
-		{Category: "300+", Value: 18},
-	}
-	categories := make([]string, len(bars))
-	for i, bar := range bars {
-		categories[i] = bar.Category
+	rows := latencyDistributionData()
+	bars := make([]ui.CategoryBar, len(rows))
+	categories := make([]string, len(rows))
+	for i, row := range rows {
+		bars[i] = ui.CategoryBar{Category: row.Label, Value: row.Count}
+		categories[i] = row.Label
 	}
 	rule := func(category, label string, color ui.Color) ui.CategoryRuleStyle {
 		return ui.CategoryRuleStyle{

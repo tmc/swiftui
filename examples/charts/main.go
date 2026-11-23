@@ -64,11 +64,6 @@ type latencySpread struct {
 	Max     float64
 }
 
-type bucketCount struct {
-	Label string
-	Count int
-}
-
 type backlogPoint struct {
 	Load    int
 	Backlog float64
@@ -234,9 +229,9 @@ func opsScreen() swiftui.View {
 				chartView(serviceErrorsChart(), tallChart),
 			),
 			compactCard(
-				"Latency Distribution Summary",
-				"Pre-bucketed bars model a histogram-like latency distribution while native reference lines call out p50, p95, and p99 cut points.",
-				"BarMark, RuleMark, string buckets, square-root scale, AxisValueLabels, Annotation.",
+				latencyDistributionTitle,
+				latencyDistributionSummary,
+				latencyDistributionFeatures,
 				chartView(distributionChart(), tallChart),
 			),
 			compactCard(
@@ -1178,16 +1173,7 @@ func latencySpreadChart() charts.ChartView {
 }
 
 func distributionChart() charts.ChartView {
-	data := []bucketCount{
-		{Label: "0-25", Count: 880},
-		{Label: "25-50", Count: 610},
-		{Label: "50-75", Count: 390},
-		{Label: "75-100", Count: 260},
-		{Label: "100-150", Count: 170},
-		{Label: "150-200", Count: 94},
-		{Label: "200-300", Count: 46},
-		{Label: "300+", Count: 18},
-	}
+	data := latencyDistributionData()
 	marks := make([]charts.Mark, 0, len(data)+3)
 	order := make([]string, 0, len(data))
 	xvals := make([]charts.Value, 0, len(data))
