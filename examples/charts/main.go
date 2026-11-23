@@ -33,20 +33,6 @@ var (
 	plum   = swiftui.RGB(0.55, 0.40, 0.86)
 )
 
-type benchCase struct {
-	Name string
-	Old  int
-	New  int
-}
-
-type benchInterval struct {
-	Name string
-	Run  string
-	Mean float64
-	Low  float64
-	High float64
-}
-
 func main() {
 	section := swiftui.NewIntState(0)
 	if err := swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
@@ -133,14 +119,14 @@ func researchScreen() swiftui.View {
 	return screen(
 		researchTitle,
 		researchSummary,
-		[]string{"intervals", "benchmarks", "evaluation", "matrix", "formatting", "thresholds"},
+		researchBadges(),
 		section(
-			"Benchmarking",
-			"Explicit uncertainty and compact formatting make the research surface read like a benchstat review rather than a toy bar chart.",
+			benchmarkingTitle,
+			benchmarkingSummary,
 			featuredCard(
-				"Benchstat Comparison",
-				"Grouped bars compare old and new runs, the interval view adds uncertainty bands, and the delta strip isolates regressions and wins.",
-				"Grouped BarMark, PositionBy, ErrorBarMark, PointMark, symmetric-log.",
+				benchstatTitle,
+				benchstatSummary,
+				benchstatFeatures,
 				swiftui.VStackSpaced(12,
 					chartView(benchmarkBarsChart(), tallChart),
 					chartView(benchmarkUncertaintyChart(), tallChart),
@@ -172,12 +158,7 @@ func researchScreen() swiftui.View {
 				trainingThroughputFeatures,
 				chartView(mixedTrainingChart(), tallChart),
 			),
-			coverageBand(
-				"Coverage In This Screen",
-				"Statistical review: grouped bars, error bars, grouped evaluations, matrix rectangles.",
-				"Formatting: percent labels, suffix labels, legends, explicit axes.",
-				"Scale coverage: category axes and symmetric-log response deltas.",
-			),
+			coverageBand(screenCoverageTitle, researchCoverageLines()...),
 		),
 	)
 }
@@ -186,7 +167,7 @@ func opsScreen() swiftui.View {
 	return screen(
 		operationsTitle,
 		operationsSummary,
-		[]string{"latency", "slos", "distributions", "power scale", "reference lines", "box plots"},
+		operationsBadges(),
 		section(
 			operationsLatencyTitle,
 			operationsLatencySummary,
@@ -224,12 +205,7 @@ func opsScreen() swiftui.View {
 				latencyEnvelopeFeatures,
 				chartView(latencySpreadChart(), tallChart),
 			),
-			coverageBand(
-				"Coverage In This Screen",
-				"Operational scales: log, square-root, and power.",
-				"Threshold tools: rule marks, reference lines, styled ticks and grid lines.",
-				"Newer marks: box plots and distribution-oriented bars.",
-			),
+			coverageBand(screenCoverageTitle, operationsCoverageLines()...),
 		),
 	)
 }
@@ -682,12 +658,7 @@ func sectorShareChart() charts.ChartView {
 }
 
 func benchmarkBarsChart() charts.ChartView {
-	data := []benchCase{
-		{Name: "router", Old: 248, New: 169},
-		{Name: "decoder", Old: 181, New: 154},
-		{Name: "kv-cache", Old: 138, New: 104},
-		{Name: "tokenize", Old: 91, New: 97},
-	}
+	data := benchstatRuns()
 	marks := make([]charts.Mark, 0, len(data)*2)
 	for _, item := range data {
 		marks = append(marks,
@@ -742,12 +713,7 @@ func benchmarkBarsChart() charts.ChartView {
 }
 
 func benchmarkDeltaChart() charts.ChartView {
-	data := []benchCase{
-		{Name: "router", Old: 248, New: 169},
-		{Name: "decoder", Old: 181, New: 154},
-		{Name: "kv-cache", Old: 138, New: 104},
-		{Name: "tokenize", Old: 91, New: 97},
-	}
+	data := benchstatRuns()
 	marks := make([]charts.Mark, 0, len(data)+1)
 	for _, item := range data {
 		delta := 100 * (float64(item.New-item.Old) / float64(item.Old))
@@ -808,16 +774,7 @@ func benchmarkDeltaChart() charts.ChartView {
 }
 
 func benchmarkUncertaintyChart() charts.ChartView {
-	data := []benchInterval{
-		{Name: "router", Run: "old", Mean: 248, Low: 238, High: 259},
-		{Name: "router", Run: "new", Mean: 169, Low: 162, High: 176},
-		{Name: "decoder", Run: "old", Mean: 181, Low: 174, High: 188},
-		{Name: "decoder", Run: "new", Mean: 154, Low: 149, High: 159},
-		{Name: "kv-cache", Run: "old", Mean: 138, Low: 132, High: 144},
-		{Name: "kv-cache", Run: "new", Mean: 104, Low: 100, High: 109},
-		{Name: "tokenize", Run: "old", Mean: 91, Low: 87, High: 95},
-		{Name: "tokenize", Run: "new", Mean: 97, Low: 92, High: 102},
-	}
+	data := benchstatIntervals()
 	marks := make([]charts.Mark, 0, len(data)*2)
 	for _, item := range data {
 		err := charts.ErrorBarMark(

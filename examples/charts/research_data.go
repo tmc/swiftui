@@ -22,6 +22,36 @@ const (
 	matrixTaskLegend         = "Task index: 5 MMLU, 4 GPQA, 3 Code, 2 Retrieval, 1 Safety"
 )
 
+const (
+	benchmarkingTitle   = "Benchmarking"
+	benchmarkingSummary = "Explicit uncertainty and compact formatting make the research surface read like a benchstat review rather than a toy bar chart."
+	screenCoverageTitle = "Coverage In This Screen"
+)
+
+func researchBadges() []string {
+	return []string{"intervals", "benchmarks", "evaluation", "matrix", "formatting", "thresholds"}
+}
+
+func operationsBadges() []string {
+	return []string{"latency", "slos", "distributions", "power scale", "reference lines", "box plots"}
+}
+
+func researchCoverageLines() []string {
+	return []string{
+		"Statistical review: grouped bars, error bars, grouped evaluations, matrix rectangles.",
+		"Formatting: percent labels, suffix labels, legends, explicit axes.",
+		"Scale coverage: category axes and symmetric-log response deltas.",
+	}
+}
+
+func operationsCoverageLines() []string {
+	return []string{
+		"Operational scales: log, square-root, and power.",
+		"Threshold tools: rule marks, reference lines, styled ticks and grid lines.",
+		"Newer marks: box plots and distribution-oriented bars.",
+	}
+}
+
 type matrixCell struct {
 	Model string
 	Task  string

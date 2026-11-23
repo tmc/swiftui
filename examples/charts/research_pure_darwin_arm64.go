@@ -28,19 +28,26 @@ func showcaseStockShell() ui.View {
 }
 
 func researchStockScreen() ui.View {
-	return showcaseScreen(researchTitle, researchSummary, []string{"evaluation", "matrix"},
-		highlightsSection(evaluationTitle, evaluationSummary,
-			evaluationStockCard().contents(false), matrixStockCard().contents(false, matrixStockLegend()), trainingThroughputCard().contents(false)))
+	badges := []string{"evaluation", "matrix"}
+	cards := []ui.Viewable{evaluationStockCard().contents(false), matrixStockCard().contents(false, matrixStockLegend()), trainingThroughputCard().contents(false)}
+	if fullShowcase {
+		badges = researchBadges()
+		cards = append(cards, showcaseCoverageBand(screenCoverageTitle, researchCoverageLines()...))
+	}
+	sections := append(showcaseBenchmarkSections(), highlightsSection(evaluationTitle, evaluationSummary, cards...))
+	return showcaseScreen(researchTitle, researchSummary, badges, sections...)
 }
 
 func operationsStockScreen() ui.View {
-	return showcaseScreen(operationsTitle, operationsSummary, []string{"latency", "counts", "power scale"},
+	badges := []string{"latency", "counts", "power scale"}
+	cards := []ui.Viewable{regionalErrorsCard().contents(false), latencyDistributionCard().contents(false), backlogCard().contents(false), latencyEnvelopeCard().contents(false)}
+	if fullShowcase {
+		badges = operationsBadges()
+		cards = append(cards, showcaseCoverageBand(screenCoverageTitle, operationsCoverageLines()...))
+	}
+	return showcaseScreen(operationsTitle, operationsSummary, badges,
 		highlightsSection(operationsLatencyTitle, operationsLatencySummary, latencyPercentileStockCard().contents(true)),
-		highlightsSection(operationsCountsTitle, operationsCountsSummary,
-			regionalErrorsCard().contents(false),
-			latencyDistributionCard().contents(false),
-			backlogCard().contents(false),
-			latencyEnvelopeCard().contents(false)))
+		highlightsSection(operationsCountsTitle, operationsCountsSummary, cards...))
 }
 
 func matrixStockCard() showcaseCard {

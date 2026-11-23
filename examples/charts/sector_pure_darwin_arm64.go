@@ -1,5 +1,6 @@
 //go:build chartssectorpure
 
+// Command charts showcases generated Go bindings for stock Swift Charts.
 package main
 
 import (
@@ -22,6 +23,10 @@ func main() {
 	ui.Main(func() {
 		card := tokenShareCard()
 		renderPath := *output
+		if renderPath != "" {
+			// Keep the historical standalone sector raster palette.
+			card = tokenShareWorkloadCard(tokenWorkloadsWithRetrievalBlue(.84))
+		}
 		switch {
 		case *regionalOutput != "" || (*regional && *mixedOutput == "" && *trainOutput == "" && renderPath == ""):
 			card = regionalErrorsCard()
@@ -41,7 +46,7 @@ func main() {
 		}
 		width, height := 920.0, card.height+192
 		render := func() ui.Viewable { return card.view() }
-		if *highlights {
+		if *highlights || (fullShowcase && !(*training || *mixed || *regional)) {
 			width, height = windowWidth, windowHeight
 			shell := showcaseStockShell()
 			render = func() ui.Viewable { return shell }
@@ -77,15 +82,18 @@ func (c showcaseCard) contents(featured bool, footer ...ui.Viewable) ui.View {
 }
 
 func tokenShareCard() showcaseCard {
-	return showcaseCard{tokenShareTitle, tokenShareSummary, tokenShareFeatures, tokenShareChart(), tokenShareWidth, tokenShareHeight}
+	return tokenShareWorkloadCard(tokenWorkloadsWithRetrievalBlue(showcaseRetrievalBlue))
+}
+
+func tokenShareWorkloadCard(items []sectorShare) showcaseCard {
+	return showcaseCard{tokenShareTitle, tokenShareSummary, tokenShareFeatures, tokenShareChart(items), tokenShareWidth, tokenShareHeight}
 }
 
 func trainingLossCard() showcaseCard {
 	return showcaseCard{trainingLossTitle, trainingLossSummary, trainingLossFeatures, trainingLossStockChart(trainingLossScrollStart), trainingLossWidth, trainingLossHeight}
 }
 
-func tokenShareChart() ui.View {
-	items := tokenWorkloads()
+func tokenShareChart(items []sectorShare) ui.View {
 	sectors := make([]ui.ChartSector, 0, len(items))
 	for _, item := range items {
 		sector := ui.ChartSector{

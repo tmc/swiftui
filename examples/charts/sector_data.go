@@ -16,12 +16,14 @@ type sectorShare struct {
 	Color [3]float64
 }
 
-func tokenWorkloads() []sectorShare {
+func tokenWorkloads() []sectorShare { return tokenWorkloadsWithRetrievalBlue(.84) }
+
+func tokenWorkloadsWithRetrievalBlue(blue float64) []sectorShare {
 	return []sectorShare{
 		{Label: "training", Value: 46, Color: [3]float64{0.23, 0.46, 0.94}},
 		{Label: "serving", Value: 28, Color: [3]float64{0.13, 0.63, 0.57}},
 		{Label: "evaluation", Value: 14, Color: [3]float64{0.92, 0.62, 0.21}},
-		{Label: "retrieval", Value: 7, Color: [3]float64{0.55, 0.40, 0.84}},
+		{Label: "retrieval", Value: 7, Color: [3]float64{0.55, 0.40, blue}},
 		{Label: "cache", Value: 5, Color: [3]float64{0.69, 0.73, 0.79}},
 	}
 }

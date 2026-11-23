@@ -12,7 +12,7 @@ func highlightsStockScreen() ui.View {
 	cards := highlightsStockCards()
 	return showcaseScreen(highlightsTitle, highlightsSummary, highlightsBadges(),
 		highlightsSection(highlightsFeatured, highlightsFeaturedSummary, cards[0].contents(true), cards[1].contents(false), cards[2].contents(false)),
-		highlightsSection(highlightsFoundation, highlightsFoundationSummary, cards[3].contents(false), highlightsCoverageBand()))
+		highlightsSection(highlightsFoundation, highlightsFoundationSummary, cards[3].contents(false), showcaseCoverageBand(highlightsCoverage, highlightsCoverageLines()...)))
 }
 
 func showcaseScreen(title, summary string, badges []string, sections ...ui.Viewable) ui.View {
@@ -68,11 +68,11 @@ func highlightsStat(title, value string) ui.View {
 		Border(ui.ColorRGBA(0.82, 0.86, 0.92, 0.08), 1)
 }
 
-func highlightsCoverageBand() ui.View {
+func showcaseCoverageBand(title string, lines ...string) ui.View {
 	items := []ui.Viewable{
-		ui.HStack(ui.Text(highlightsCoverage).Font(ui.FontHeadline).FontWeight(ui.WeightSemibold), ui.Spacer()),
+		ui.HStack(ui.Text(title).Font(ui.FontHeadline).FontWeight(ui.WeightSemibold), ui.Spacer()),
 	}
-	for _, text := range highlightsCoverageLines() {
+	for _, text := range lines {
 		items = append(items, ui.HStack(
 			ui.ImageSystem("checkmark.circle.fill").ForegroundColor(ui.ColorRGB(0.23, 0.71, 0.37)),
 			ui.Text(text).Font(ui.FontCaption).SecondaryForegroundStyle().LineLimit(0),
