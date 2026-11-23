@@ -38,5 +38,8 @@ and substitute this build command, with the same environment.
 "$scratch/benchview" baseline.txt current.txt
 ```
 
-The ordinary tagged build continues to use the published SwiftGo pin and
-the native stock symbol without an inset outline.
+The ordinary tagged build uses the published SwiftGo pin. It includes
+labels-only categorical Y axes, rounded delta ranges, fixed whisker
+colors, and per-mark accessibility labels and values. The exact inset
+point outline is available only in the complete stock build, which
+checks the local SwiftGo module archive and go.mod checksums.
