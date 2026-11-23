@@ -1,4 +1,4 @@
-//go:build benchviewpure && chartsfullstock
+//go:build !benchviewlegacy
 
 package main
 

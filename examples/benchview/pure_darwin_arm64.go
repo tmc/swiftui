@@ -1,4 +1,4 @@
-//go:build benchviewpure
+//go:build !benchviewlegacy
 
 package main
 

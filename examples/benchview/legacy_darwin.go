@@ -1,4 +1,4 @@
-//go:build darwin && (!benchviewpure || !arm64)
+//go:build darwin && (amd64 || benchviewlegacy)
 
 package main
 
