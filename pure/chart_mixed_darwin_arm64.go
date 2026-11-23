@@ -42,15 +42,7 @@ func LinePointChart(xLabel, yLabel string, points []ChartPoint) View {
 		if err := c.Err(); err != nil {
 			return nil, fmt.Errorf("ui: open Charts: %w", err)
 		}
-		marks := make([]*chartsbind.AnyChartContent, 0, 2*len(points))
-		handoff := false
-		defer func() {
-			if !handoff {
-				for _, mark := range marks {
-					_ = mark.Close()
-				}
-			}
-		}()
+		marks := make([]chartsbind.ChartContent, 0, 2*len(points))
 		for _, point := range points {
 			if math.IsNaN(point.Y) || math.IsInf(point.Y, 0) {
 				return nil, fmt.Errorf("ui: line chart: coordinates must be finite")
@@ -73,37 +65,54 @@ func LinePointChart(xLabel, yLabel string, points []ChartPoint) View {
 				return nil, fmt.Errorf("ui: line chart point: %w", err)
 			}
 			s.Track(dot)
-			for _, mark := range []chartsbind.ChartContent{line, dot} {
-				erased := c.AnyChartContent().New(mark)
-				if erased == nil {
-					return nil, fmt.Errorf("ui: line chart erase mark: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
-				}
-				marks = append(marks, erased)
+			marks = append(marks, line, dot)
+		}
+		return renderChartMarks(s, c, marks)
+	}}
+}
+
+func renderChartMarks(s *Scope, c *chartsbind.Library, marks []chartsbind.ChartContent) (swiftui.View, error) {
+	if len(marks) == 0 {
+		return Empty().Materialize(s)
+	}
+	erased := make([]*chartsbind.AnyChartContent, 0, len(marks))
+	handoff := false
+	defer func() {
+		if !handoff {
+			for _, mark := range erased {
+				_ = mark.Close()
 			}
 		}
-		abi, err := mixedChartABI()
-		if err != nil {
-			return nil, fmt.Errorf("ui: line chart ABI: %w", err)
+	}()
+	for _, mark := range marks {
+		v := c.AnyChartContent().New(mark)
+		if v == nil {
+			return nil, fmt.Errorf("ui: erase chart mark: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
 		}
-		items, err := abi.newRows(marks)
-		if err != nil {
-			return nil, fmt.Errorf("ui: line chart rows: %w", err)
-		}
-		// Swift owns the enclosing callback and its mark captures from here.
-		handoff = true
-		s.Track(items)
-		chart, err := c.Chart().NewContent(chartsbind.ValueBuilder[swiftValue]{Fallback: swiftValue{items}})
-		if err != nil {
-			return nil, fmt.Errorf("ui: line chart: %w", err)
-		}
-		s.Track(chart)
-		out, err := copyChartValue(s.lib.SwiftLibrary(), chart.SwiftValue())
-		if err != nil {
-			return nil, fmt.Errorf("ui: line chart view: %w", err)
-		}
-		s.Track(out)
-		return swiftValue{out}, nil
-	}}
+		erased = append(erased, v)
+	}
+	abi, err := mixedChartABI()
+	if err != nil {
+		return nil, fmt.Errorf("ui: chart ABI: %w", err)
+	}
+	items, err := abi.newRows(erased)
+	if err != nil {
+		return nil, fmt.Errorf("ui: chart rows: %w", err)
+	}
+	// Swift owns the enclosing callback and its mark captures from here.
+	handoff = true
+	s.Track(items)
+	chart, err := c.Chart().NewContent(chartsbind.ValueBuilder[swiftValue]{Fallback: swiftValue{items}})
+	if err != nil {
+		return nil, fmt.Errorf("ui: create chart: %w", err)
+	}
+	s.Track(chart)
+	out, err := copyChartValue(s.lib.SwiftLibrary(), chart.SwiftValue())
+	if err != nil {
+		return nil, fmt.Errorf("ui: chart view: %w", err)
+	}
+	s.Track(out)
+	return swiftValue{out}, nil
 }
 
 type chartRowsABI struct {

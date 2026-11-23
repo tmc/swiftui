@@ -50,12 +50,12 @@ func PointChart(xLabel string, x float64, yLabel string, y float64) View {
 	}}
 }
 
-func chartCoordinate[N int | float64](s *Scope, charts *chartsbind.Library, label string, coordinate N) (*chartsbind.PlottableValue[swiftValue], error) {
+func chartCoordinate[N int | float64 | string](s *Scope, charts *chartsbind.Library, label string, coordinate N) (*chartsbind.PlottableValue[swiftValue], error) {
 	labelValue, err := boxSwiftString(s, label)
 	if err != nil {
 		return nil, err
 	}
-	numberValue, err := materializeComparable(s, coordinate)
+	coordinateValue, err := materializeComparable(s, coordinate)
 	if err != nil {
 		return nil, err
 	}
@@ -65,7 +65,7 @@ func chartCoordinate[N int | float64](s *Scope, charts *chartsbind.Library, labe
 		return nil, err
 	}
 	defer str.Close()
-	num, err := copyChartValue(lib, numberValue.Value)
+	num, err := copyChartValue(lib, coordinateValue.Value)
 	if err != nil {
 		return nil, err
 	}
