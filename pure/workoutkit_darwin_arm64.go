@@ -100,7 +100,7 @@ func materializeWorkoutPreview(s *Scope, plan *WorkoutPlan) (*swiftgo.Value, err
 
 	// WorkoutKit owns the decoder and the SwiftUI overlay owns the modifier.
 	// The generated wrappers require arguments from their own library.
-	copied, err := copyWorkoutValue(lib.SwiftLibrary(), plan.value.SwiftValue())
+	copied, err := copySwiftValue(lib.SwiftLibrary(), plan.value.SwiftValue())
 	if err != nil {
 		return nil, err
 	}
@@ -131,30 +131,7 @@ func materializeWorkoutPreview(s *Scope, plan *WorkoutPlan) (*swiftgo.Value, err
 
 	// Affiliate the opaque value with the active render runtime so SwiftUI
 	// can compose it with sibling views constructed by the same scope.
-	return copyWorkoutValue(s.lib.SwiftLibrary(), preview.SwiftValue())
-}
-
-func copyWorkoutValue(target *swiftgo.Library, source *swiftgo.Value) (*swiftgo.Value, error) {
-	rt, err := target.Runtime()
-	if err != nil {
-		return nil, err
-	}
-	sourceType := source.Type()
-	if !sourceType.Valid() {
-		return nil, swiftgo.ErrClosed
-	}
-	typ, err := rt.TypeFromPointer(sourceType.Pointer())
-	if err != nil {
-		return nil, err
-	}
-	var result *swiftgo.Value
-	err = source.Borrow(func(src unsafe.Pointer) error {
-		result, err = target.NewValue(typ, func(dst unsafe.Pointer) error {
-			return typ.Copy(dst, src)
-		})
-		return err
-	})
-	return result, err
+	return copySwiftValue(s.lib.SwiftLibrary(), preview.SwiftValue())
 }
 
 func workoutPresentationBinding(lib *workoutkitbind.Library) (*workoutkitbind.BindingBool, error) {

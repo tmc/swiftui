@@ -1,0 +1,13 @@
+[
+  "doc.gen.go",
+  "enums.gen.go",
+  "font.gen.go",
+  "font_leading2.gen.go",
+  "font_stylistic_alternative.gen.go",
+  "font_text_style.gen.go",
+  "font_weight.gen.go",
+  "font_width.gen.go",
+  "hasher.gen.go",
+  "helpers.gen.go",
+  "library.gen.go"
+]
