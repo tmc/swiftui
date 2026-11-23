@@ -1,0 +1,16 @@
+[
+  {
+    "declarationID": "8837792246a5234d6ff5767c00e54ec35176001e20cef9504d291195a7f1f24e",
+    "declaration": "PlottableValue.value(_:_:)",
+    "goName": "Value",
+    "symbol": "$s6Charts14PlottableValueV5valueyACyxGqd___xtSyRd__lFZ",
+    "scope": "PlottableValueType"
+  },
+  {
+    "declarationID": "220b289e0a5182be06a4923960dff7f5ead3bdf397aad32b501ce7bb8ce956b1",
+    "declaration": "PlottableValue.value(_:_:)",
+    "goName": "ValueLocalizedStringKey",
+    "symbol": "$s6Charts14PlottableValueV5valueyACyxG7SwiftUI18LocalizedStringKeyV_xtFZ",
+    "scope": "PlottableValueType"
+  }
+]

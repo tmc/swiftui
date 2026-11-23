@@ -9,6 +9,48 @@ import (
 	"github.com/tmc/swiftgo/swiftruntime"
 )
 
+// SwiftOpaqueValue owns a value returned with a Swift opaque result type.
+type SwiftOpaqueValue struct {
+	value *swiftgo.Value
+}
+
+// Close releases the owned Swift value.
+func (v *SwiftOpaqueValue) Close() error {
+	if value := v.SwiftValue(); value != nil {
+		return value.Close()
+	}
+	return nil
+}
+
+// SwiftValue returns the underlying Swift value.
+func (v *SwiftOpaqueValue) SwiftValue() *swiftgo.Value {
+	if v == nil {
+		return nil
+	}
+	return v.value
+}
+
+// SwiftType returns the recovered result metadata or an error if it is closed.
+func (v *SwiftOpaqueValue) SwiftType() (swiftruntime.Type, error) {
+	typ := v.SwiftValue().Type()
+	if !typ.Valid() {
+		return swiftruntime.Type{}, swiftgo.ErrClosed
+	}
+	return typ, nil
+}
+
+func (l *Library) opaqueResultType(symbol string, args []uintptr) (swiftruntime.Type, error) {
+	rt, err := l.lib.Runtime()
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	desc, err := l.lib.Resolve(symbol)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	return rt.OpaqueType(desc, args, 0)
+}
+
 // SwiftValue is implemented by generated Swift value wrappers and custom
 // runtime-backed values passed to generic Swift operations.
 type SwiftValue interface {
@@ -58,4 +100,48 @@ type StringProtocol interface {
 // StringProtocolProtocol returns the Swift protocol descriptor for Swift.StringProtocol.
 func (l *Library) StringProtocolProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$sSyMp")
+}
+
+// View is the Go constraint interface for Swift SwiftUICore.View conformers.
+type View interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// ViewProtocol returns the Swift protocol descriptor for SwiftUICore.View.
+func (l *Library) ViewProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7SwiftUI4ViewMp")
+}
+
+// ShapeStyle is the Go constraint interface for Swift SwiftUICore.ShapeStyle conformers.
+type ShapeStyle interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// ShapeStyleProtocol returns the Swift protocol descriptor for SwiftUICore.ShapeStyle.
+func (l *Library) ShapeStyleProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7SwiftUI10ShapeStyleMp")
+}
+
+// Shape is the Go constraint interface for Swift Shape conformers.
+type Shape interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// ShapeProtocol returns the Swift protocol descriptor for Shape.
+func (l *Library) ShapeProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7SwiftUI5ShapeMp")
+}
+
+// ChartSymbolShape is the Go constraint interface for Swift Charts.ChartSymbolShape conformers.
+type ChartSymbolShape interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// ChartSymbolShapeProtocol returns the Swift protocol descriptor for Charts.ChartSymbolShape.
+func (l *Library) ChartSymbolShapeProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s6Charts16ChartSymbolShapeMp")
 }

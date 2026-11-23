@@ -7,6 +7,7 @@ package chartsbind
 import (
 	"fmt"
 	"runtime"
+	"unsafe"
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
@@ -137,6 +138,86 @@ func (v *PlottableValue[Value]) SwiftType() (swiftruntime.Type, error) {
 	return v.val.Type(), nil
 }
 
+var planPlottableValueTypeValueLocalizedStringKey = swiftcall.Plan{
+	Symbol:         "$s6Charts14PlottableValueV5valueyACyxG7SwiftUI18LocalizedStringKeyV_xtFZ",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 4, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// ValueLocalizedStringKey calls Swift method PlottableValue.value(_:_:).
+func (t PlottableValueType) ValueLocalizedStringKey[Value Plottable](labelKey *LocalizedStringKey, value Value) (*PlottableValue[Value], error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planPlottableValueTypeValueLocalizedStringKey)
+	if err != nil {
+		return nil, err
+	}
+	if labelKey == nil || labelKey.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := labelKey.val.PointerFor(t.lib.lib)
+	if err != nil {
+		return nil, err
+	}
+	var vwords0 [4]uintptr
+	copy(unsafe.Slice((*byte)(unsafe.Pointer(&vwords0[0])), 32), unsafe.Slice((*byte)(vptr0), min(labelKey.val.Type().Layout().Size, 32)))
+	gval1 := value.SwiftValue()
+	if gval1 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := gval1.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		{Lo: vwords0[0], Hi: vwords0[1], W3: vwords0[2], W4: vwords0[3], Kind: swiftcall.KindInt},
+		swiftcall.Int(uintptr(vptr1)),
+	}
+	genMeta0, err := value.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$s6Charts9PlottableMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	retType, err := t.lib.PlottableValue().SwiftType(genMeta0)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.callBoundIndirectValue(bp, nil, retType, args, hidden...)
+	runtime.KeepAlive(labelKey.val)
+	runtime.KeepAlive(gval1)
+	if err != nil {
+		return nil, err
+	}
+	return &PlottableValue[Value]{lib: t.lib, val: retVal, typeArgs: [1]swiftruntime.Type{genMeta0}}, nil
+}
+
+// PlottableValueValueLocalizedStringKey calls Swift method PlottableValue.value(_:_:).
+func PlottableValueValueLocalizedStringKey[Value Plottable](labelKey *LocalizedStringKey, value Value) (*PlottableValue[Value], error) {
+	return Default().PlottableValue().ValueLocalizedStringKey[Value](labelKey, value)
+}
+
 var planPlottableValueTypeValue = swiftcall.Plan{
 	Symbol:         "$s6Charts14PlottableValueV5valueyACyxGqd___xtSyRd__lFZ",
 	IndirectResult: true,
@@ -233,4 +314,84 @@ func (t PlottableValueType) Value[Value Plottable, S StringProtocol](label S, va
 // PlottableValueValue calls Swift method PlottableValue.value(_:_:).
 func PlottableValueValue[Value Plottable, S StringProtocol](label S, value Value) (*PlottableValue[Value], error) {
 	return Default().PlottableValue().Value[Value, S](label, value)
+}
+
+var planPlottableValueTypeValueTextGenericParam = swiftcall.Plan{
+	Symbol:         "$s6Charts14PlottableValueV5valueyACyxG7SwiftUI4TextV_xtFZ",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 4, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// ValueTextGenericParam calls Swift method PlottableValue.value(_:_:).
+func (t PlottableValueType) ValueTextGenericParam[Value Plottable](label *Text, value Value) (*PlottableValue[Value], error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planPlottableValueTypeValueTextGenericParam)
+	if err != nil {
+		return nil, err
+	}
+	if label == nil || label.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := label.val.PointerFor(t.lib.lib)
+	if err != nil {
+		return nil, err
+	}
+	var vwords0 [4]uintptr
+	copy(unsafe.Slice((*byte)(unsafe.Pointer(&vwords0[0])), 32), unsafe.Slice((*byte)(vptr0), min(label.val.Type().Layout().Size, 32)))
+	gval1 := value.SwiftValue()
+	if gval1 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := gval1.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		{Lo: vwords0[0], Hi: vwords0[1], W3: vwords0[2], W4: vwords0[3], Kind: swiftcall.KindInt},
+		swiftcall.Int(uintptr(vptr1)),
+	}
+	genMeta0, err := value.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$s6Charts9PlottableMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	retType, err := t.lib.PlottableValue().SwiftType(genMeta0)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.callBoundIndirectValue(bp, nil, retType, args, hidden...)
+	runtime.KeepAlive(label.val)
+	runtime.KeepAlive(gval1)
+	if err != nil {
+		return nil, err
+	}
+	return &PlottableValue[Value]{lib: t.lib, val: retVal, typeArgs: [1]swiftruntime.Type{genMeta0}}, nil
+}
+
+// PlottableValueValueTextGenericParam calls Swift method PlottableValue.value(_:_:).
+func PlottableValueValueTextGenericParam[Value Plottable](label *Text, value Value) (*PlottableValue[Value], error) {
+	return Default().PlottableValue().ValueTextGenericParam[Value](label, value)
 }

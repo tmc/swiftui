@@ -2,6 +2,7 @@
 set -euo pipefail
 
 swiftgen_commit=354398cf6e04538fcfa8e67dbfa0646d10f2bd16
+charts_swiftgen_commit=58c98271bb84fed719ca819a30bf249c35f39d6e
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
@@ -9,8 +10,8 @@ module_dir=$PWD
 swiftgen_dir=${SWIFTGEN_DIR:-../../swiftgen}
 
 actual=$(git -C "$swiftgen_dir" rev-parse HEAD)
-if [[ $actual != "$swiftgen_commit" ]]; then
-    printf 'SwiftGen HEAD is %s, want %s\n' "$actual" "$swiftgen_commit" >&2
+if [[ $actual != "$swiftgen_commit" && $actual != "$charts_swiftgen_commit" ]]; then
+    printf 'SwiftGen HEAD is %s, want %s or %s\n' "$actual" "$swiftgen_commit" "$charts_swiftgen_commit" >&2
     exit 1
 fi
 sdk=$(xcrun --sdk macosx --show-sdk-version)
@@ -23,9 +24,13 @@ go mod download "github.com/tmc/swiftgo@$swiftgo_version"
 runtime=$(go list -m -f '{{.Dir}}' "github.com/tmc/swiftgo@$swiftgo_version")
 temp=$(mktemp -d "${TMPDIR:-/tmp}/swiftuibind.XXXXXXXX")
 trap 'rm -rf -- "$temp"' EXIT
-mkdir "$temp/swiftgen"
+mkdir "$temp/swiftgen" "$temp/charts-swiftgen"
 git -C "$swiftgen_dir" archive --output="$temp/swiftgen.tar" "$swiftgen_commit"
 tar -xf "$temp/swiftgen.tar" -C "$temp/swiftgen"
+# Charts needs generic extension carriers and packed optionals. Keep the
+# other frameworks on their existing verified generator revision.
+git -C "$swiftgen_dir" archive --output="$temp/charts-swiftgen.tar" "$charts_swiftgen_commit"
+tar -xf "$temp/charts-swiftgen.tar" -C "$temp/charts-swiftgen"
 ln -s "$runtime" "$temp/swiftgo"
 
 upstream=examples/frameworks/swiftui
@@ -56,12 +61,17 @@ stage=$temp/bindings
         -preserve-imported-c-wrappers=false -protocol SwiftUI.PrimitiveButtonStyle -name-map "$temp/names.json" -out-dir "$stage"
     "$temp/swiftgen-bin" gen -framework AVKit -interface "$avkit_interface" \
         -import SwiftUI -import AVFoundation -type VideoPlayer -macos 26.0 -pkg avkit -out-dir "$stage"
-    "$temp/swiftgen-bin" gen -framework Charts -import CoreFoundation \
-        -type Chart,PointMark,LineMark,AnyChartContent,PlottableValue,Chart3D,SurfacePlot,BarMark,MarkDimension,MarkStackingMethod,RuleMark,RectangleMark \
-        -pkg chartsbind -out-dir "$stage"
     "$temp/swiftgen-bin" gen -framework Foundation -type Date -macos 26.0 -pkg foundation -out-dir "$stage"
     "$temp/swiftgen-bin" gen -framework SpriteKit -interface "$spritekit_interface" \
         -import SwiftUI -type SpriteView -macos 26.0 -pkg spritekitbind -out-dir "$stage"
+)
+
+(
+    cd "$temp/charts-swiftgen"
+    go build -o "$temp/charts-swiftgen-bin" ./cmd/swiftgen
+    "$temp/charts-swiftgen-bin" gen -framework Charts -import CoreFoundation -import SwiftUI -protocol Charts.ChartContent \
+        -type Chart,PointMark,LineMark,AnyChartContent,PlottableValue,Chart3D,SurfacePlot,BarMark,MarkDimension,MarkStackingMethod,RuleMark,RectangleMark \
+        -pkg chartsbind -name-map "$module_dir/charts-name-reservations.json" -out-dir "$stage"
 )
 
 # Replace the checked-in files only after all packages generate.
