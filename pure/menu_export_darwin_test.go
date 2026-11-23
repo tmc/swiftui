@@ -84,7 +84,14 @@ func ExerciseCommandMenus() error {
 		}
 		appMenu.Send(sel("performActionForItemAtIndex:"), last)
 	})
-	after(when(0, int64(500*time.Millisecond)), queue, 0, callback)
+	// Begin the assertion interval once AppKit services the main queue.
+	startID, err := queueAppTask(func() {
+		after(when(0, int64(500*time.Millisecond)), queue, 0, callback)
+	})
+	if err != nil {
+		return err
+	}
+	defer mainTasks.Delete(startID)
 	err = Run(App{
 		Windows:  []WindowConfig{{ID: "main", Title: "Pure Menu Test", Root: Text("menu test")}},
 		Settings: &SettingsConfig{Root: Text("settings")},

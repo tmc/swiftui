@@ -74,7 +74,14 @@ func ExerciseAppLifecycle() error {
 			backgroundResult <- errors.Join(callbackErr, err)
 		}()
 	})
-	after(when(0, int64(500*time.Millisecond)), queue, 0, callback)
+	// Begin the assertion interval once AppKit services the main queue.
+	startID, err := queueAppTask(func() {
+		after(when(0, int64(500*time.Millisecond)), queue, 0, callback)
+	})
+	if err != nil {
+		return err
+	}
+	defer mainTasks.Delete(startID)
 
 	hidden, fixed := false, false
 	err = Run(App{
