@@ -532,30 +532,6 @@ func PasteButton(label string, state *StringState) View {
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
-// ClipboardWriteString writes s to the plain-text clipboard.
-func ClipboardWriteString(s string) error {
-	requireBridge()
-	if !Available() {
-		return fmt.Errorf("clipboard write string: bridge not available")
-	}
-	var ok int32
-	withCString(s, func(textC *byte) {
-		ok = _SUIClipboardWriteString(textC)
-	})
-	if ok == 0 {
-		return fmt.Errorf("clipboard write string: pasteboard rejected string")
-	}
-	return nil
-}
-
-// CopyText writes text to the plain-text clipboard.
-func CopyText(text string) {
-	requireBridge()
-	withCString(text, func(textC *byte) {
-		_SUIClipboardWriteString(textC)
-	})
-}
-
 // CopyButton creates a button that writes text to the plain-text clipboard.
 func CopyButton(label, text string) View {
 	requireBridge()
