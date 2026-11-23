@@ -1,0 +1,236 @@
+{
+  "gauge": {
+    "symbol": "$s7SwiftUI5GaugeV5value2in5labelACyxAA9EmptyViewVA2HGqd___SNyqd__GxyXEtcAHRs_AHRs0_AHRs1_SBRd__lufC",
+    "self": 0,
+    "indirectResult": true,
+    "args": [
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 0,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "take",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 1,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "take",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 2,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 2,
+        "Ownership": "borrow",
+        "Cleanup": "",
+        "InOut": false
+      }
+    ],
+    "hidden": [
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 4,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 5,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 6,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 7,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      }
+    ],
+    "result": {
+      "Kind": 0,
+      "Reg": 0,
+      "Count": 0,
+      "Ownership": "take",
+      "Cleanup": "destroy"
+    },
+    "throws": false
+  },
+  "link": {
+    "symbol": "$s7SwiftUI4LinkV11destination5labelACyxG10Foundation3URLV_xyXEtcfC",
+    "self": 0,
+    "indirectResult": true,
+    "args": [
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 0,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "take",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 1,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 2,
+        "Ownership": "borrow",
+        "Cleanup": "",
+        "InOut": false
+      }
+    ],
+    "hidden": [
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 3,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 4,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      }
+    ],
+    "result": {
+      "Kind": 0,
+      "Reg": 0,
+      "Count": 0,
+      "Ownership": "take",
+      "Cleanup": "destroy"
+    },
+    "throws": false
+  },
+  "asyncImage": {
+    "symbol": "$s7SwiftUI10AsyncImageV3url5scaleACyAA0D0VG10Foundation3URLVSg_12CoreGraphics7CGFloatVtcAGRszrlufC",
+    "self": 0,
+    "indirectResult": true,
+    "args": [
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 0,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "take",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 1,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 0,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      }
+    ],
+    "hidden": null,
+    "result": {
+      "Kind": 0,
+      "Reg": 0,
+      "Count": 0,
+      "Ownership": "take",
+      "Cleanup": "destroy"
+    },
+    "throws": false
+  },
+  "url": {
+    "symbol": "$s10Foundation3URLV6stringACSgSSh_tcfC",
+    "self": 0,
+    "indirectResult": true,
+    "args": [
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 0,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 2,
+        "Ownership": "borrow",
+        "Cleanup": "",
+        "InOut": false
+      }
+    ],
+    "hidden": null,
+    "result": {
+      "Kind": 0,
+      "Reg": 0,
+      "Count": 0,
+      "Ownership": "take",
+      "Cleanup": "destroy"
+    },
+    "throws": false
+  }
+}

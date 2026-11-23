@@ -1,0 +1,20 @@
+import SwiftUI
+import Foundation
+
+@MainActor public func gauge<V: BinaryFloatingPoint, L: View>(
+    _ value: V, _ bounds: ClosedRange<V>, _ label: () -> L
+) -> Gauge<L, EmptyView, EmptyView, EmptyView> {
+    Gauge(value: value, in: bounds, label: label)
+}
+
+@MainActor public func link<L: View>(_ url: URL, _ label: () -> L) -> Link<L> {
+    Link(destination: url, label: label)
+}
+
+@MainActor public func asyncImage(_ url: URL?, _ scale: CGFloat) -> AsyncImage<Image> {
+    AsyncImage(url: url, scale: scale)
+}
+
+public func url(_ string: String) -> URL? {
+    URL(string: string)
+}
