@@ -2,8 +2,9 @@
 
 // Command hello-world shows a native SwiftUI window from Go.
 //
-// Run go run . for the root backend, or ./build-pure.sh run to use stock
-// SwiftUI bindings on macOS arm64.
+// Run go run . to use the generated SwiftUI bindings on macOS arm64.
+// Intel Macs use the original backend. The build-pure.sh script selects
+// the separate Go 1.27 bindings for comparison.
 package main
 
 import (

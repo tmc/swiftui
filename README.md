@@ -66,10 +66,12 @@ func main() {
 }
 ```
 
-Try the bundled example with:
+Run the bundled example from its Go 1.27 module. On Apple silicon it uses
+generated SwiftUI bindings. Intel Macs use the existing bridge-backed example.
 
 ```sh
-go run ./examples/hello-world
+cd examples/hello-world
+go run .
 ```
 
 ## Scenes & multiple windows
