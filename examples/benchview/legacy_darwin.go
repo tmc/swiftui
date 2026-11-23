@@ -885,29 +885,6 @@ func stateStringCard(icon, label string, state *swiftui.StringState, note string
 		MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset)
 }
 
-func changeColor(change int) (float64, float64, float64) {
-	switch change {
-	case 1:
-		return 0.3, 0.8, 0.4
-	case -1:
-		return 0.9, 0.5, 0.2
-	default:
-		return 0.62, 0.66, 0.74
-	}
-}
-
-func rowTint(table tableView, row rowView) float64 {
-	if !table.HasComparisons {
-		return 0.03
-	}
-	switch row.Change {
-	case 1, -1:
-		return 0.08
-	default:
-		return 0.04
-	}
-}
-
 func benchmarkMetricChart(table tableView) swiftui.View {
 	if len(table.Rows) == 0 {
 		return swiftui.ViewFromPointer(0)
@@ -1246,13 +1223,6 @@ func settingsLine(label, value string) swiftui.View {
 	)
 }
 
-func onOffLabel(v bool) string {
-	if v {
-		return "On"
-	}
-	return "Off"
-}
-
 func outcomePill(change int) swiftui.View {
 	label := "steady"
 	r, g, b := 0.58, 0.62, 0.82
@@ -1530,15 +1500,4 @@ func segmentedOptions(labels ...string) swiftui.View {
 		children = append(children, swiftui.Text(label).AsView().Tag(int32(i)))
 	}
 	return swiftui.VStack(children...)
-}
-
-func valueColumnWidth(n int) float64 {
-	switch {
-	case n >= 6:
-		return 80
-	case n >= 4:
-		return 92
-	default:
-		return 108
-	}
 }

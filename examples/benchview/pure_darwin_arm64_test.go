@@ -38,7 +38,15 @@ func TestPurePresenterRendersReportAndAppliedPreview(t *testing.T) {
 		}
 	}
 	check("dashboard", p.render())
-	check("options", p.options(report.snapshot()))
+	check("options", p.options())
+	for i := range p.display {
+		p.display[i].Set(false)
+	}
+	p.rowLimit.Set(9)
+	if want := (displayPrefs{RowLimit: 9}); p.displayPrefs() != want {
+		t.Fatalf("display controls = %+v, want %+v", p.displayPrefs(), want)
+	}
+	check("without-metrics", p.render())
 	p.format.Set(formatIndex(formatCSV))
 	p.draft[5].Set("invalid")
 	p.apply()
@@ -51,7 +59,19 @@ func TestPurePresenterRendersReportAndAppliedPreview(t *testing.T) {
 		t.Fatalf("apply did not publish CSV preview: %+v", v)
 	}
 	check("csv", p.render())
+	p.format.Set(formatIndex(formatText))
+	if got := report.snapshot().Options.Format; got != formatCSV {
+		t.Fatalf("format selection applied without Apply: got %q", got)
+	}
+	p.apply()
+	if v := report.snapshot(); v.Options.Format != formatText || !strings.Contains(v.Preview, "Thing-8") {
+		t.Fatalf("apply did not publish text preview: %+v", v)
+	}
+	check("text", p.render())
 	p.defaults()
+	if want := (displayPrefs{RowLimit: 9}); p.displayPrefs() != want {
+		t.Fatalf("analysis defaults changed display controls: %+v", p.displayPrefs())
+	}
 	if v := report.snapshot(); v.Options.Format != formatDashboard || v.Options.Alpha != defaultAnalysisOptions().Alpha {
 		t.Fatalf("defaults did not restore report options: %+v", v.Options)
 	}

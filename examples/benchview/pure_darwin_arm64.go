@@ -7,7 +7,6 @@ import (
 	"io"
 	"math"
 	"strconv"
-	"strings"
 
 	ui "github.com/tmc/swiftui/pure"
 )
@@ -81,12 +80,17 @@ func (p *benchPresenter) refresh() {
 }
 
 func (p *benchPresenter) reload() {
-	if err := p.report.reload(); err != nil {
-		p.progress.Set(streamProgress{status: fmt.Sprintf("reload error: %v", err)})
-		return
+	err := p.report.reload()
+	p.progress.Update(func(state streamProgress) streamProgress {
+		state.status = "Reloaded"
+		if err != nil {
+			state.status = fmt.Sprintf("reload error: %v", err)
+		}
+		return state
+	})
+	if err == nil {
+		p.refresh()
 	}
-	p.progress.Set(streamProgress{status: "Reloaded"})
-	p.refresh()
 }
 
 func (p *benchPresenter) setDraft(opts analysisOptions) {
@@ -117,135 +121,153 @@ func (p *benchPresenter) defaults() {
 	p.refresh()
 }
 
-func (p *benchPresenter) options(v comparisonView) ui.View {
-	fields := make([]ui.Viewable, 0, len(p.draft))
+func (p *benchPresenter) displayPrefs() displayPrefs {
+	return displayPrefs{
+		ShowSummaryCards: p.display[0].Get(),
+		ShowChangeBar:    p.display[1].Get(),
+		ShowHighlights:   p.display[2].Get(),
+		ShowInsights:     p.display[3].Get(),
+		ShowAbsolute:     p.display[4].Get(),
+		ShowDelta:        p.display[5].Get(),
+		ShowRows:         p.display[6].Get(),
+		CompactRows:      p.display[7].Get(),
+		RowLimit:         p.rowLimit.Get(),
+	}
+}
+
+func (p *benchPresenter) options() ui.View {
+	fields := make([]ui.Viewable, 0, len(p.draft)+4)
 	for i, label := range optionLabels {
-		fields = append(fields, ui.TextField(label, p.draft[i].Binding()))
+		fields = append(fields, benchV(4,
+			benchRow(ui.Text(label).Font(ui.FontCaption).SecondaryForegroundStyle(), ui.Spacer()),
+			ui.TextField(label, p.draft[i].Binding()).MaxFrame(-1, 0),
+		))
+	}
+	fields = append(fields,
+		ui.SegmentedPicker("View", p.format.Binding(), ui.Text("Dashboard").Tag(0), ui.Text("Text").Tag(1), ui.Text("CSV").Tag(2)).MaxFrame(-1, 0),
+		benchH(8, benchButton("Apply", p.apply, ui.ColorRGBA(0.35, 0.65, 1, 0.18)),
+			benchButton("Defaults", p.defaults, ui.ColorRGBA(1, 1, 1, 0.06)), ui.Spacer()),
+	)
+	if msg := p.optionErr.Get(); msg != "" {
+		fields = append(fields, ui.Text(msg).Font(ui.FontCaption2).ForegroundStyle(ui.ColorRGB(0.9, 0.5, 0.2)))
+	} else {
+		fields = append(fields, ui.Text("Defaults mirror benchstat: .config / .fullname / .file / * / α 0.05 / CI 95%.").
+			Font(ui.FontCaption2).SecondaryForegroundStyle())
 	}
 	toggles := make([]ui.Viewable, 0, len(p.display)+1)
 	for i, label := range displayLabels {
 		toggles = append(toggles, ui.Toggle(label, p.display[i].Binding()))
 	}
-	toggles = append(toggles, ui.Stepper(uiRowLimit(p.rowLimit.Get()), p.rowLimit.Binding(), 3, 12))
-	content := []ui.Viewable{
-		ui.Section("Analysis", fields...),
-		ui.Picker("Format", p.format.Binding(), ui.Text("Dashboard").Tag(0), ui.Text("Text").Tag(1), ui.Text("CSV").Tag(2)),
-		ui.HStack(ui.Button("Apply", p.apply), ui.Button("Defaults", p.defaults)),
+	toggles = append(toggles, ui.Stepper("Rows per metric", p.rowLimit.Binding(), 3, 12))
+	prefs := p.displayPrefs()
+	density := "Comfortable"
+	if prefs.CompactRows {
+		density = "Compact"
 	}
-	if msg := p.optionErr.Get(); msg != "" {
-		content = append(content, ui.Text(msg))
-	}
-	content = append(content, ui.Section("Display", toggles...), ui.Section("Current",
-		ui.Text(fmt.Sprintf("Filter: %s, Table: %s, Row: %s, Col: %s", v.Options.Filter, v.Options.Table, v.Options.Row, v.Options.Col)),
-		ui.Text(fmt.Sprintf("Ignore: %s, Alpha: %s, Confidence: %s", v.Options.Ignore, trimFloat(v.Options.Alpha), formatConfidence(v.Options.Confidence))),
-		ui.Text(v.Options.Format)))
-	return ui.ScrollView(ui.Form(content...).Padding(16)).View.FrameSize(540, 560)
+	current := benchV(6,
+		settingsLine("View", []string{"Dashboard", "Text", "CSV"}[clampIndex(p.format.Get(), 3)]),
+		settingsLine("Summary", onOffLabel(prefs.ShowSummaryCards)),
+		settingsLine("Change", onOffLabel(prefs.ShowChangeBar)),
+		settingsLine("Highlights", onOffLabel(prefs.ShowHighlights)),
+		settingsLine("Absolute", onOffLabel(prefs.ShowAbsolute)),
+		settingsLine("Delta", onOffLabel(prefs.ShowDelta)),
+		settingsLine("Rows", onOffLabel(prefs.ShowRows)),
+		settingsLine("Density", density),
+		settingsLine("Per metric", fmt.Sprintf("%d", prefs.RowLimit)),
+	)
+	return ui.ScrollView(benchV(10,
+		benchRow(ui.Text("Benchstat").Font(ui.FontHeadline).FontWeight(ui.WeightSemibold), ui.Spacer()),
+		ui.GroupBox("Analysis", benchV(8, fields...).Padding(10)),
+		ui.GroupBox("Layout", benchV(6, toggles[:4]...).Padding(10)),
+		ui.GroupBox("Metrics", benchV(6, toggles[4:]...).Padding(10)),
+		ui.GroupBox("Current", current.Padding(10)),
+	).Padding(14)).View.FrameSize(540, 560)
 }
 
-func uiRowLimit(n int) string { return fmt.Sprintf("Rows per metric: %d", n) }
+func benchButton(label string, action func(), color ui.Color) ui.View {
+	return ui.Button(label, action).Padding(8).BackgroundColor(color).CornerRadius(999)
+}
 
 func (p *benchPresenter) render() ui.Viewable {
 	p.version.Get()
 	v := p.report.snapshot()
 	status := p.progress.Get()
-	options := ui.Button("Options", func() { p.optionsOpen.Set(true) }).Popover(p.optionsOpen.Binding(), p.options(v))
-	title := ui.HStack(ui.Text("Benchview").Font(ui.FontTitle2), ui.Spacer(), ui.Button("Reload", p.reload), options)
-	body := []ui.Viewable{title, ui.Text(p.sources), ui.Text(modeSummary(v)), ui.Text(status.status)}
-	if v.HasStreaming {
-		body = append(body, ui.Textf("%s • %d results", p.stream, p.results.Get()))
+	prefs := p.displayPrefs()
+	buttonBackground := ui.ColorRGBA(1, 1, 1, 0.06)
+	title := benchRow(
+		ui.Text("Benchview").Font(ui.FontTitle).FontWeight(ui.WeightBold), ui.Spacer(),
+		benchButton("Reload", p.reload, buttonBackground),
+		benchButton("Options", func() { p.optionsOpen.Update(func(open bool) bool { return !open }) }, buttonBackground),
+	).MaxFrame(-1, 0)
+	tokens := []ui.Viewable{compactStat("inputs", fmt.Sprint(v.Inputs), 0.58, 0.62, 0.82)}
+	if results := p.results.Get(); results > 0 {
+		tokens = append(tokens, compactStat("live", fmt.Sprint(results), 0.95, 0.6, 0.2))
 	}
+	stream := p.stream
 	if status.err != "" {
-		body = append(body, ui.Text(status.err))
+		stream = status.err
 	}
-	for _, warning := range v.Warnings {
-		body = append(body, ui.Text(warning).SecondaryForeground())
+	body := []ui.Viewable{title, benchH(8, append(tokens,
+		compactStat("status", status.status, 0.35, 0.65, 1),
+		ui.Text(p.sources).Font(ui.FontCaption).SecondaryForegroundStyle().LineLimit(1), ui.Spacer(),
+		ui.Text(stream).Font(ui.FontCaption2).TertiaryForegroundStyle().LineLimit(1),
+	)...).Padding(8).BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.03)).CornerRadius(10)}
+	if prefs.ShowSummaryCards || prefs.ShowChangeBar || prefs.ShowHighlights {
+		body = append(body, overviewStrip(v, prefs))
 	}
-	if v.Error != "" {
-		body = append(body, ui.Text(v.Error))
-	} else if v.Options.Format != formatDashboard {
-		body = append(body, ui.Text("Benchstat Preview").Font(ui.FontHeadline), ui.Text(v.Preview).Monospaced(true))
-	} else {
-		body = append(body, p.dashboard(v)...)
+	switch {
+	case v.Error != "":
+		body = append(body, errorPanel(v.Error))
+	case v.Options.Format == formatDashboard:
+		body = append(body, dashboard(v, prefs)...)
+	default:
+		body = append(body, previewPanel(v))
 	}
-	return ui.ScrollView(ui.VStack(body...).Alignment(ui.HorizontalLeading).Spacing(12).Padding(20))
+	return ui.ScrollView(benchV(14, body...).Padding(20)).View.
+		Popover(p.optionsOpen.Binding(), p.options())
 }
 
-func (p *benchPresenter) dashboard(v comparisonView) []ui.Viewable {
-	var out []ui.Viewable
-	if p.display[0].Get() {
-		out = append(out, ui.Textf("%d inputs • %d benchmarks • %d comparisons", v.Inputs, v.Rows, v.Compared))
-	}
-	if p.display[1].Get() {
-		out = append(out, ui.Textf("Improved %d • Regressed %d • Unchanged %d", v.Improved, v.Regressed, v.Unchanged))
-	}
-	if p.display[2].Get() {
-		for _, item := range v.Highlights {
-			out = append(out, ui.Textf("%s • %s • %s • %s • %s", item.Title, item.Metric, item.Benchmark, item.Config, item.Detail))
-		}
-	}
+func dashboard(v comparisonView, prefs displayPrefs) []ui.Viewable {
 	if len(v.Tables) == 0 {
-		return append(out, ui.Text("Waiting for benchmark results"))
+		return []ui.Viewable{ui.GroupBox("Comparison", benchV(8,
+			ui.Text("Waiting for benchmark samples.").Font(ui.FontCallout),
+			ui.Text("Provide one or more files, and use `-` or a pipe to stream stdin into the view.").Font(ui.FontCaption).SecondaryForegroundStyle(),
+		).Padding(16)).MaxFrame(-1, 0)}
 	}
+	out := make([]ui.Viewable, 0, len(v.Tables))
 	for _, table := range v.Tables {
-		rows := table.Rows[:min(len(table.Rows), p.rowLimit.Get())]
-		items := []ui.Viewable{ui.Text(metricSummaryTitle(table)).Font(ui.FontHeadline), ui.Text(metricSubtitle(table))}
-		if p.display[3].Get() && table.Insight != "" {
-			items = append(items, ui.Text(table.Insight))
+		display := table
+		display.Rows = display.Rows[:min(len(display.Rows), prefs.RowLimit)]
+		items := []ui.Viewable{
+			benchRow(ui.Text(metricSummaryTitle(display)).Font(ui.FontCallout).FontWeight(ui.WeightSemibold), ui.Spacer(), configChipRow(display.Configs)),
+			benchRow(ui.Text(metricSubtitle(display)).Font(ui.FontCaption2).SecondaryForegroundStyle().LineLimit(1), ui.Spacer()),
 		}
-		if table.WarningCount != 0 {
-			items = append(items, ui.Text(table.WarningPreview))
+		if prefs.ShowInsights {
+			items = append(items, benchRow(ui.Text(display.Insight).Font(ui.FontCaption).SecondaryForegroundStyle().LineLimit(1), ui.Spacer()))
 		}
-		chartTable := table
-		chartTable.Rows = rows
-		if shouldShowCharts(chartTable) && p.display[4].Get() {
-			items = append(items, absolutePreview(chartTable))
+		if shouldShowCharts(display) {
+			if prefs.ShowAbsolute {
+				items = append(items, absolutePreview(display))
+			}
+			if prefs.ShowDelta && display.HasComparisons {
+				items = append(items, deltaPreview(display))
+			}
 		}
-		if table.HasComparisons && shouldShowCharts(chartTable) && p.display[5].Get() {
-			items = append(items, deltaPreview(chartTable))
+		if len(display.Rows) < len(table.Rows) {
+			items = append(items, benchRow(ui.Textf("Showing %d of %d rows", len(display.Rows), len(table.Rows)).Font(ui.FontCaption2).SecondaryForegroundStyle(), ui.Spacer()))
 		}
-		if len(rows) < len(table.Rows) {
-			items = append(items, ui.Textf("Showing %d of %d rows", len(rows), len(table.Rows)))
+		if prefs.ShowRows {
+			items = append(items, comparisonHeaderRow(display))
+			for _, row := range display.Rows {
+				items = append(items, ui.Divider(), comparisonRow(display, row, prefs))
+			}
+			if display.Summary.Label != "" && len(display.Summary.Cells) > 0 {
+				items = append(items, ui.Divider(), summaryRow(display))
+			}
 		}
-		if p.display[6].Get() {
-			items = append(items, resultTable(table, rows, p.display[7].Get()))
-		}
-		out = append(out, ui.GroupBox(tableGroupTitle(table), ui.VStack(items...).Alignment(ui.HorizontalLeading).Spacing(8)))
+		out = append(out, ui.GroupBox(tableGroupTitle(display), benchV(6, items...).Padding(10)).MaxFrame(-1, 0))
 	}
 	return out
-}
-
-func resultTable(table tableView, rows []rowView, compact bool) ui.View {
-	columns := []ui.TableColumnSpec{ui.TableColumn(ui.Text("Benchmark"), func(i int) ui.View {
-		if i == len(rows) {
-			return ui.Text(table.Summary.Label)
-		}
-		return ui.Text(rows[i].Name)
-	})}
-	for j, name := range table.Configs {
-		columns = append(columns, ui.TableColumn(ui.Text(name), func(i int) ui.View {
-			if i == len(rows) {
-				if j >= len(table.Summary.Cells) {
-					return ui.Empty()
-				}
-				cell := table.Summary.Cells[j]
-				return ui.Text(strings.TrimSpace(cell.Value + " " + cell.Delta + " " + cell.Warning))
-			}
-			if j >= len(rows[i].Cells) {
-				return ui.Empty()
-			}
-			cell := rows[i].Cells[j]
-			pieces := []string{cell.Value, cell.Delta}
-			if !compact {
-				pieces = append(pieces, cell.Range, cell.Note, cell.Warning)
-			}
-			return ui.Text(strings.TrimSpace(strings.Join(pieces, " "))).MonospacedDigit()
-		}))
-	}
-	n := len(rows)
-	if table.Summary.Label != "" && len(table.Summary.Cells) > 0 {
-		n++
-	}
-	return ui.Table(n, columns...)
 }
 
 func absolutePreview(table tableView) ui.View {
@@ -275,16 +297,18 @@ func absolutePreview(table tableView) ui.View {
 	chart := ui.GroupedCategoryIntervalChartWithOptions(table.Metric, "Benchmark", "Input", series, style, opts).
 		ChartYDomain(categories).
 		ChartXScale(&ui.Chart3DNumericDomain{Lower: 0, Upper: maxValue * 1.08}, ui.Chart3DScaleAutomatic).
-		ChartXNumericAxis(compactAxisValue)
+		ChartXNumericAxis(compactAxisValue).
+		ChartXAxisLabel(table.Metric)
 	spacing := 30.0
 	if len(series) == 1 {
 		spacing = 28
+		chart = chart.ChartLegendHidden()
+	} else {
+		chart = chart.ChartTopLegend(4)
 	}
+	chart = benchmarkPlotStyle(chart, 0.03)
 	height := math.Min(320, math.Max(180, 90+spacing*float64(len(categories))))
-	return ui.VStack(
-		ui.Text("Absolute"),
-		chart.Frame(nil, &height, ui.AlignCenter),
-	).Alignment(ui.HorizontalLeading).View
+	return chart.Frame(nil, &height, ui.AlignCenter).MaxFrame(-1, 0)
 }
 
 func compactAxisValue(value float64) string {
@@ -362,11 +386,19 @@ func deltaPreview(table tableView) ui.View {
 	}).
 		ChartYDomain(categories).
 		ChartXScale(&ui.Chart3DNumericDomain{Lower: -maxAbs * 1.15, Upper: maxAbs * 1.15}, ui.Chart3DScaleAutomatic).
-		ChartXNumericAxis(percentAxisValue)
-	return ui.VStack(
-		ui.Text("Delta vs baseline (%)"),
-		chart.Frame(nil, &height, ui.AlignCenter),
-	).Alignment(ui.HorizontalLeading).View
+		ChartXNumericAxis(percentAxisValue).
+		ChartXAxisLabel("delta %").
+		ChartTopLegend(4)
+	return benchV(6,
+		benchRow(ui.Text("Delta vs baseline").Font(ui.FontCaption).FontWeight(ui.WeightSemibold).SecondaryForegroundStyle(), ui.Spacer()),
+		benchmarkPlotStyle(chart, 0.02).Frame(nil, &height, ui.AlignCenter).MaxFrame(-1, 0),
+	)
+}
+
+func benchmarkPlotStyle(chart ui.View, opacity float64) ui.View {
+	return chart.ChartPlotStyle(func(plot ui.View) ui.View {
+		return plot.BackgroundColor(ui.ColorRGBA(1, 1, 1, opacity)).Border(ui.ColorRGBA(1, 1, 1, 0.08), 1)
+	})
 }
 
 func deltaMarks(table tableView) ([]ui.CategoryIntervalSeries, []string, []ui.ChartIntervalAnnotation, float64) {
