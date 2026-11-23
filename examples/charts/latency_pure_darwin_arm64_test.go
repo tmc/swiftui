@@ -7,6 +7,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 
 	ui "github.com/tmc/swiftui/pure"
@@ -68,7 +69,9 @@ func TestLatencyPercentileStockRaster(t *testing.T) {
 	}
 }
 
-// The package's init keeps its first goroutine on the AppKit main thread.
+// Keep the startup thread available for AppKit work dispatched by TestMain.
+func init() { runtime.LockOSThread() }
+
 var chartsMainWork = make(chan func())
 
 func TestMain(m *testing.M) {
