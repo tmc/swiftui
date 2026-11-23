@@ -1,0 +1,5 @@
+{
+  "goName": "BuildAxisMarkPair",
+  "builder": "Charts.AxisMarkBuilder.buildBlock",
+  "protocol": "Charts.AxisMark"
+}
