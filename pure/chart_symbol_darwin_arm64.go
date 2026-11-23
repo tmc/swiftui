@@ -42,8 +42,14 @@ type ChartSeriesStyle struct {
 // grouped intervals. Symbols apply to the center points of whiskers. Each
 // empty scale preserves the corresponding default styling.
 func GroupedCategoryIntervalChartWithStyle(xLabel, yLabel, seriesLabel string, series []CategoryIntervalSeries, style ChartSeriesStyle) View {
+	return GroupedCategoryIntervalChartWithAnnotations(xLabel, yLabel, seriesLabel, series, style, nil)
+}
+
+// GroupedCategoryIntervalChartWithAnnotations adds text to the specified ranges
+// and whisker points. It copies the series, scales and annotation options.
+func GroupedCategoryIntervalChartWithAnnotations(xLabel, yLabel, seriesLabel string, series []CategoryIntervalSeries, style ChartSeriesStyle, annotations []ChartIntervalAnnotation) View {
 	colored, symbolized := len(style.Colors) != 0, len(style.Symbols) != 0
-	chart := categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true, colored, symbolized)
+	chart := categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true, colored, symbolized, annotations)
 	if colored {
 		chart = withChartSeriesColors(chart, style.Colors)
 	}

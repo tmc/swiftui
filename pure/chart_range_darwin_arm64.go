@@ -35,7 +35,7 @@ type CategoryWhisker struct {
 // whiskers and their points. It copies both inputs and preserves endpoint
 // order. The whisker caps use the benchmark chart dimensions.
 func CategoryIntervalChart(xLabel, yLabel string, ranges []CategoryRange, whiskers []CategoryWhisker) View {
-	return categoryIntervalChart(xLabel, yLabel, "", []CategoryIntervalSeries{{Ranges: ranges, Whiskers: whiskers}}, false, false, false)
+	return categoryIntervalChart(xLabel, yLabel, "", []CategoryIntervalSeries{{Ranges: ranges, Whiskers: whiskers}}, false, false, false, nil)
 }
 
 // CategoryIntervalSeries holds one group of horizontal ranges and whiskers.
@@ -48,22 +48,26 @@ type CategoryIntervalSeries struct {
 // GroupedCategoryIntervalChart positions the marks by series name using
 // the vertical axis and Charts' automatic span. It copies the series and their marks.
 func GroupedCategoryIntervalChart(xLabel, yLabel, seriesLabel string, series []CategoryIntervalSeries) View {
-	return categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true, false, false)
+	return categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true, false, false, nil)
 }
 
-func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryIntervalSeries, grouped, colored, symbolized bool) View {
-	series := make([]CategoryIntervalSeries, 0, len(input))
-	for _, row := range input {
-		if len(row.Ranges)+len(row.Whiskers) != 0 {
-			series = append(series, CategoryIntervalSeries{
-				Name:     row.Name,
-				Ranges:   append([]CategoryRange(nil), row.Ranges...),
-				Whiskers: append([]CategoryWhisker(nil), row.Whiskers...),
-			})
+func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryIntervalSeries, grouped, colored, symbolized bool, annotations []ChartIntervalAnnotation) View {
+	annotationPlan, annotationErr := planIntervalAnnotations(input, annotations)
+	series := make([]CategoryIntervalSeries, len(input))
+	hasMarks := false
+	for i, row := range input {
+		series[i] = CategoryIntervalSeries{
+			Name:     row.Name,
+			Ranges:   append([]CategoryRange(nil), row.Ranges...),
+			Whiskers: append([]CategoryWhisker(nil), row.Whiskers...),
 		}
+		hasMarks = hasMarks || len(row.Ranges)+len(row.Whiskers) != 0
 	}
 	return View{build: func(s *Scope) (swiftui.View, error) {
-		if len(series) == 0 {
+		if annotationErr != nil {
+			return nil, annotationErr
+		}
+		if !hasMarks {
 			return Empty().Materialize(s)
 		}
 		for _, row := range series {
@@ -84,7 +88,10 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 			}
 		}
 		var marks []chartsbind.ChartContent
-		for _, row := range series {
+		for i, row := range series {
+			if len(row.Ranges)+len(row.Whiskers) == 0 {
+				continue
+			}
 			parts, err := categorySeriesMarks(s, c, xLabel, yLabel, row.Ranges, row.Whiskers)
 			if err != nil {
 				return nil, err
@@ -93,6 +100,13 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 				if err := positionCategorySeries(s, c, seriesLabel, row.Name, axis, parts, colored, symbolized); err != nil {
 					return nil, err
 				}
+			}
+			for _, a := range annotationPlan[i] {
+				result, err := annotateIntervalMark(s, c, parts[a.mark], a.annotation)
+				if err != nil {
+					return nil, fmt.Errorf("ui: series %d mark %d: %w", i, a.mark, err)
+				}
+				parts[a.mark] = result
 			}
 			marks = append(marks, parts...)
 		}

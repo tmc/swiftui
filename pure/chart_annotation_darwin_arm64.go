@@ -1,0 +1,184 @@
+//go:build darwin && arm64
+
+package pure
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftui/pure/internal/chartsannotation"
+	"github.com/tmc/swiftui/pure/internal/chartsbind"
+	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
+)
+
+// ChartAnnotationTarget selects the kind of mark to annotate.
+type ChartAnnotationTarget uint8
+
+const (
+	ChartAnnotationRange ChartAnnotationTarget = iota
+	ChartAnnotationWhiskerPoint
+)
+
+// ChartAnnotationPlacement selects the attachment edge on the mark.
+type ChartAnnotationPlacement uint8
+
+const (
+	ChartAnnotationTrailing ChartAnnotationPlacement = iota
+	ChartAnnotationLeading
+)
+
+// ChartIntervalAnnotation adds a centered caption with monospaced digits.
+// Series indexes the input series and Index indexes its ranges or whiskers,
+// according to Target. OffsetX and OffsetY are in points. FitPlot constrains
+// overflow to the plot on both axes.
+type ChartIntervalAnnotation struct {
+	Series, Index    int
+	Target           ChartAnnotationTarget
+	Text             string
+	Placement        ChartAnnotationPlacement
+	OffsetX, OffsetY float64
+	FitPlot          bool
+}
+
+type chartMarkAnnotation struct {
+	mark       int
+	annotation ChartIntervalAnnotation
+}
+
+func planIntervalAnnotations(series []CategoryIntervalSeries, annotations []ChartIntervalAnnotation) (map[int][]chartMarkAnnotation, error) {
+	if len(annotations) == 0 {
+		return nil, nil
+	}
+	plan := make(map[int][]chartMarkAnnotation)
+	seen := make(map[[2]int]bool)
+	for i, a := range annotations {
+		if a.Series < 0 || a.Series >= len(series) {
+			return nil, fmt.Errorf("ui: chart annotation %d: series %d out of range", i, a.Series)
+		}
+		row := series[a.Series]
+		var count, mark int
+		switch a.Target {
+		case ChartAnnotationRange:
+			count, mark = len(row.Ranges), a.Index
+		case ChartAnnotationWhiskerPoint:
+			count, mark = len(row.Whiskers), len(row.Ranges)+4*a.Index+3
+		default:
+			return nil, fmt.Errorf("ui: chart annotation %d: unknown target %d", i, a.Target)
+		}
+		if a.Index < 0 || a.Index >= count {
+			return nil, fmt.Errorf("ui: chart annotation %d: mark index %d out of range", i, a.Index)
+		}
+		if a.Placement > ChartAnnotationLeading {
+			return nil, fmt.Errorf("ui: chart annotation %d: unknown placement %d", i, a.Placement)
+		}
+		if !finiteChartCoordinate(a.OffsetX) || !finiteChartCoordinate(a.OffsetY) {
+			return nil, fmt.Errorf("ui: chart annotation %d: offsets must be finite", i)
+		}
+		key := [2]int{a.Series, mark}
+		if seen[key] {
+			return nil, fmt.Errorf("ui: chart annotation %d: duplicate mark target", i)
+		}
+		seen[key] = true
+		plan[a.Series] = append(plan[a.Series], chartMarkAnnotation{mark: mark, annotation: a})
+	}
+	return plan, nil
+}
+
+func annotateIntervalMark(s *Scope, charts *chartsbind.Library, mark chartsbind.ChartContent, spec ChartIntervalAnnotation) (chartsbind.ChartContent, error) {
+	a := chartsannotation.Default()
+	if err := a.Err(); err != nil {
+		return nil, fmt.Errorf("open Charts annotation bindings: %w", err)
+	}
+	erased := charts.AnyChartContent().New(mark)
+	if erased == nil {
+		return nil, fmt.Errorf("erase annotation mark: %w", errors.Join(charts.Err(), swiftgo.ErrClosed))
+	}
+	defer erased.Close()
+	source, err := copyChartValue(a.SwiftLibrary(), erased.SwiftValue())
+	if err != nil {
+		return nil, err
+	}
+	defer source.Close()
+
+	position := a.AnnotationPosition().Trailing
+	if spec.Placement == ChartAnnotationLeading {
+		position = a.AnnotationPosition().Leading
+	}
+	edge := position()
+	if edge == nil {
+		return nil, fmt.Errorf("annotation position: %w", errors.Join(a.Err(), swiftgo.ErrClosed))
+	}
+	defer edge.Close()
+	align := a.Alignment().Center()
+	if align == nil {
+		return nil, fmt.Errorf("annotation alignment: %w", errors.Join(a.Err(), swiftgo.ErrClosed))
+	}
+	defer align.Close()
+
+	font := Text(spec.Text).Font(FontCaption2)
+	text := View{build: func(s *Scope) (swiftui.View, error) {
+		v, err := font.Materialize(s)
+		if err != nil {
+			return nil, err
+		}
+		digits, err := s.lib.MonospacedDigit(v)
+		if err != nil {
+			return nil, err
+		}
+		s.Track(digits)
+		return digits, nil
+	}}
+	if spec.OffsetX != 0 || spec.OffsetY != 0 {
+		text = text.Offset(spec.OffsetX, spec.OffsetY)
+	}
+	body, err := erasedChartView(s, a.SwiftLibrary(), text)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+
+	builder := chartsannotation.ValueBuilder[swiftValue]{Fallback: swiftValue{body}}
+	var result *chartsannotation.SwiftOpaqueValue
+	if spec.FitPlot {
+		overflow, err := chartFitPlot(a)
+		if err != nil {
+			return nil, err
+		}
+		defer overflow.Close()
+		result, err = a.AnnotationPositionAlignmentSpacingOverflowResolution(swiftValue{source}, edge, align, nil, overflow, builder)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		result, err = a.AnnotationPositionAlignmentSpacingContent(swiftValue{source}, edge, align, nil, builder)
+		if err != nil {
+			return nil, err
+		}
+	}
+	defer result.Close()
+	value, err := copyChartValue(charts.SwiftLibrary(), result.SwiftValue())
+	if err != nil {
+		return nil, err
+	}
+	s.Track(value)
+	return swiftValue{value}, nil
+}
+
+func chartFitPlot(a *chartsannotation.Library) (*chartsannotation.AnnotationOverflowResolution, error) {
+	plot := a.AnnotationOverflowResolutionBoundary().Plot()
+	if plot == nil {
+		return nil, fmt.Errorf("annotation plot boundary: %w", errors.Join(a.Err(), swiftgo.ErrClosed))
+	}
+	defer plot.Close()
+	strategy, err := a.AnnotationOverflowResolutionStrategy().FitTo(plot)
+	if err != nil {
+		return nil, fmt.Errorf("annotation fit strategy: %w", err)
+	}
+	defer strategy.Close()
+	overflow := a.AnnotationOverflowResolution().NewXY(strategy, strategy)
+	if overflow == nil {
+		return nil, fmt.Errorf("annotation overflow: %w", errors.Join(a.Err(), swiftgo.ErrClosed))
+	}
+	return overflow, nil
+}

@@ -53,7 +53,7 @@ func TestGroupedCategoryIntervalChartSymbols(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		changed, err := symbolPixelsDiffer(first, swapped)
+		changed, err := chartPixelsDiffer(first, swapped)
 		if err != nil {
 			return err
 		}
@@ -67,7 +67,7 @@ func TestGroupedCategoryIntervalChartSymbols(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		changed, err = symbolPixelsDiffer(first, copied)
+		changed, err = chartPixelsDiffer(first, copied)
 		if err != nil {
 			return err
 		}
@@ -84,9 +84,9 @@ func TestGroupedCategoryIntervalChartSymbols(t *testing.T) {
 	})
 }
 
-// symbolPixelsDiffer ignores two levels of premultiplied 8-bit color or alpha.
+// chartPixelsDiffer ignores two levels of premultiplied 8-bit color or alpha.
 // AppKit can vary this much along antialiased edges even with untouched inputs.
-func symbolPixelsDiffer(first, second []byte) (bool, error) {
+func chartPixelsDiffer(first, second []byte) (bool, error) {
 	a, err := png.Decode(bytes.NewReader(first))
 	if err != nil {
 		return false, err
