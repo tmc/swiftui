@@ -752,10 +752,8 @@ func mixedTrainingChart() charts.ChartView {
 
 func sectorShareChart() charts.ChartView {
 	data := tokenWorkloads()
-	colors := make([]charts.StyleScaleEntry, 0, len(data))
 	marks := make([]charts.Mark, 0, len(data))
 	for _, item := range data {
-		colors = append(colors, charts.StyleScale(item.Label, swiftui.RGB(item.Color[0], item.Color[1], item.Color[2])))
 		mark := charts.SectorMark(
 			charts.Angle(charts.NumberValue("Tokens", item.Value)),
 			charts.InnerRadiusRatio(0.55),
@@ -770,7 +768,13 @@ func sectorShareChart() charts.ChartView {
 	}
 	return plotChrome(
 		charts.Chart(marks...).
-			ChartForegroundStyleScale(colors...).
+			ChartForegroundStyleScale(
+				charts.StyleScale("training", blue),
+				charts.StyleScale("serving", teal),
+				charts.StyleScale("evaluation", amber),
+				charts.StyleScale("retrieval", plum),
+				charts.StyleScale("cache", muted),
+			).
 			ChartLegend(charts.LegendVisible(charts.LegendPositionTrailing, charts.LegendAlignmentTop, 8)),
 		"sector marks",
 	)
