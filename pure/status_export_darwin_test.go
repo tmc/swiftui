@@ -307,3 +307,34 @@ func ProbeStatusQueueTeardown() error {
 	}
 	return nil
 }
+
+func ExerciseMenuBarPolicyRestoration() (err error) {
+	lib, err := swiftui.Open()
+	if err != nil {
+		return err
+	}
+	defer lib.Close()
+	app := sharedApplication()
+	sel := objc.RegisterName
+	const accessory = 1
+	policy := func() int { return objc.Send[int](app, sel("activationPolicy")) }
+	if old := policy(); old != accessory {
+		if !objc.Send[bool](app, sel("setActivationPolicy:"), accessory) {
+			return fmt.Errorf("switch fixture to accessory activation policy from %d", old)
+		}
+		defer func() {
+			if !objc.Send[bool](app, sel("setActivationPolicy:"), old) {
+				err = errors.Join(err, fmt.Errorf("restore fixture activation policy %d", old))
+			}
+		}()
+	}
+	for _, run := range []func() error{ExerciseBareStatusItem, ExerciseCombinedMenuBar, ExerciseBareStatusItem} {
+		if err := run(); err != nil {
+			return err
+		}
+		if got := policy(); got != accessory {
+			return fmt.Errorf("restored activation policy = %d, want accessory", got)
+		}
+	}
+	return nil
+}

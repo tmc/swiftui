@@ -45,3 +45,7 @@ func TestMenuBarIntrinsicSizing(t *testing.T) {
 func TestMenuBarQueueTeardown(t *testing.T) {
 	runOnMain(t, pure.ProbeStatusQueueTeardown)
 }
+
+func TestMenuBarActivationPolicyRestoration(t *testing.T) {
+	runOnMain(t, pure.ExerciseMenuBarPolicyRestoration)
+}

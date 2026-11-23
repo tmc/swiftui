@@ -150,10 +150,13 @@ func Run(app App) (err error) {
 	}
 	sel := objc.RegisterName
 	oldPolicy := objc.Send[int](native, sel("activationPolicy"))
-	if !objc.Send[bool](native, sel("setActivationPolicy:"), policy) {
-		return fmt.Errorf("pure: set activation policy")
+	// AppKit can return false when asked to reapply the current policy.
+	if policy != oldPolicy {
+		if !objc.Send[bool](native, sel("setActivationPolicy:"), policy) {
+			return fmt.Errorf("pure: set activation policy from %d to %d", oldPolicy, policy)
+		}
+		defer objc.Send[bool](native, sel("setActivationPolicy:"), oldPolicy)
 	}
-	defer objc.Send[bool](native, sel("setActivationPolicy:"), oldPolicy)
 	oldMenu := native.Send(sel("mainMenu"))
 	oldMenu.Send(sel("retain"))
 	defer func() {
