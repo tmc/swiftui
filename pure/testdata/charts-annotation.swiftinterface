@@ -1,0 +1,55 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.3.2 effective-5.10 (swiftlang-6.3.2.1.2 clang-2100.0.123.2)
+// swift-module-flags: -target arm64e-apple-macos26.5 -enable-objc-interop -enable-library-evolution -swift-version 5 -enforce-exclusivity=checked -O -library-level api -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -user-module-version 4.4.4 -module-name Charts
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.3.2
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct AnnotationPosition : Swift.Equatable {
+  public static let automatic: Charts.AnnotationPosition
+  public static let overlay: Charts.AnnotationPosition
+  public static let top: Charts.AnnotationPosition
+  public static let bottom: Charts.AnnotationPosition
+  public static let leading: Charts.AnnotationPosition
+  public static let trailing: Charts.AnnotationPosition
+  public static let topLeading: Charts.AnnotationPosition
+  public static let topTrailing: Charts.AnnotationPosition
+  public static let bottomLeading: Charts.AnnotationPosition
+  public static let bottomTrailing: Charts.AnnotationPosition
+  public static func == (a: Charts.AnnotationPosition, b: Charts.AnnotationPosition) -> Swift.Bool
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct AnnotationContext {
+  public let targetSize: CoreFoundation.CGSize
+}
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+public struct AnnotationOverflowResolution {
+  nonisolated public init(x: Charts.AnnotationOverflowResolution.Strategy = .automatic, y: Charts.AnnotationOverflowResolution.Strategy = .automatic)
+  public struct Strategy {
+    public static let fit: Charts.AnnotationOverflowResolution.Strategy
+    public static func fit(to boundary: Charts.AnnotationOverflowResolution.Boundary) -> Charts.AnnotationOverflowResolution.Strategy
+    public static let padScale: Charts.AnnotationOverflowResolution.Strategy
+    public static let disabled: Charts.AnnotationOverflowResolution.Strategy
+    public static let automatic: Charts.AnnotationOverflowResolution.Strategy
+  }
+  public struct Boundary {
+    public static let plot: Charts.AnnotationOverflowResolution.Boundary
+    public static let chart: Charts.AnnotationOverflowResolution.Boundary
+    public static let automatic: Charts.AnnotationOverflowResolution.Boundary
+  }
+  public static let automatic: Charts.AnnotationOverflowResolution
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension Charts.ChartContent {
+  nonisolated public func annotation<C>(position: Charts.AnnotationPosition = .automatic, alignment: SwiftUICore.Alignment = .center, spacing: CoreFoundation.CGFloat? = nil, @SwiftUICore.ViewBuilder content: () -> C) -> some Charts.ChartContent where C : SwiftUICore.View
+
+  nonisolated public func annotation<C>(position: Charts.AnnotationPosition = .automatic, alignment: SwiftUICore.Alignment = .center, spacing: CoreFoundation.CGFloat? = nil, @SwiftUICore.ViewBuilder content: @escaping (Charts.AnnotationContext) -> C) -> some Charts.ChartContent where C : SwiftUICore.View
+
+}
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+extension Charts.ChartContent {
+  nonisolated public func annotation<C>(position: Charts.AnnotationPosition = .automatic, alignment: SwiftUICore.Alignment = .center, spacing: CoreFoundation.CGFloat? = nil, overflowResolution: Charts.AnnotationOverflowResolution, @SwiftUICore.ViewBuilder content: () -> C) -> some Charts.ChartContent where C : SwiftUICore.View
+
+  nonisolated public func annotation<C>(position: Charts.AnnotationPosition = .automatic, alignment: SwiftUICore.Alignment = .center, spacing: CoreFoundation.CGFloat? = nil, overflowResolution: Charts.AnnotationOverflowResolution, @SwiftUICore.ViewBuilder content: @escaping (Charts.AnnotationContext) -> C) -> some Charts.ChartContent where C : SwiftUICore.View
+
+}
+
+public protocol ChartContent {}

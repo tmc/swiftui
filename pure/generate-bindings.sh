@@ -78,6 +78,10 @@ stage=$temp/bindings
         -image /System/Library/Frameworks/Charts.framework/Charts -import SwiftUI \
         -type ScaleType,SwiftUICore.AnyView,AnyChartSymbolShape,BasicChartSymbolShape \
         -protocol SwiftUICore.View -protocol Charts.ChartSymbolShape -pkg chartsdomain -out-dir "$stage"
+    "$temp/charts-swiftgen-bin" gen -framework Charts -interface "$module_dir/testdata/charts-annotation.swiftinterface" \
+        -image /System/Library/Frameworks/Charts.framework/Charts -import SwiftUI -import CoreFoundation \
+        -type AnnotationPosition,AnnotationContext,AnnotationOverflowResolution,AnnotationOverflowResolution.Strategy,AnnotationOverflowResolution.Boundary,SwiftUICore.Alignment,SwiftUICore.AnyView \
+        -protocol Charts.ChartContent -pkg chartsannotation -out-dir "$stage"
 )
 
 # Replace the checked-in files only after all packages generate.
@@ -86,7 +90,7 @@ test -f "$stage/avkit/video_player.gen.go"
 test -f "$stage/chartsbind/chart.gen.go"
 test -f "$stage/foundation/date.gen.go"
 test -f "$stage/spritekitbind/sprite_view.gen.go"
-for package in swiftui avkit chartsbind chartsdomain foundation spritekitbind; do
+for package in swiftui avkit chartsbind chartsdomain chartsannotation foundation spritekitbind; do
     test -f "$stage/$package/swiftgen.manifest.gen.json"
 done
 
@@ -101,5 +105,6 @@ install_bindings swiftui swiftuibind
 install_bindings avkit avkitbind
 install_bindings chartsbind chartsbind
 install_bindings chartsdomain chartsdomain
+install_bindings chartsannotation chartsannotation
 install_bindings spritekitbind spritekitbind
 install_bindings foundation foundationdatebind

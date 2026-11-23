@@ -1,0 +1,17 @@
+[
+  "alignment.gen.go",
+  "annotation_context.gen.go",
+  "annotation_overflow_resolution.gen.go",
+  "annotation_overflow_resolution_boundary.gen.go",
+  "annotation_overflow_resolution_strategy.gen.go",
+  "annotation_position.gen.go",
+  "any_view.gen.go",
+  "doc.gen.go",
+  "functions.gen.go",
+  "helpers.gen.go",
+  "horizontal_alignment.gen.go",
+  "library.gen.go",
+  "protocols.gen.go",
+  "structs.gen.go",
+  "vertical_alignment.gen.go"
+]
