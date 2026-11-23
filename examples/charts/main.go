@@ -13,7 +13,6 @@ package main
 import (
 	"fmt"
 	"log"
-	"math"
 	"runtime"
 	"time"
 
@@ -74,14 +73,6 @@ type evalScore struct {
 type bucketCount struct {
 	Label string
 	Count int
-}
-
-type matrixCell struct {
-	Model string
-	Task  string
-	X     float64
-	Y     float64
-	Score float64
 }
 
 type backlogPoint struct {
@@ -173,8 +164,8 @@ func highlightsScreen() swiftui.View {
 
 func researchScreen() swiftui.View {
 	return screen(
-		"Research",
-		"Benchmarking and evaluation views that feel at home in model-review and experiment-analysis workflows.",
+		researchTitle,
+		researchSummary,
 		[]string{"intervals", "benchmarks", "evaluation", "matrix", "formatting", "thresholds"},
 		section(
 			"Benchmarking",
@@ -191,8 +182,8 @@ func researchScreen() swiftui.View {
 			),
 		),
 		section(
-			"Evaluation",
-			"Grouped comparisons and matrix views show how the bindings hold up under common model-evaluation presentation patterns.",
+			evaluationTitle,
+			evaluationSummary,
 			compactCard(
 				"Model Evaluation Across Tasks",
 				"Grouped bars compare models across benchmark tasks with styled legends, ordered axes, and intentional percent formatting.",
@@ -200,9 +191,9 @@ func researchScreen() swiftui.View {
 				chartView(evaluationChart(), tallChart),
 			),
 			compactCard(
-				"Model Score Matrix",
-				"Rectangle marks render a heatmap-like score matrix while deterministic numeric axes keep the bridge native and predictable.",
-				"RectangleMark, explicit numeric axes, Opacity, CornerRadius, Shadow, Annotation.",
+				matrixTitle,
+				matrixSummary,
+				matrixFeatures,
 				swiftui.VStackSpaced(10,
 					chartView(heatmapChart(), 260),
 					indexLegend(),
@@ -226,8 +217,8 @@ func researchScreen() swiftui.View {
 
 func opsScreen() swiftui.View {
 	return screen(
-		"Operations",
-		"SRE-focused views for latency, capacity, thresholds, and error distribution, all kept native to Swift Charts.",
+		operationsTitle,
+		operationsSummary,
 		[]string{"latency", "slos", "distributions", "power scale", "reference lines", "box plots"},
 		section(
 			"Latency Reviews",
@@ -240,8 +231,8 @@ func opsScreen() swiftui.View {
 			),
 		),
 		section(
-			"Counts And Capacity",
-			"Counts, percentiles, and queue growth demonstrate that the package supports common operational review patterns with readable scale choices.",
+			operationsCountsTitle,
+			operationsCountsSummary,
 			compactCard(
 				regionalErrorsTitle,
 				regionalErrorsSummary,
@@ -980,37 +971,16 @@ func evaluationChart() charts.ChartView {
 }
 
 func heatmapChart() charts.ChartView {
-	models := []string{"Atlas-XL", "Nova-2", "Reasoner", "Fast-Base"}
-	tasks := []string{"MMLU", "GPQA", "Code", "Retrieval", "Safety"}
-	scores := [][]float64{
-		{79.1, 83.2, 81.7, 69.8},
-		{59.7, 61.8, 63.9, 44.3},
-		{78.6, 81.0, 74.2, 58.8},
-		{72.1, 76.4, 68.9, 63.7},
-		{74.8, 77.9, 70.4, 66.2},
-	}
-	marks := make([]charts.Mark, 0, len(models)*len(tasks)+1)
-	best := matrixCell{}
-	for y, task := range tasks {
-		for x, model := range models {
-			cell := matrixCell{
-				Model: model,
-				Task:  task,
-				X:     float64(x + 1),
-				Y:     float64(len(tasks) - y),
-				Score: scores[y][x],
-			}
-			if cell.Score > best.Score {
-				best = cell
-			}
-			marks = append(marks, charts.RectangleMark(
-				charts.XFloatRange("Model", cell.X-0.42, cell.X+0.42),
-				charts.YFloatRange("Task", cell.Y-0.42, cell.Y+0.42),
-			).
-				ForegroundStyle(scoreColor(cell.Score)).
-				Opacity(0.93).
-				CornerRadius(6))
-		}
+	cells, best := scoreMatrixData()
+	marks := make([]charts.Mark, 0, len(cells)+1)
+	for _, cell := range cells {
+		marks = append(marks, charts.RectangleMark(
+			charts.XFloatRange("Model", cell.X-0.42, cell.X+0.42),
+			charts.YFloatRange("Task", cell.Y-0.42, cell.Y+0.42),
+		).
+			ForegroundStyle(scoreColor(cell.Score)).
+			Opacity(0.93).
+			CornerRadius(6))
 	}
 	marks = append(marks,
 		charts.PointMark(
@@ -1353,14 +1323,14 @@ func backlogChart() charts.ChartView {
 func indexLegend() swiftui.View {
 	return swiftui.VStackSpaced(6,
 		swiftui.HStack(
-			swiftui.Text("Model index: 1 Atlas-XL, 2 Nova-2, 3 Reasoner, 4 Fast-Base").
+			swiftui.Text(matrixModelLegend).
 				Font(swiftui.FontCaption2).
 				ForegroundStyleNamed("secondary").
 				LineLimit(0),
 			swiftui.Spacer(),
 		),
 		swiftui.HStack(
-			swiftui.Text("Task index: 5 MMLU, 4 GPQA, 3 Code, 2 Retrieval, 1 Safety").
+			swiftui.Text(matrixTaskLegend).
 				Font(swiftui.FontCaption2).
 				ForegroundStyleNamed("secondary").
 				LineLimit(0),
@@ -1370,19 +1340,8 @@ func indexLegend() swiftui.View {
 }
 
 func scoreColor(score float64) swiftui.Color {
-	t := clamp((score-40)/(90-40), 0, 1)
-	r := mix(red.R, green.R, t)
-	g := mix(red.G, green.G, t)
-	b := mix(red.B, green.B, t)
+	r, g, b := scoreColorComponents(score)
 	return swiftui.RGB(r, g, b)
-}
-
-func clamp(v, lo, hi float64) float64 {
-	return math.Max(lo, math.Min(hi, v))
-}
-
-func mix(a, b, t float64) float64 {
-	return a + (b-a)*t
 }
 
 func stringify(items []interface{}) []string {

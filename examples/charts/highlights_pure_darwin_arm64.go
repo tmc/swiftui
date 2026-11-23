@@ -10,10 +10,16 @@ func highlightsStockCards() [4]showcaseCard {
 
 func highlightsStockScreen() ui.View {
 	cards := highlightsStockCards()
+	return showcaseScreen(highlightsTitle, highlightsSummary, highlightsBadges(),
+		highlightsSection(highlightsFeatured, highlightsFeaturedSummary, cards[0].contents(true), cards[1].contents(false), cards[2].contents(false)),
+		highlightsSection(highlightsFoundation, highlightsFoundationSummary, cards[3].contents(false), highlightsCoverageBand()))
+}
+
+func showcaseScreen(title, summary string, badges []string, sections ...ui.Viewable) ui.View {
 	header := ui.VStack(
-		ui.HStack(ui.Text(highlightsTitle).Font(ui.FontTitle2).FontWeight(ui.WeightBold), ui.Spacer()),
-		ui.HStack(ui.Text(highlightsSummary).Font(ui.FontCallout).SecondaryForegroundStyle().LineLimit(0), ui.Spacer()),
-		highlightsCapabilities(),
+		ui.HStack(ui.Text(title).Font(ui.FontTitle2).FontWeight(ui.WeightBold), ui.Spacer()),
+		ui.HStack(ui.Text(summary).Font(ui.FontCallout).SecondaryForegroundStyle().LineLimit(0), ui.Spacer()),
+		highlightsCapabilities(badges),
 		ui.HStack(
 			highlightsStat("Marks", "native composition"),
 			highlightsStat("Scales", "typed and formatted"),
@@ -24,11 +30,8 @@ func highlightsStockScreen() ui.View {
 		Border(ui.ColorRGBA(0.30, 0.34, 0.40, 0.25), 1).
 		Shadow(ui.ColorRGBA(0, 0, 0, 0.18), 16, 0, 8)
 
-	return ui.ScrollView(ui.VStack(
-		header,
-		highlightsSection(highlightsFeatured, highlightsFeaturedSummary, cards[0].contents(true), cards[1].contents(false), cards[2].contents(false)),
-		highlightsSection(highlightsFoundation, highlightsFoundationSummary, cards[3].contents(false), highlightsCoverageBand()),
-	).Spacing(18).Padding(20)).BackgroundStyle("windowBackground")
+	children := append([]ui.Viewable{header}, sections...)
+	return ui.ScrollView(ui.VStack(children...).Spacing(18).Padding(20)).BackgroundStyle("windowBackground")
 }
 
 func highlightsSection(title, summary string, cards ...ui.Viewable) ui.View {
@@ -39,8 +42,7 @@ func highlightsSection(title, summary string, cards ...ui.Viewable) ui.View {
 	return ui.VStack(append([]ui.Viewable{header}, cards...)...).Spacing(12).View
 }
 
-func highlightsCapabilities() ui.View {
-	badges := highlightsBadges()
+func highlightsCapabilities(badges []string) ui.View {
 	var rows []ui.Viewable
 	for len(badges) > 0 {
 		n := min(3, len(badges))

@@ -17,7 +17,7 @@ func main() {
 	mixedOutput := flag.String("render-throughput", "", "render the Training Throughput chart to a PNG and exit")
 	regional := flag.Bool("regional", false, "show the Regional Error Hotspots card")
 	regionalOutput := flag.String("render-regional", "", "render the Regional Error Hotspots chart to a PNG and exit")
-	highlights := flag.Bool("highlights", false, "show all four Highlights cards")
+	highlights := flag.Bool("highlights", false, "show the native Showcase tabs, starting at Highlights")
 	flag.Parse()
 	ui.Main(func() {
 		card := tokenShareCard()
@@ -43,7 +43,8 @@ func main() {
 		render := func() ui.Viewable { return card.view() }
 		if *highlights {
 			width, height = windowWidth, windowHeight
-			render = func() ui.Viewable { return highlightsStockScreen() }
+			shell := showcaseStockShell()
+			render = func() ui.Viewable { return shell }
 		}
 		if err := ui.RunWindow("Charts Showcase", width, height, render); err != nil {
 			log.Fatal(err)
@@ -61,16 +62,18 @@ func (c showcaseCard) view() ui.View {
 	return c.contents(false).Padding(14)
 }
 
-func (c showcaseCard) contents(featured bool) ui.View {
+func (c showcaseCard) contents(featured bool, footer ...ui.Viewable) ui.View {
 	spacing, padding := 10.0, 12.0
 	if featured {
 		spacing, padding = 12, 14
 	}
-	return ui.GroupBox(c.title, ui.VStack(
+	items := []ui.Viewable{
 		ui.HStack(ui.Text(c.summary).Font(ui.FontCallout).SecondaryForegroundStyle().LineLimit(0), ui.Spacer()),
 		c.chart.FrameSize(c.width, c.height),
-		ui.HStack(ui.Text(c.features).Font(ui.FontCaption2).TertiaryForegroundStyle().LineLimit(0), ui.Spacer()),
-	).Spacing(spacing).Padding(padding)).MaxFrame(-1, 0)
+	}
+	items = append(items, footer...)
+	items = append(items, ui.HStack(ui.Text(c.features).Font(ui.FontCaption2).TertiaryForegroundStyle().LineLimit(0), ui.Spacer()))
+	return ui.GroupBox(c.title, ui.VStack(items...).Spacing(spacing).Padding(padding)).MaxFrame(-1, 0)
 }
 
 func tokenShareCard() showcaseCard {
