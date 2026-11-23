@@ -18,6 +18,14 @@ import (
 const filePanelChild = "SWIFTUI_TEST_ROOT_FILE_PANEL_CHILD"
 
 func TestMain(m *testing.M) {
+	if mode := os.Getenv(bareStatusChild); mode != "" {
+		runtime.LockOSThread()
+		if err := checkBareStatus(mode); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	if dir := os.Getenv(filePanelChild); dir != "" {
 		runtime.LockOSThread()
 		if err := checkNativeFilePanels(dir); err != nil {
@@ -53,8 +61,8 @@ func TestPanelStringInput(t *testing.T) {
 		{"\xe1\x80", "\uFFFD"},
 		{"\xe0\x80", "\uFFFD\uFFFD"},
 	} {
-		if got := panelStringInput(tc.input); got != tc.want {
-			t.Errorf("panelStringInput(%q) = %q, want %q", tc.input, got, tc.want)
+		if got := appKitCString(tc.input); got != tc.want {
+			t.Errorf("appKitCString(%q) = %q, want %q", tc.input, got, tc.want)
 		}
 	}
 }
@@ -86,7 +94,7 @@ func checkNativeFilePanels(dir string) error {
 		}
 		urls := objc.ID(objc.GetClass("NSMutableArray")).Send(sel("array"))
 		for _, path := range want {
-			url := objc.ID(objc.GetClass("NSURL")).Send(sel("fileURLWithPath:"), panelString(path))
+			url := objc.ID(objc.GetClass("NSURL")).Send(sel("fileURLWithPath:"), appKitString(path))
 			urls.Send(sel("addObject:"), url)
 		}
 		paths = panelPaths(urls)
@@ -147,7 +155,7 @@ func checkPanelDefaults(dir string) error {
 
 func cancelNativeFilePanel(panel objc.ID) error {
 	sel := objc.RegisterName
-	mode := objc.ID(objc.GetClass("NSArray")).Send(sel("arrayWithObject:"), panelString("NSModalPanelRunLoopMode"))
+	mode := objc.ID(objc.GetClass("NSArray")).Send(sel("arrayWithObject:"), appKitString("NSModalPanelRunLoopMode"))
 	panel.Send(sel("performSelector:withObject:afterDelay:inModes:"),
 		sel("cancel:"), objc.ID(0), 0.4, mode)
 	defer objc.ID(objc.GetClass("NSObject")).Send(sel("cancelPreviousPerformRequestsWithTarget:"), panel)
@@ -163,7 +171,7 @@ func checkPanelWorker() error {
 	done := make(chan error, 1)
 	go func() {
 		done <- runFilePanel(func() error {
-			onMain, err := panelMainThread()
+			onMain, err := appKitMainThread()
 			if err != nil || onMain() == 0 {
 				return fmt.Errorf("worker panel did not reach main: %v", err)
 			}
@@ -180,7 +188,7 @@ func checkPanelWorker() error {
 		select {
 		case err := <-done:
 			pending := false
-			panelTasks.Range(func(_, _ any) bool {
+			appKitTasks.Range(func(_, _ any) bool {
 				pending = true
 				return false
 			})

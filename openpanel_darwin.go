@@ -2,13 +2,6 @@ package swiftui
 
 import (
 	"fmt"
-	"runtime"
-	"strings"
-	"sync"
-	"sync/atomic"
-	"unicode/utf8"
-
-	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
 )
 
@@ -52,54 +45,11 @@ func saveFilePanel(opts SavePanelOptions) (path string, accepted bool, err error
 	return
 }
 
-// Keep AppKit loaded for its Objective-C classes. This path works without
-// resolving any symbols from the SwiftUI bridge.
-var loadPanelAppKit = sync.OnceValue(func() error {
-	_, err := purego.Dlopen("/System/Library/Frameworks/AppKit.framework/AppKit", purego.RTLD_LAZY|purego.RTLD_LOCAL)
-	return err
-})
-
-var panelMainThread = sync.OnceValues(func() (func() int32, error) {
-	addr, err := purego.Dlsym(purego.RTLD_DEFAULT, "pthread_main_np")
-	if err != nil {
-		return nil, err
-	}
-	var onMain func() int32
-	purego.RegisterFunc(&onMain, addr)
-	return onMain, nil
-})
-
-var panelDispatchID atomic.Uint64
-var panelTasks sync.Map
-
-var panelMainQueue = sync.OnceValues(func() (func(uintptr), error) {
-	queue, err := purego.Dlsym(purego.RTLD_DEFAULT, "_dispatch_main_q")
-	if err != nil {
-		return nil, err
-	}
-	addr, err := purego.Dlsym(purego.RTLD_DEFAULT, "dispatch_async_f")
-	if err != nil {
-		return nil, err
-	}
-	var dispatch func(uintptr, uintptr, uintptr)
-	purego.RegisterFunc(&dispatch, addr)
-	callback := purego.NewCallback(func(id uintptr) {
-		if run, ok := panelTasks.LoadAndDelete(id); ok {
-			run.(func())()
-		}
-	})
-	return func(id uintptr) { dispatch(queue, id, callback) }, nil
-})
-
 func runFilePanel(run func() error) error {
-	if err := loadPanelAppKit(); err != nil {
+	if err := loadAppKit(); err != nil {
 		return err
 	}
-	onMain, err := panelMainThread()
-	if err != nil {
-		return err
-	}
-	modal := func() error {
+	return onAppKitMain(func() error {
 		sel := objc.RegisterName
 		pool := objc.ID(objc.GetClass("NSAutoreleasePool")).Send(sel("new"))
 		defer pool.Send(sel("drain"))
@@ -107,22 +57,7 @@ func runFilePanel(run func() error) error {
 			return fmt.Errorf("swiftui: get AppKit application for file panel")
 		}
 		return run()
-	}
-	runtime.LockOSThread()
-	if onMain() != 0 {
-		defer runtime.UnlockOSThread()
-		return modal()
-	}
-	runtime.UnlockOSThread()
-	dispatch, err := panelMainQueue()
-	if err != nil {
-		return err
-	}
-	id := uintptr(panelDispatchID.Add(1))
-	done := make(chan error, 1)
-	panelTasks.Store(id, func() { done <- modal() })
-	dispatch(id)
-	return <-done
+	})
 }
 
 func newOpenPanel(opts OpenPanelOptions) objc.ID {
@@ -145,41 +80,16 @@ func setPanelOptions(panel objc.ID, title, message, prompt, directory string) {
 	setPanelString(panel, "setTitle:", title)
 	setPanelString(panel, "setMessage:", message)
 	setPanelString(panel, "setPrompt:", prompt)
-	if directory = panelStringInput(directory); directory != "" {
-		url := objc.ID(objc.GetClass("NSURL")).Send(objc.RegisterName("fileURLWithPath:"), panelString(directory))
+	if directory = appKitCString(directory); directory != "" {
+		url := objc.ID(objc.GetClass("NSURL")).Send(objc.RegisterName("fileURLWithPath:"), appKitString(directory))
 		panel.Send(objc.RegisterName("setDirectoryURL:"), url)
 	}
 }
 
 func setPanelString(panel objc.ID, selector, value string) {
-	if value = panelStringInput(value); value != "" {
-		panel.Send(objc.RegisterName(selector), panelString(value))
+	if value = appKitCString(value); value != "" {
+		panel.Send(objc.RegisterName(selector), appKitString(value))
 	}
-}
-
-// Match the former Swift String(cString:) decoding of Go options. An
-// ill-formed UTF-8 prefix consumes only the bytes that could begin a rune.
-func panelStringInput(s string) string {
-	s, _, _ = strings.Cut(s, "\x00")
-	if utf8.ValidString(s) {
-		return s
-	}
-	var b strings.Builder
-	for len(s) > 0 {
-		r, n := utf8.DecodeRuneInString(s)
-		if r == utf8.RuneError && n == 1 {
-			for n < len(s) && !utf8.FullRuneInString(s[:n]) && !utf8.FullRuneInString(s[:n+1]) {
-				n++
-			}
-		}
-		b.WriteRune(r)
-		s = s[n:]
-	}
-	return b.String()
-}
-
-func panelString(value string) objc.ID {
-	return objc.ID(objc.GetClass("NSString")).Send(objc.RegisterName("stringWithUTF8String:"), value)
 }
 
 func panelAccepted(panel objc.ID) (bool, error) {

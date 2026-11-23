@@ -177,8 +177,9 @@ var (
 // useful error before Run starts. There is exactly one AppKit runner per
 // process; the bridge openers take no handle.
 var appState struct {
-	mu      sync.Mutex
-	running bool
+	mu         sync.Mutex
+	running    bool
+	bareStatus bool
 }
 
 // Run starts the application event loop for app, presenting every window in
@@ -210,6 +211,10 @@ func Run(app App) error {
 	}
 	if err := validateWindowIDs(app); err != nil {
 		return err
+	}
+	if app.MenuBar != nil && app.MenuBar.Content.ptr == 0 && len(app.Windows) == 0 &&
+		app.Settings == nil && len(app.Commands) == 0 && canRunBareStatus() {
+		return runBareStatus(*app.MenuBar, app.Policy)
 	}
 	runtime.LockOSThread()
 
@@ -548,10 +553,13 @@ func OpenWindow(id string) error {
 		return loadErr
 	}
 	appState.mu.Lock()
-	running := appState.running
+	running, bareStatus := appState.running, appState.bareStatus
 	appState.mu.Unlock()
 	if !running {
 		return ErrAppNotRunning
+	}
+	if bareStatus {
+		return ErrNoWindow
 	}
 	var ok int32
 	withCString(id, func(sceneID *byte) {
@@ -575,14 +583,20 @@ func menuBarStyleBits(style MenuBarLabelStyle) (monospacedDigits, animate int32)
 
 // UpdateMenuBarLabel changes the status item text at runtime.
 func UpdateMenuBarLabel(label string) {
+	if updateBareStatus(label, nil, MenuBarLabelStyle{}) {
+		return
+	}
 	withCString(label, func(l *byte) {
 		_SUIUpdateMenuBarLabel(l)
 	})
 }
 
 // UpdateMenuBarLabelStyled updates the status item text with optional styling.
-// If the styled bridge symbol is unavailable, this falls back to UpdateMenuBarLabel.
+// The legacy popover runner falls back to UpdateMenuBarLabel if needed.
 func UpdateMenuBarLabelStyled(label string, style MenuBarLabelStyle) {
+	if updateBareStatus(label, nil, style) {
+		return
+	}
 	if _SUIUpdateMenuBarLabelStyled == nil {
 		UpdateMenuBarLabel(label)
 		return
@@ -594,9 +608,11 @@ func UpdateMenuBarLabelStyled(label string, style MenuBarLabelStyle) {
 }
 
 // UpdateMenuBarStatus updates the status item text and SF Symbol at runtime.
-// If the running bridge is too old to update the symbol, it falls back to
-// UpdateMenuBarLabelStyled.
+// The legacy popover runner falls back to UpdateMenuBarLabelStyled if needed.
 func UpdateMenuBarStatus(label, systemImage string, style MenuBarLabelStyle) {
+	if updateBareStatus(label, &systemImage, style) {
+		return
+	}
 	if _SUIUpdateMenuBarStatus == nil {
 		UpdateMenuBarLabelStyled(label, style)
 		return
