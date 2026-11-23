@@ -7,6 +7,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui/pure"
 )
@@ -30,13 +31,23 @@ func TestNativeChartXSelectionMount(t *testing.T) {
 			return value
 		}, state.Set)
 		before := swiftclosure.EscapingContextsLive()
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHostForWindow(nil, func() ui.Viewable {
 			return ui.PointChart("X", 5, "Y", 5).ChartXSelection(binding).FrameSize(320, 220)
 		})
 		if err != nil {
 			return err
 		}
 		defer host.Close()
+		view, err := hostingView(host)
+		if err != nil {
+			return err
+		}
+		trackingCount := func() uint {
+			return objc.Send[uint](send(view, "trackingAreas"), objc.RegisterName("count"))
+		}
+		if n := trackingCount(); n != 0 {
+			return fmt.Errorf("detached zero-size host installed %d tracking areas before attach", n)
+		}
 		size, err := host.FittingSize()
 		if err != nil {
 			return err
@@ -65,6 +76,7 @@ func TestNativeChartXSelectionMount(t *testing.T) {
 				return fmt.Errorf("binding did not read Go state %v", want)
 			}
 		}
+
 		if err := host.Close(); err != nil {
 			return err
 		}

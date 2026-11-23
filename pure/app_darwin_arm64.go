@@ -341,7 +341,7 @@ func (a *appRun) open(id string, focus bool) (*appWindow, error) {
 		return win, nil
 	}
 
-	host, err := NewHost(a.lib, config.Render)
+	host, err := NewHostForWindow(a.lib, config.Render)
 	if err != nil {
 		return nil, err
 	}

@@ -24,8 +24,9 @@ import (
 // invalidates the GoView and flushes the SwiftUI graph instead of replacing
 // the root view.
 //
-// All methods that touch SwiftUI ([NewHost], [Host.Render], [Host.RenderIfDirty],
-// [Host.FittingSize], [Host.SizeThatFits], [Host.Close]) must be called on the
+// All methods that touch SwiftUI ([NewHost], [NewHostForWindow], [Host.Render],
+// [Host.RenderIfDirty], [Host.FittingSize], [Host.SizeThatFits], and [Host.Close])
+// must be called on the
 // macOS main thread. [Host.MarkDirty], [Host.Dirty], [Host.BindChan], and
 // [Host.BindStream] are safe for concurrent use from any goroutine.
 type Host struct {
@@ -61,6 +62,17 @@ type Host struct {
 // A panic in render propagates to the caller.
 // Call NewHost on the macOS main thread.
 func NewHost(lib *swiftui.Library, render func() Viewable) (*Host, error) {
+	return newHost(lib, render, true)
+}
+
+// NewHostForWindow creates a [Host] that measures the initial render and
+// defers AppKit layout until its hosting controller is attached to a window.
+// Use it when embedding a host in a window. Call it on the macOS main thread.
+func NewHostForWindow(lib *swiftui.Library, render func() Viewable) (*Host, error) {
+	return newHost(lib, render, false)
+}
+
+func newHost(lib *swiftui.Library, render func() Viewable, layout bool) (*Host, error) {
 	if render == nil {
 		return nil, fmt.Errorf("pure: NewHost: nil render function")
 	}
@@ -105,7 +117,7 @@ func NewHost(lib *swiftui.Library, render func() Viewable) (*Host, error) {
 	if closeErr != nil {
 		return nil, closeErr
 	}
-	if err := h.flush(); err != nil {
+	if err := h.flush(layout); err != nil {
 		return nil, err
 	}
 	ok = true
@@ -209,7 +221,7 @@ func (h *Host) Render() error {
 	if err := h.root.Invalidate(); err != nil {
 		return err
 	}
-	return h.flush()
+	return h.flush(true)
 }
 
 // RenderIfDirty runs [Host.Render] only if the host is marked dirty.
@@ -224,22 +236,30 @@ func (h *Host) RenderIfDirty() (bool, error) {
 	return true, h.Render()
 }
 
-// flush lays out the hosting view, which evaluates the root body if SwiftUI
-// considers it invalid, and reports the evaluation's error or re-raises its
-// panic.
-func (h *Host) flush() error {
+// flush evaluates the root body if SwiftUI considers it invalid. The
+// initial measure avoids installing tracking areas before window attachment.
+// Explicit renders still lay out the hosting view and refresh its graph.
+func (h *Host) flush(layout bool) error {
 	h.bodyErr, h.panicked, h.panicVal = nil, false, nil
 	view, err := h.hostingView()
 	if err != nil {
 		return err
 	}
-	objc.Send[objc.ID](view, selLayoutSubtreeIfNeeded())
+	var layoutErr error
+	if layout {
+		objc.Send[objc.ID](view, selLayoutSubtreeIfNeeded())
+	} else {
+		_, layoutErr = h.controller.SizeThatFits(swiftui.CGSize{})
+	}
 	if h.panicked {
 		p := h.panicVal
 		h.panicked, h.panicVal = false, nil
 		panic(p)
 	}
-	return h.bodyErr
+	if h.bodyErr != nil {
+		return h.bodyErr
+	}
+	return layoutErr
 }
 
 // body is the root GoView body. It records the outcome for [Host.flush].
