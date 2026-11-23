@@ -1,0 +1,42 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.3.2 effective-5.10 (swiftlang-6.3.2.1.2 clang-2100.0.123.2)
+// swift-module-flags: -target arm64e-apple-macos26.5 -enable-objc-interop -enable-library-evolution -swift-version 5 -enforce-exclusivity=checked -O -library-level api -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -user-module-version 4.4.4 -module-name Charts
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.3.2
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct ScaleType {
+  public static var linear: Charts.ScaleType {
+    get
+  }
+  public static var log: Charts.ScaleType {
+    get
+  }
+  public static var date: Charts.ScaleType {
+    get
+  }
+  public static var category: Charts.ScaleType {
+    get
+  }
+}
+@available(iOS 16.4, macOS 13.3, tvOS 16.4, watchOS 9.4, *)
+extension Charts.ScaleType {
+  public static func power(exponent: Swift.Double) -> Charts.ScaleType
+  public static var squareRoot: Charts.ScaleType {
+    get
+  }
+  public static func symmetricLog(slopeAtZero: Swift.Double) -> Charts.ScaleType
+  public static var symmetricLog: Charts.ScaleType {
+    get
+  }
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct _ScaleDomainOutputs {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol ScaleDomain {
+  func _makeScaleDomain() -> Charts._ScaleDomainOutputs
+}
+
+@available(macOS 13.0, *)
+extension SwiftUICore.View {
+  nonisolated public func chartYScale<Domain>(domain: Domain, type: Charts.ScaleType? = nil) -> some SwiftUICore.View where Domain : Charts.ScaleDomain
+}

@@ -1,0 +1,9 @@
+[
+  "any_view.gen.go",
+  "doc.gen.go",
+  "functions.gen.go",
+  "helpers.gen.go",
+  "library.gen.go",
+  "protocols.gen.go",
+  "scale_type.gen.go"
+]
