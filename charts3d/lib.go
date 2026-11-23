@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/tmc/swiftui/internal/bridgeutil"
 
@@ -46,7 +47,9 @@ var (
 	_CHSetSurfaceCallback func(uintptr)
 )
 
-func init() {
+var ensureBridge = sync.OnceFunc(loadBridge)
+
+func loadBridge() {
 	envKey := "LIB" + strings.ToUpper("Charts3DBridge") + "_PATH"
 	var lastErr error
 

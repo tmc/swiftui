@@ -323,6 +323,7 @@ func (c Chart3DView) build() swiftui.View {
 		return swiftui.ViewFromPointer(0)
 	}
 	c.builder.once.Do(func() {
+		ensureBridge()
 		ensureSurfaceCallback()
 		data, err := json.Marshal(c.builder.toSpec())
 		if err != nil || len(data) == 0 {

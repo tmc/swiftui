@@ -5,7 +5,8 @@
 // point, rule, and rectangle marks; surface plots; domains and scale types;
 // axis labels; and camera pose and projection controls.
 //
-// The package requires the macOS 26 Charts APIs.
+// The package requires the macOS 26 Charts APIs. It resolves its Swift
+// bridge when a chart view is first materialized.
 //
 // # Quick start
 //
