@@ -59,7 +59,7 @@ func DatePickerOptions(title string, selection Binding[float64], min, max float6
 				return nil, err
 			}
 			defer typed.Close()
-			return picker.NewSelectionInDisplayedComponents(label, binding, typed, flags)
+			return picker.NewSelectionIn(label, binding, typed, flags)
 		case hasMin:
 			span, err := lib.PartialRangeFrom().New(lower)
 			if err != nil {
