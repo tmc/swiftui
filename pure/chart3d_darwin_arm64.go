@@ -25,71 +25,75 @@ func PointChart3D(xLabel string, x float64, yLabel string, y float64, zLabel str
 // or later. Swift Charts may call f concurrently from its drawing threads.
 func SurfaceChart3D(xLabel, yLabel, zLabel string, f func(x, z float64) float64) View {
 	return chart3D(func(s *Scope, charts *chartsbind.Library) (swiftValue, error) {
-		if f == nil {
-			return swiftValue{}, fmt.Errorf("surface requires a function")
-		}
-		lib := charts.SwiftLibrary()
-		typ, err := charts.SurfacePlot().SwiftType()
-		if err != nil {
-			return swiftValue{}, err
-		}
-		bp, err := lib.Bind(surface3DPlan)
-		if err != nil {
-			return swiftValue{}, err
-		}
-		var args [4]swiftcall.Arg
-		var copies [3]*swiftgo.Value
-		for i, label := range []string{xLabel, yLabel, zLabel} {
-			text := s.lib.Text().NewVerbatim(label)
-			if text == nil {
-				return swiftValue{}, s.valueError()
-			}
-			s.Track(text)
-			copy, err := text.SwiftValue().Clone()
-			if err != nil {
-				return swiftValue{}, err
-			}
-			defer copy.Close()
-			copies[i] = copy
-			if copy.Type().Layout().Size != 32 {
-				return swiftValue{}, fmt.Errorf("Text does not fit four Chart3D argument words")
-			}
-			args[i], err = copy.As(func(p unsafe.Pointer) (swiftcall.Arg, error) {
-				w := *(*[4]uintptr)(p)
-				return swiftcall.Arg{Lo: w[0], Hi: w[1], W3: w[2], W4: w[3]}, nil
-			})
-			if err != nil {
-				return swiftValue{}, err
-			}
-		}
-		closure, err := swiftclosure.LendEscapingFrameFunc(func(frame *swiftclosure.Frame) error {
-			frame.F[0] = math.Float64bits(f(math.Float64frombits(frame.F[0]), math.Float64frombits(frame.F[1])))
-			return nil
-		}, func(frame *swiftclosure.Frame) { frame.F[0] = 0 })
-		if err != nil {
-			return swiftValue{}, err
-		}
-		defer closure.Close()
-		rt, err := lib.Runtime()
-		if err != nil {
-			return swiftValue{}, err
-		}
-		surface, err := lib.NewValue(typ, func(dst unsafe.Pointer) error {
-			context := closure.RetainContext()
-			args[3] = swiftcall.Arg{Lo: closure.Function(), Hi: context}
-			_, err := bp.Execute(0, uintptr(dst), args[:])
-			if err != nil {
-				rt.Release(context)
-				return err
-			}
-			for _, copy := range copies {
-				copy.Discard()
-			}
-			closure.Detach()
-			return nil
-		})
-		return swiftValue{surface}, err
+		return materializeSurface3D(s, charts, xLabel, yLabel, zLabel, f)
 	})
+}
+
+func materializeSurface3D(s *Scope, charts *chartsbind.Library, xLabel, yLabel, zLabel string, f func(x, z float64) float64) (swiftValue, error) {
+	if f == nil {
+		return swiftValue{}, fmt.Errorf("surface requires a function")
+	}
+	lib := charts.SwiftLibrary()
+	typ, err := charts.SurfacePlot().SwiftType()
+	if err != nil {
+		return swiftValue{}, err
+	}
+	bp, err := lib.Bind(surface3DPlan)
+	if err != nil {
+		return swiftValue{}, err
+	}
+	var args [4]swiftcall.Arg
+	var copies [3]*swiftgo.Value
+	for i, label := range []string{xLabel, yLabel, zLabel} {
+		text := s.lib.Text().NewVerbatim(label)
+		if text == nil {
+			return swiftValue{}, s.valueError()
+		}
+		s.Track(text)
+		copy, err := text.SwiftValue().Clone()
+		if err != nil {
+			return swiftValue{}, err
+		}
+		defer copy.Close()
+		copies[i] = copy
+		if copy.Type().Layout().Size != 32 {
+			return swiftValue{}, fmt.Errorf("Text does not fit four Chart3D argument words")
+		}
+		args[i], err = copy.As(func(p unsafe.Pointer) (swiftcall.Arg, error) {
+			w := *(*[4]uintptr)(p)
+			return swiftcall.Arg{Lo: w[0], Hi: w[1], W3: w[2], W4: w[3]}, nil
+		})
+		if err != nil {
+			return swiftValue{}, err
+		}
+	}
+	closure, err := swiftclosure.LendEscapingFrameFunc(func(frame *swiftclosure.Frame) error {
+		frame.F[0] = math.Float64bits(f(math.Float64frombits(frame.F[0]), math.Float64frombits(frame.F[1])))
+		return nil
+	}, func(frame *swiftclosure.Frame) { frame.F[0] = 0 })
+	if err != nil {
+		return swiftValue{}, err
+	}
+	defer closure.Close()
+	rt, err := lib.Runtime()
+	if err != nil {
+		return swiftValue{}, err
+	}
+	surface, err := lib.NewValue(typ, func(dst unsafe.Pointer) error {
+		context := closure.RetainContext()
+		args[3] = swiftcall.Arg{Lo: closure.Function(), Hi: context}
+		_, err := bp.Execute(0, uintptr(dst), args[:])
+		if err != nil {
+			rt.Release(context)
+			return err
+		}
+		for _, copy := range copies {
+			copy.Discard()
+		}
+		closure.Detach()
+		return nil
+	})
+	return swiftValue{surface}, err
 }
 
 func chart3D(content func(*Scope, *chartsbind.Library) (swiftValue, error)) View {
