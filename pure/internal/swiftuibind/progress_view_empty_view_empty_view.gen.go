@@ -5,6 +5,8 @@
 package swiftui
 
 import (
+	"unsafe"
+
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
@@ -177,4 +179,106 @@ func (t ProgressViewEmptyViewEmptyViewType) New() (*ProgressViewEmptyViewEmptyVi
 // NewProgressViewEmptyViewEmptyView calls Swift SwiftUI.ProgressView<SwiftUI.EmptyView, SwiftUI.EmptyView>.init().
 func NewProgressViewEmptyViewEmptyView() (*ProgressViewEmptyViewEmptyView, error) {
 	return Default().ProgressViewEmptyViewEmptyView().New()
+}
+
+var planProgressViewEmptyViewEmptyViewTypeNewProgress = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI12ProgressViewVyACyAA05EmptyD0VAEGSo10NSProgressCcAERszAERs_rlufC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewProgress calls Swift SwiftUI.ProgressView<SwiftUI.EmptyView, SwiftUI.EmptyView>.init(_:).
+func (t ProgressViewEmptyViewEmptyViewType) NewProgress(progress *Progress) (*ProgressViewEmptyViewEmptyView, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planProgressViewEmptyViewEmptyViewTypeNewProgress)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	if progress == nil || progress.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := progress.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy0, err := progress.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := vcopy0.Pointer()
+	if err != nil {
+		_ = vcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy0.Close()
+		} else {
+			vcopy0.Discard()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(*(*uintptr)(vptr0)),
+	}
+	retTypeAcc, err := t.lib.lib.Resolve("$s7SwiftUI12ProgressViewVMa")
+	if err != nil {
+		return nil, err
+	}
+	retTypeRT, err := t.lib.lib.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs := make([]uintptr, 0, 4)
+	retTypeArg0, err := retTypeRT.TypeByMangledName("7SwiftUI9EmptyViewV")
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs = append(retTypeGenArgs, retTypeArg0.Pointer())
+	retTypeArg1, err := retTypeRT.TypeByMangledName("7SwiftUI9EmptyViewV")
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs = append(retTypeGenArgs, retTypeArg1.Pointer())
+	retTypeProto0, err := retTypeRT.ProtocolBySymbol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	retTypeWT0, err := retTypeArg0.WitnessTable(retTypeProto0)
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs = append(retTypeGenArgs, retTypeWT0)
+	retTypeProto1, err := retTypeRT.ProtocolBySymbol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	retTypeWT1, err := retTypeArg1.WitnessTable(retTypeProto1)
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs = append(retTypeGenArgs, retTypeWT1)
+	retType, err := retTypeRT.InstantiateGeneric(retTypeAcc, retTypeGenArgs...)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &ProgressViewEmptyViewEmptyView{lib: t.lib, val: retVal}, nil
+}
+
+// NewProgressViewEmptyViewEmptyViewProgress calls Swift SwiftUI.ProgressView<SwiftUI.EmptyView, SwiftUI.EmptyView>.init(_:).
+func NewProgressViewEmptyViewEmptyViewProgress(progress *Progress) (*ProgressViewEmptyViewEmptyView, error) {
+	return Default().ProgressViewEmptyViewEmptyView().NewProgress(progress)
 }

@@ -36,6 +36,26 @@ func (t FontContextType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized FontContext value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t FontContextType) AdoptSwiftValue(owned *swiftgo.Value) (*FontContext, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("FontContext: value has the wrong Swift type")
+	}
+	return &FontContext{lib: t.lib, val: owned}, nil
+}
+
 // FontContext holds a live Swift SwiftUICore.Font.Context value. Call Close when done to run its destroy witness.
 type FontContext struct {
 	lib *Library

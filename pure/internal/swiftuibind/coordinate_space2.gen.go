@@ -36,6 +36,26 @@ func (t CoordinateSpace2Type) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized CoordinateSpace2 value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t CoordinateSpace2Type) AdoptSwiftValue(owned *swiftgo.Value) (*CoordinateSpace2, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("CoordinateSpace2: value has the wrong Swift type")
+	}
+	return &CoordinateSpace2{lib: t.lib, val: owned}, nil
+}
+
 // CoordinateSpace2 holds a live Swift SwiftUICore.CoordinateSpace value. Call Close when done to run its destroy witness.
 type CoordinateSpace2 struct {
 	lib *Library

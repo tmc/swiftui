@@ -5,6 +5,8 @@
 package swiftui
 
 import (
+	"fmt"
+
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
@@ -29,6 +31,26 @@ func (t ContentMarginPlacementType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized ContentMarginPlacement value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t ContentMarginPlacementType) AdoptSwiftValue(owned *swiftgo.Value) (*ContentMarginPlacement, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("ContentMarginPlacement: value has the wrong Swift type")
+	}
+	return &ContentMarginPlacement{lib: t.lib, val: owned}, nil
 }
 
 // ContentMarginPlacement holds a live Swift SwiftUI.ContentMarginPlacement value. Call Close when done to run its destroy witness.

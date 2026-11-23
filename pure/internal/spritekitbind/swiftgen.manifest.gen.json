@@ -1,0 +1,7 @@
+[
+  "doc.gen.go",
+  "library.gen.go",
+  "sk_scene.gen.go",
+  "sk_transition.gen.go",
+  "sprite_view.gen.go"
+]

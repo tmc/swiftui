@@ -5,6 +5,8 @@
 package swiftui
 
 import (
+	"fmt"
+
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
@@ -29,6 +31,26 @@ func (t BlendModeType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized BlendMode value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t BlendModeType) AdoptSwiftValue(owned *swiftgo.Value) (*BlendMode, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("BlendMode: value has the wrong Swift type")
+	}
+	return &BlendMode{lib: t.lib, val: owned}, nil
 }
 
 // BlendMode holds a live Swift SwiftUICore.BlendMode value. Call Close when done to run its destroy witness.

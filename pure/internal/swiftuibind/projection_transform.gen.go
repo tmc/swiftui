@@ -36,6 +36,26 @@ func (t ProjectionTransformType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized ProjectionTransform value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t ProjectionTransformType) AdoptSwiftValue(owned *swiftgo.Value) (*ProjectionTransform, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("ProjectionTransform: value has the wrong Swift type")
+	}
+	return &ProjectionTransform{lib: t.lib, val: owned}, nil
+}
+
 // ProjectionTransform holds a live Swift SwiftUI.ProjectionTransform value. Call Close when done to run its destroy witness.
 type ProjectionTransform struct {
 	lib *Library

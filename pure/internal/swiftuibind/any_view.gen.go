@@ -35,6 +35,26 @@ func (t AnyViewType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized AnyView value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t AnyViewType) AdoptSwiftValue(owned *swiftgo.Value) (*AnyView, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("AnyView: value has the wrong Swift type")
+	}
+	return &AnyView{lib: t.lib, val: owned}, nil
+}
+
 // AnyView holds a live Swift SwiftUI.AnyView value. Call Close when done to run its destroy witness.
 type AnyView struct {
 	lib *Library

@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"runtime"
 
 	"github.com/tmc/swiftgo"
@@ -32,6 +33,26 @@ func (t ScrollIndicatorVisibilityType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized ScrollIndicatorVisibility value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t ScrollIndicatorVisibilityType) AdoptSwiftValue(owned *swiftgo.Value) (*ScrollIndicatorVisibility, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("ScrollIndicatorVisibility: value has the wrong Swift type")
+	}
+	return &ScrollIndicatorVisibility{lib: t.lib, val: owned}, nil
 }
 
 // ScrollIndicatorVisibility holds a live Swift SwiftUI.ScrollIndicatorVisibility value. Call Close when done to run its destroy witness.

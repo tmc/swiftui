@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"math"
 	"runtime"
 	"unsafe"
@@ -35,6 +36,26 @@ func (t PathType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized Path value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t PathType) AdoptSwiftValue(owned *swiftgo.Value) (*Path, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("Path: value has the wrong Swift type")
+	}
+	return &Path{lib: t.lib, val: owned}, nil
 }
 
 // Path holds a live Swift SwiftUI.Path value. Call Close when done to run its destroy witness.

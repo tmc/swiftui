@@ -5,6 +5,8 @@
 package swiftui
 
 import (
+	"fmt"
+
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
@@ -29,6 +31,26 @@ func (t VerticalEdgeSetType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized VerticalEdgeSet value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t VerticalEdgeSetType) AdoptSwiftValue(owned *swiftgo.Value) (*VerticalEdgeSet, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("VerticalEdgeSet: value has the wrong Swift type")
+	}
+	return &VerticalEdgeSet{lib: t.lib, val: owned}, nil
 }
 
 // VerticalEdgeSet holds a live Swift SwiftUICore.VerticalEdge.Set value. Call Close when done to run its destroy witness.

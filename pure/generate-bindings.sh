@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-swiftgen_commit=84415aafc9804c7b625b07a6d8d11cbdcc53c887
+swiftgen_commit=bc040b75d81dc5a98b44d63156a70c0fe42216a5
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
@@ -41,8 +41,11 @@ sed '1d' "$module_dir/swiftui-name-reservations.json" >> "$temp/names.json"
 extra_types=ImageRenderer,Glass,GlassEffectTransition,DefaultGlassEffectShape,GlassEffectContainer,GlassButtonStyle,GlassProminentButtonStyle
 extra_types+=,Canvas,GraphicsContext,GraphicsContext.Shading,GraphicsContext.ClipOptions,ColorRenderingMode,FillStyle
 extra_types+=,RoundedCornerStyle,Namespace,Namespace.ID
+extra_types+=,Form,TextEditor,ColorPicker,NavigationStack,NavigationPath,NavigationLink,DisclosureGroup,GroupBox
+extra_types+=,LazyVStack,LazyHStack,PinnedScrollableViews
 sdk_path=$(xcrun --sdk macosx --show-sdk-path)
 avkit_interface=$sdk_path/System/Library/Frameworks/_AVKit_SwiftUI.framework/Modules/_AVKit_SwiftUI.swiftmodule/arm64e-apple-macos.swiftinterface
+spritekit_interface=$sdk_path/System/Library/Frameworks/_SpriteKit_SwiftUI.framework/Modules/_SpriteKit_SwiftUI.swiftmodule/arm64e-apple-macos.swiftinterface
 stage=$temp/bindings
 
 (
@@ -54,13 +57,16 @@ stage=$temp/bindings
         -import SwiftUI -import AVFoundation -type VideoPlayer -macos 26.0 -pkg avkit -out-dir "$stage"
     "$temp/swiftgen-bin" gen -framework Charts -type Chart,PointMark,PlottableValue \
         -pkg chartsbind -out-dir "$stage"
+    "$temp/swiftgen-bin" gen -framework SpriteKit -interface "$spritekit_interface" \
+        -import SwiftUI -type SpriteView -macos 26.0 -pkg spritekitbind -out-dir "$stage"
 )
 
-# Replace the checked-in files only after all three packages generate.
+# Replace the checked-in files only after all packages generate.
 test -f "$stage/swiftui/image_renderer.gen.go"
 test -f "$stage/avkit/video_player.gen.go"
 test -f "$stage/chartsbind/chart.gen.go"
-for package in swiftui avkit chartsbind; do
+test -f "$stage/spritekitbind/sprite_view.gen.go"
+for package in swiftui avkit chartsbind spritekitbind; do
     test -f "$stage/$package/swiftgen.manifest.gen.json"
 done
 
@@ -74,3 +80,4 @@ install_bindings() {
 install_bindings swiftui swiftuibind
 install_bindings avkit avkitbind
 install_bindings chartsbind chartsbind
+install_bindings spritekitbind spritekitbind

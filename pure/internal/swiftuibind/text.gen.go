@@ -37,6 +37,26 @@ func (t TextType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized Text value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t TextType) AdoptSwiftValue(owned *swiftgo.Value) (*Text, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("Text: value has the wrong Swift type")
+	}
+	return &Text{lib: t.lib, val: owned}, nil
+}
+
 // Text holds a live Swift SwiftUI.Text value. Call Close when done to run its destroy witness.
 type Text struct {
 	lib *Library
@@ -836,6 +856,123 @@ func (t TextType) ViewListCount(inputs *ViewListCountInputs) (int, bool, error) 
 // TextViewListCount calls Swift method Text._viewListCount(inputs:).
 func TextViewListCount(inputs *ViewListCountInputs) (int, bool, error) {
 	return Default().Text().ViewListCount(inputs)
+}
+
+var planTextTypeNewFormatter = swiftcall.Plan{
+	Symbol: "$s7SwiftUI4TextV_9formatterACx_So11NSFormatterCtc10Foundation20ReferenceConvertibleRzlufC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Count: 4, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewFormatter calls Swift Text.init(_:formatter:).
+func (t TextType) NewFormatter[Subject ReferenceConvertible](subject Subject, formatter *Formatter) (*Text, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planTextTypeNewFormatter)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	gval0 := subject.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	gcopy0, err := gval0.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := gcopy0.Pointer()
+	if err != nil {
+		_ = gcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = gcopy0.Close()
+		} else {
+			gcopy0.Discard()
+		}
+	}()
+	if formatter == nil || formatter.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := formatter.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy1, err := formatter.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr1, err := vcopy1.Pointer()
+	if err != nil {
+		_ = vcopy1.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy1.Close()
+		} else {
+			vcopy1.Discard()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(*(*uintptr)(vptr1)),
+	}
+	genMeta0, err := subject.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$s10Foundation20ReferenceConvertibleMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4TextVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args, hidden...)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 32 {
+		return nil, fmt.Errorf("direct value size %d exceeds 32 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Text{lib: t.lib, val: retVal}, nil
+}
+
+// NewTextFormatter calls Swift Text.init(_:formatter:).
+func NewTextFormatter[Subject ReferenceConvertible](subject Subject, formatter *Formatter) (*Text, error) {
+	return Default().Text().NewFormatter[Subject](subject, formatter)
 }
 
 var planTextTypeNew = swiftcall.Plan{

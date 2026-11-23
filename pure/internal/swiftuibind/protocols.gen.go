@@ -256,6 +256,28 @@ func (l *Library) NavigationSplitViewStyleProtocol() (swiftruntime.Protocol, err
 	return l.Protocol("$s7SwiftUI24NavigationSplitViewStyleMp")
 }
 
+// Decodable is the Go constraint interface for Swift Swift.Decodable conformers.
+type Decodable interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// DecodableProtocol returns the Swift protocol descriptor for Swift.Decodable.
+func (l *Library) DecodableProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$sSeMp")
+}
+
+// Encodable is the Go constraint interface for Swift Swift.Encodable conformers.
+type Encodable interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// EncodableProtocol returns the Swift protocol descriptor for Swift.Encodable.
+func (l *Library) EncodableProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$sSEMp")
+}
+
 // PrimitiveButtonStyle is the Go constraint interface for Swift SwiftUI.PrimitiveButtonStyle conformers.
 type PrimitiveButtonStyle interface {
 	SwiftValue() *swiftgo.Value
@@ -617,6 +639,17 @@ type Animatable interface {
 // AnimatableProtocol returns the Swift protocol descriptor for SwiftUICore.Animatable.
 func (l *Library) AnimatableProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s7SwiftUI10AnimatableMp")
+}
+
+// ReferenceConvertible is the Go constraint interface for Swift Foundation.ReferenceConvertible conformers.
+type ReferenceConvertible interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// ReferenceConvertibleProtocol returns the Swift protocol descriptor for Foundation.ReferenceConvertible.
+func (l *Library) ReferenceConvertibleProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s10Foundation20ReferenceConvertibleMp")
 }
 
 // AttributedTextFormattingDefinition is the Go constraint interface for Swift SwiftUICore.AttributedTextFormattingDefinition conformers.

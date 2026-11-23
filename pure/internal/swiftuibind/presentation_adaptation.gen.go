@@ -5,6 +5,8 @@
 package swiftui
 
 import (
+	"fmt"
+
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
@@ -29,6 +31,26 @@ func (t PresentationAdaptationType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized PresentationAdaptation value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t PresentationAdaptationType) AdoptSwiftValue(owned *swiftgo.Value) (*PresentationAdaptation, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("PresentationAdaptation: value has the wrong Swift type")
+	}
+	return &PresentationAdaptation{lib: t.lib, val: owned}, nil
 }
 
 // PresentationAdaptation holds a live Swift SwiftUI.PresentationAdaptation value. Call Close when done to run its destroy witness.

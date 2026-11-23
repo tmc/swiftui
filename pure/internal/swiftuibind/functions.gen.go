@@ -10458,6 +10458,81 @@ func (l *Library) DialogSuppressionToggle[SwiftgenSelf View](receiver SwiftgenSe
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planDefaultAppStorage = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE17defaultAppStorageyQrSo14NSUserDefaultsCF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// DefaultAppStorage calls Swift method SwiftUICore.View.defaultAppStorage(_:).
+func (l *Library) DefaultAppStorage[SwiftgenSelf View](receiver SwiftgenSelf, store *UserDefaults) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planDefaultAppStorage)
+	if err != nil {
+		return nil, err
+	}
+	if store == nil || store.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := store.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(*(*uintptr)(vptr0)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE17defaultAppStorageyQrSo14NSUserDefaultsCFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(store.val)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planOnSubmit = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE8onSubmit2of_QrAA0E8TriggersV_yyctF",
 	Self:           swiftcall.SelfPointer,

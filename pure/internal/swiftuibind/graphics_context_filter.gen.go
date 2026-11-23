@@ -5,6 +5,8 @@
 package swiftui
 
 import (
+	"fmt"
+
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
@@ -29,6 +31,26 @@ func (t GraphicsContextFilterType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized GraphicsContextFilter value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t GraphicsContextFilterType) AdoptSwiftValue(owned *swiftgo.Value) (*GraphicsContextFilter, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("GraphicsContextFilter: value has the wrong Swift type")
+	}
+	return &GraphicsContextFilter{lib: t.lib, val: owned}, nil
 }
 
 // GraphicsContextFilter holds a live Swift SwiftUICore.GraphicsContext.Filter value. Call Close when done to run its destroy witness.

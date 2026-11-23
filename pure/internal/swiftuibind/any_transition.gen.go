@@ -37,6 +37,26 @@ func (t AnyTransitionType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized AnyTransition value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t AnyTransitionType) AdoptSwiftValue(owned *swiftgo.Value) (*AnyTransition, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("AnyTransition: value has the wrong Swift type")
+	}
+	return &AnyTransition{lib: t.lib, val: owned}, nil
+}
+
 // AnyTransition holds a live Swift SwiftUICore.AnyTransition value. Call Close when done to run its destroy witness.
 type AnyTransition struct {
 	lib *Library

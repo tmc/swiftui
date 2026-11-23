@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"math"
 	"runtime"
 	"unsafe"
@@ -34,6 +35,26 @@ func (t EnvironmentValuesType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized EnvironmentValues value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t EnvironmentValuesType) AdoptSwiftValue(owned *swiftgo.Value) (*EnvironmentValues, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("EnvironmentValues: value has the wrong Swift type")
+	}
+	return &EnvironmentValues{lib: t.lib, val: owned}, nil
 }
 
 // EnvironmentValues holds a live Swift SwiftUI.EnvironmentValues value. Call Close when done to run its destroy witness.
@@ -2195,6 +2216,60 @@ func (v *EnvironmentValues) ToolbarLabelStyle() *ToolbarLabelStyle {
 		return nil
 	}
 	return &ToolbarLabelStyle{lib: v.lib, val: retVal}
+}
+
+var planEnvironmentValuesSetManagedObjectContext = swiftcall.Plan{
+	Symbol: "$s7SwiftUI17EnvironmentValuesV20managedObjectContextSo09NSManagedfG0Cvs",
+	Self:   swiftcall.SelfPointer,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+}
+
+// SetManagedObjectContext writes Swift property EnvironmentValues.managedObjectContext.
+func (v *EnvironmentValues) SetManagedObjectContext(newValue *NSManagedObjectContext) {
+	if v == nil || v.val == nil {
+		return
+	}
+	if err := v.lib.ready(); err != nil {
+		return
+	}
+	bp, err := v.lib.bind(planEnvironmentValuesSetManagedObjectContext)
+	if err != nil {
+		return
+	}
+	called := false
+	if newValue == nil || newValue.val == nil {
+		return
+	}
+	if _, err := newValue.val.PointerFor(v.lib.lib); err != nil {
+		return
+	}
+	vcopy0, err := newValue.val.Clone()
+	if err != nil {
+		return
+	}
+	vptr0, err := vcopy0.Pointer()
+	if err != nil {
+		_ = vcopy0.Close()
+		return
+	}
+	defer func() {
+		if !called {
+			_ = vcopy0.Close()
+		} else {
+			vcopy0.Discard()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(*(*uintptr)(vptr0)),
+	}
+	called = true
+	called = true
+	_, err = bp.ExecuteOn(v.val, 0, args)
+	if err != nil {
+		return
+	}
 }
 
 var planEnvironmentValuesButtonRepeatBehavior = swiftcall.Plan{

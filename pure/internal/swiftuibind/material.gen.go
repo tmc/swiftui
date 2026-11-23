@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"runtime"
 
 	"github.com/tmc/swiftgo"
@@ -32,6 +33,26 @@ func (t MaterialType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized Material value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t MaterialType) AdoptSwiftValue(owned *swiftgo.Value) (*Material, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("Material: value has the wrong Swift type")
+	}
+	return &Material{lib: t.lib, val: owned}, nil
 }
 
 // Material holds a live Swift SwiftUICore.Material value. Call Close when done to run its destroy witness.

@@ -36,6 +36,26 @@ func (t SpacerType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized Spacer value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t SpacerType) AdoptSwiftValue(owned *swiftgo.Value) (*Spacer, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("Spacer: value has the wrong Swift type")
+	}
+	return &Spacer{lib: t.lib, val: owned}, nil
+}
+
 // Spacer holds a live Swift SwiftUI.Spacer value. Call Close when done to run its destroy witness.
 type Spacer struct {
 	lib *Library

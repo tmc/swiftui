@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"runtime"
 
 	"github.com/tmc/swiftgo"
@@ -32,6 +33,26 @@ func (t GlassType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized Glass value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t GlassType) AdoptSwiftValue(owned *swiftgo.Value) (*Glass, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("Glass: value has the wrong Swift type")
+	}
+	return &Glass{lib: t.lib, val: owned}, nil
 }
 
 // Glass holds a live Swift SwiftUI.Glass value. Call Close when done to run its destroy witness.

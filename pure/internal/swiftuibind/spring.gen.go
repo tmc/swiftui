@@ -37,6 +37,26 @@ func (t SpringType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized Spring value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t SpringType) AdoptSwiftValue(owned *swiftgo.Value) (*Spring, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("Spring: value has the wrong Swift type")
+	}
+	return &Spring{lib: t.lib, val: owned}, nil
+}
+
 // Spring holds a live Swift SwiftUI.Spring value. Call Close when done to run its destroy witness.
 type Spring struct {
 	lib *Library

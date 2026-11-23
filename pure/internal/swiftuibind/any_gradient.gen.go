@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"runtime"
 	"unsafe"
 
@@ -33,6 +34,26 @@ func (t AnyGradientType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized AnyGradient value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t AnyGradientType) AdoptSwiftValue(owned *swiftgo.Value) (*AnyGradient, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("AnyGradient: value has the wrong Swift type")
+	}
+	return &AnyGradient{lib: t.lib, val: owned}, nil
 }
 
 // AnyGradient holds a live Swift SwiftUICore.AnyGradient value. Call Close when done to run its destroy witness.

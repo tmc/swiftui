@@ -5,6 +5,8 @@
 package swiftui
 
 import (
+	"fmt"
+
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
@@ -29,6 +31,26 @@ func (t MatchedGeometryPropertiesType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized MatchedGeometryProperties value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t MatchedGeometryPropertiesType) AdoptSwiftValue(owned *swiftgo.Value) (*MatchedGeometryProperties, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("MatchedGeometryProperties: value has the wrong Swift type")
+	}
+	return &MatchedGeometryProperties{lib: t.lib, val: owned}, nil
 }
 
 // MatchedGeometryProperties holds a live Swift SwiftUICore.MatchedGeometryProperties value. Call Close when done to run its destroy witness.

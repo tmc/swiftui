@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"runtime"
 
 	"github.com/tmc/swiftgo"
@@ -32,6 +33,26 @@ func (t GlassProminentButtonStyleType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized GlassProminentButtonStyle value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t GlassProminentButtonStyleType) AdoptSwiftValue(owned *swiftgo.Value) (*GlassProminentButtonStyle, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("GlassProminentButtonStyle: value has the wrong Swift type")
+	}
+	return &GlassProminentButtonStyle{lib: t.lib, val: owned}, nil
 }
 
 // GlassProminentButtonStyle holds a live Swift SwiftUI.GlassProminentButtonStyle value. Call Close when done to run its destroy witness.

@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"runtime"
 	"unsafe"
 
@@ -33,6 +34,26 @@ func (t TextLayoutRunType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized TextLayoutRun value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t TextLayoutRunType) AdoptSwiftValue(owned *swiftgo.Value) (*TextLayoutRun, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("TextLayoutRun: value has the wrong Swift type")
+	}
+	return &TextLayoutRun{lib: t.lib, val: owned}, nil
 }
 
 // TextLayoutRun holds a live Swift SwiftUICore.Text.Layout.Run value. Call Close when done to run its destroy witness.

@@ -38,6 +38,26 @@ func (t ImageType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized Image value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t ImageType) AdoptSwiftValue(owned *swiftgo.Value) (*Image, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("Image: value has the wrong Swift type")
+	}
+	return &Image{lib: t.lib, val: owned}, nil
+}
+
 // Image holds a live Swift SwiftUI.Image value. Call Close when done to run its destroy witness.
 type Image struct {
 	lib *Library
@@ -78,6 +98,85 @@ func (v *Image) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
 	return v.val.Type(), nil
+}
+
+var planImageTypeNewNsImage = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV02nsC0ACSo7NSImageC_tcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewNsImage calls Swift Image.init(nsImage:).
+func (t ImageType) NewNsImage(nsImage *NSImage) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewNsImage(nsImage)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewNsImage(nsImage *NSImage) (*Image, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewNsImage)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	if nsImage == nil || nsImage.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := nsImage.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy0, err := nsImage.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := vcopy0.Pointer()
+	if err != nil {
+		_ = vcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy0.Close()
+		} else {
+			vcopy0.Discard()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(*(*uintptr)(vptr0)),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageNsImage calls Swift Image.init(nsImage:).
+func NewImageNsImage(nsImage *NSImage) *Image {
+	return Default().Image().NewNsImage(nsImage)
 }
 
 var planImageResizable = swiftcall.Plan{

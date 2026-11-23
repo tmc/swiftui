@@ -5,6 +5,8 @@
 package chartsbind
 
 import (
+	"fmt"
+
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
@@ -29,6 +31,26 @@ func (t Chart3DContentInputsType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized Chart3DContentInputs value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t Chart3DContentInputsType) AdoptSwiftValue(owned *swiftgo.Value) (*Chart3DContentInputs, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("Chart3DContentInputs: value has the wrong Swift type")
+	}
+	return &Chart3DContentInputs{lib: t.lib, val: owned}, nil
 }
 
 // Chart3DContentInputs holds a live Swift Charts._Chart3DContentInputs value. Call Close when done to run its destroy witness.
