@@ -18,7 +18,8 @@ import (
 )
 
 func TestRenderPNG(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "SwiftUI 🦊.png")
+	dir := t.TempDir()
+	path := filepath.Join(dir, "SwiftUI 🦊.png")
 	runOnMain(t, func() error {
 		lib, err := swiftui.Open()
 		if err != nil {
@@ -65,6 +66,13 @@ func TestRenderPNG(t *testing.T) {
 			if painted == 0 {
 				return fmt.Errorf("scale %g: expected text, got a transparent image", tc.scale)
 			}
+		}
+		malformed := filepath.Join(dir, "bad-\xff\xe2\x82.png") + "\x00ignored"
+		if err := ui.RenderPNG(malformed, ui.View{}, 2, 2, 1); err != nil {
+			return err
+		}
+		if _, err := os.Stat(filepath.Join(dir, "bad-��.png")); err != nil {
+			return fmt.Errorf("read repaired PNG path: %w", err)
 		}
 		if got := countWindows(); got != windows {
 			return fmt.Errorf("RenderPNG changed window count from %d to %d", windows, got)

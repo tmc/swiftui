@@ -6,7 +6,9 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 	"sync"
+	"unicode/utf8"
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
@@ -120,7 +122,7 @@ func writePNG(path string, image uintptr) error {
 	if data == 0 {
 		return errEncodePNG
 	}
-	url := objc.ID(objc.GetClass("NSURL")).Send(sel("fileURLWithPath:"), windowString(path))
+	url := objc.ID(objc.GetClass("NSURL")).Send(sel("fileURLWithPath:"), windowString(renderPath(path)))
 	const atomicWrite = uint(1) // NSDataWritingAtomic
 	var writeErr objc.ID
 	if !objc.Send[bool](data, sel("writeToURL:options:error:"), url, atomicWrite, &writeErr) {
@@ -130,4 +132,26 @@ func writePNG(path string, image uintptr) error {
 		return fmt.Errorf("write png")
 	}
 	return nil
+}
+
+// renderPath reproduces Swift String(cString:) decoding of the legacy path.
+func renderPath(path string) string {
+	path, _, _ = strings.Cut(path, "\x00")
+	if utf8.ValidString(path) {
+		return path
+	}
+
+	var out strings.Builder
+	for len(path) > 0 {
+		r, n := utf8.DecodeRuneInString(path)
+		if r == utf8.RuneError && n == 1 {
+			// Consume an incomplete prefix as a single decoding error.
+			for n < len(path) && !utf8.FullRuneInString(path[:n+1]) {
+				n++
+			}
+		}
+		out.WriteRune(r)
+		path = path[n:]
+	}
+	return out.String()
 }
