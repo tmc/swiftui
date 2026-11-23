@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-swiftgen_commit=8c14509c3bbac59f1209baab0195c8efffabe397
+swiftgen_commit=142eb8e3c93e053203a8fd74f10e36709dd7ddf4
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
 swiftgen_dir=${SWIFTGEN_DIR:-../../swiftgen}

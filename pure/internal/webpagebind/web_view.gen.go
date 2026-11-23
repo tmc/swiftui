@@ -152,9 +152,8 @@ func (t WebViewType) swiftgenCallNewPage(page *WebPage) (*WebView, error) {
 		return nil, err
 	}
 	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
-		called = true
-		called = true
 		_, callErr := bp.Execute(0, uintptr(dst), args)
+		called = callErr == nil
 		return callErr
 	})
 	if err != nil {
