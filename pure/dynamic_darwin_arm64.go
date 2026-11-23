@@ -45,6 +45,14 @@ func AnimatedDynamicView[T comparable, V Viewable](state *State[T], transition T
 	})
 }
 
+// AnimatedDynamicViewByValue applies transition using the state value as
+// the SwiftUI identity. A previously seen value reuses its original key.
+func AnimatedDynamicViewByValue[T int | float64, V Viewable](state *State[T], transition Transition, build func(T) V) View {
+	return dynamicView(state, build, func(v View, key T) View {
+		return applyDynamicTransition(v.ID(key), transition)
+	})
+}
+
 func dynamicView[T any, V Viewable](state *State[T], build func(T) V, decorate func(View, T) View) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		if state == nil || build == nil {

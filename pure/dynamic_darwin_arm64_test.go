@@ -5,11 +5,13 @@ package pure_test
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/tmc/swiftgo"
 	ui "github.com/tmc/swiftui/pure"
+	swiftuibind "github.com/tmc/swiftui/pure/internal/swiftuibind"
 )
 
 func TestDynamicViewChannelLifetime(t *testing.T) {
@@ -166,4 +168,57 @@ func TestAnimatedDynamicViewTransitions(t *testing.T) {
 			})
 		})
 	}
+}
+
+func TestAnimatedDynamicViewByValue(t *testing.T) {
+	runOnMain(t, func() error {
+		intValue := ui.NewState(0)
+		doubleValue := ui.NewState(1.0)
+		number := ui.AnimatedDynamicViewByValue(intValue, ui.TransitionScale, func(value int) ui.View {
+			return ui.Textf("%d", value)
+		})
+		halo := ui.AnimatedDynamicViewByValue(doubleValue, ui.TransitionOpacity, func(value float64) ui.View {
+			return ui.Textf("%.2f", value)
+		})
+		lib := swiftuibind.Default()
+		if err := lib.Err(); err != nil {
+			return err
+		}
+		scope := ui.NewScope(lib)
+		defer scope.Close()
+		for _, test := range []struct {
+			view ui.View
+			want string
+		}{{number, "Swift.Int"}, {halo, "Swift.Double"}} {
+			value, err := test.view.Materialize(scope)
+			if err != nil {
+				return err
+			}
+			typ, err := value.SwiftType()
+			if err != nil {
+				return err
+			}
+			if got := typ.Name(); !strings.Contains(got, "IDView<") || !strings.Contains(got, ", "+test.want+">") {
+				return fmt.Errorf("native identity type %q does not contain %s", got, test.want)
+			}
+		}
+		host, err := ui.NewHost(nil, func() ui.Viewable { return ui.ZStack(number, halo) })
+		if err != nil {
+			return err
+		}
+		defer host.Close()
+		for _, step := range []struct {
+			number int
+			halo   float64
+		}{{1, 1.04}, {0, 1}} {
+			err := host.WithAnimation(ui.EaseInOut(), func() {
+				intValue.Set(step.number)
+				doubleValue.Set(step.halo)
+			})
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
