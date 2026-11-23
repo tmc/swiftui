@@ -1,0 +1,21 @@
+[
+  "alignment.gen.go",
+  "annotation_position.gen.go",
+  "any_view.gen.go",
+  "chart_plot_content.gen.go",
+  "doc.gen.go",
+  "enums.gen.go",
+  "functions.gen.go",
+  "hasher.gen.go",
+  "helpers.gen.go",
+  "hierarchical_shape_style.gen.go",
+  "horizontal_alignment.gen.go",
+  "library.gen.go",
+  "mark_dimension.gen.go",
+  "plottable_value.gen.go",
+  "protocols.gen.go",
+  "sector_mark.gen.go",
+  "shape_style_shape.gen.go",
+  "shape_style_shape_type2.gen.go",
+  "vertical_alignment.gen.go"
+]

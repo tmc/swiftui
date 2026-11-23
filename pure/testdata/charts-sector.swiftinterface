@@ -1,0 +1,83 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.3.2 effective-5.10 (swiftlang-6.3.2.1.2 clang-2100.0.123.2)
+// swift-module-flags: -target arm64e-apple-macos26.5 -enable-objc-interop -enable-library-evolution -swift-version 5 -enforce-exclusivity=checked -O -library-level api -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -user-module-version 4.4.4 -module-name Charts
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.3.2
+@available(iOS 17.0, macOS 14.0, tvOS 17.0, watchOS 10.0, *)
+@_Concurrency.MainActor @preconcurrency public struct SectorMark {
+  nonisolated public init<P: Charts.Plottable>(angle: Charts.PlottableValue<P>, innerRadius: Charts.MarkDimension = .automatic, outerRadius: Charts.MarkDimension = .automatic, angularInset: CoreFoundation.CGFloat? = nil)
+}
+
+extension Charts.SectorMark : Charts.ChartContent {}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@_Concurrency.MainActor @preconcurrency public struct ChartPlotContent : SwiftUICore.View {}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct AnnotationPosition : Swift.Equatable {
+  public static let automatic: Charts.AnnotationPosition
+  public static let overlay: Charts.AnnotationPosition
+  public static let top: Charts.AnnotationPosition
+  public static let bottom: Charts.AnnotationPosition
+  public static let leading: Charts.AnnotationPosition
+  public static let trailing: Charts.AnnotationPosition
+  public static let topLeading: Charts.AnnotationPosition
+  public static let topTrailing: Charts.AnnotationPosition
+  public static let bottomLeading: Charts.AnnotationPosition
+  public static let bottomTrailing: Charts.AnnotationPosition
+  public static func == (a: Charts.AnnotationPosition, b: Charts.AnnotationPosition) -> Swift.Bool
+}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@frozen public struct MarkDimension : Swift.ExpressibleByFloatLiteral, Swift.ExpressibleByIntegerLiteral {
+  public typealias IntegerLiteralType = Swift.Int
+  public typealias FloatLiteralType = Swift.Double
+  @usableFromInline
+  internal let storage: Charts.MarkDimension.Storage
+  @usableFromInline
+  @frozen internal enum Storage {
+    case automatic
+    case fixed(CoreFoundation.CGFloat)
+    case ratio(CoreFoundation.CGFloat)
+    case inset(CoreFoundation.CGFloat)
+  }
+  @inlinable internal init(_ storage: Charts.MarkDimension.Storage) {
+        self.storage = storage
+    }
+  @inlinable public static var automatic: Charts.MarkDimension {
+    get {
+        return .init(.automatic)
+    }
+  }
+  @inlinable public static func ratio(_ value: CoreFoundation.CGFloat) -> Charts.MarkDimension {
+        return .init(.ratio(value))
+    }
+  @inlinable public static func inset(_ value: CoreFoundation.CGFloat) -> Charts.MarkDimension {
+        return .init(.inset(value))
+    }
+  @inlinable public static func fixed(_ value: CoreFoundation.CGFloat) -> Charts.MarkDimension {
+        return .init(.fixed(value))
+    }
+  @inlinable nonisolated public init(floatLiteral value: Swift.Double) {
+        self = .fixed(CGFloat(value))
+    }
+  @inlinable nonisolated public init(integerLiteral value: Swift.Int) {
+        self = .fixed(CGFloat(value))
+    }
+}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct PlottableValue<Value> where Value : Charts.Plottable {
+}
+
+public protocol ChartContent {}
+
+public protocol Plottable {}
+
+extension SwiftUICore.View {
+  nonisolated public func chartPlotStyle<Content>(@SwiftUICore.ViewBuilder content: @escaping (Charts.ChartPlotContent) -> Content) -> some SwiftUICore.View where Content : SwiftUICore.View
+  @_Concurrency.MainActor @preconcurrency public func chartLegend(position: Charts.AnnotationPosition = .automatic, alignment: SwiftUICore.Alignment? = nil, spacing: CoreFoundation.CGFloat? = nil) -> some SwiftUICore.View
+}
+
+extension Charts.ChartContent {
+  nonisolated public func cornerRadius(_ radius: CoreFoundation.CGFloat, style: SwiftUICore.RoundedCornerStyle = .continuous) -> some Charts.ChartContent
+}
