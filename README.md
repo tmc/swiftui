@@ -46,7 +46,9 @@ bridge payload. The root package still offers `OpenPanel`, `SavePanel`,
 without hosted content. Legacy SwiftUI views and state require an ordinary
 build. In stock-only builds `Err()` reports that the legacy bridge is
 disabled, and a legacy constructor such as `Text` panics with that error
-and the symbol name. This tag affects the root package only.
+and the symbol name. The tag also omits the Quick Look overlay and disables
+its raw `QuickLookPreview` modifier. Use `quicklook/native` for AppKit previews.
+Other overlay packages keep their current loaders.
 
 ## Quick start
 
