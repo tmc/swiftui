@@ -5,6 +5,8 @@ package pure_test
 import (
 	"errors"
 	"fmt"
+	"os"
+	"os/exec"
 	"sync"
 	"testing"
 	"unsafe"
@@ -18,6 +20,25 @@ import (
 )
 
 func TestNavigationPathVisible(t *testing.T) {
+	// AppKit owns process-wide focus and window state. Keep the visible
+	// fixture's application session separate from the package test runner.
+	const child = "SWIFTUI_TEST_NAVIGATION_PATH_VISIBLE_CHILD"
+	if os.Getenv(child) != "1" {
+		bin, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.CommandContext(t.Context(), bin, "-test.run=^TestNavigationPathVisible$", "-test.v", "-test.timeout=20s")
+		cmd.Env = append(os.Environ(), child+"=1")
+		// Inherit dyld's stderr so the package image gate sees the child.
+		cmd.Stderr = os.Stderr
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("fresh NavigationPath process: %v\n%s", err, out)
+		}
+		t.Logf("fresh NavigationPath process:\n%s", out)
+		return
+	}
 	runOnMain(t, func() error {
 		lib, err := swiftui.Open()
 		if err != nil {
