@@ -1,5 +1,4 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && (amd64 || legacy)
 
 // Command form demonstrates SwiftUI form controls from Go.
 //
