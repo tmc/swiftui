@@ -47,11 +47,11 @@ without hosted content. Legacy SwiftUI views and state require an ordinary
 build. In stock-only builds `Err()` reports that the legacy bridge is
 disabled, and a legacy constructor such as `Text` panics with that error
 and the symbol name. The tag also omits the Quick Look, AVKit, SceneKit,
-SpriteKit, and LocalAuthentication overlays and disables
+SpriteKit, LocalAuthentication, and WorkoutKit overlays and disables
 their raw SwiftUI entry points. For AppKit previews and media playback, use
 `quicklook/native` and `avkit/native`. The `pure` module provides typed
-SceneKit, SpriteKit, and LocalAuthentication views on Apple silicon. Other
-overlay packages keep their current loaders.
+SceneKit, SpriteKit, LocalAuthentication, and WorkoutKit views on Apple
+silicon. Other overlay packages keep their current loaders.
 
 ## Quick start
 
