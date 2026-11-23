@@ -839,3 +839,14 @@ func parseAnalysisOptions(filter, table, row, col, ignore, alpha, confidence, fo
 	opts.Format = format
 	return opts, nil
 }
+
+func benchviewWidth(n int) float64 {
+	width := 620 + 140*n
+	if width < 920 {
+		return 920
+	}
+	if width > 1600 {
+		return 1600
+	}
+	return float64(width)
+}

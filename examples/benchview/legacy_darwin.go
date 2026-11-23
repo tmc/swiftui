@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin && (!benchviewpure || !arm64)
 
 package main
 
@@ -1537,17 +1537,6 @@ func segmentedOptions(labels ...string) swiftui.View {
 		children = append(children, swiftui.Text(label).AsView().Tag(int32(i)))
 	}
 	return swiftui.VStack(children...)
-}
-
-func benchviewWidth(n int) float64 {
-	width := 620 + 140*n
-	if width < 920 {
-		return 920
-	}
-	if width > 1600 {
-		return 1600
-	}
-	return float64(width)
 }
 
 func valueColumnWidth(n int) float64 {
