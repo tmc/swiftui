@@ -228,7 +228,16 @@ func statusTestRun(runApp func() error, steps ...func() error) error {
 		after(when(0, int64(600*time.Millisecond)), queue, id, statusTestCallback())
 	}
 	defer delete(statusTestRoutes, id)
-	after(when(0, int64(500*time.Millisecond)), queue, id, statusTestCallback())
+	// Start the observation period on the main queue. Loading frameworks
+	// and constructing AppKit surfaces can take longer than the interval
+	// before Run starts servicing this queue.
+	startID, err := queueAppTask(func() {
+		after(when(0, int64(500*time.Millisecond)), queue, id, statusTestCallback())
+	})
+	if err != nil {
+		return err
+	}
+	defer mainTasks.Delete(startID)
 	err = runApp()
 	if err != nil || outcome != nil {
 		return errors.Join(err, outcome)
