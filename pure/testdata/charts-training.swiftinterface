@@ -1,0 +1,150 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.3.2 effective-5.10 (swiftlang-6.3.2.1.2 clang-2100.0.123.2)
+// swift-module-flags: -target arm64e-apple-macos26.5 -enable-objc-interop -enable-library-evolution -swift-version 5 -enforce-exclusivity=checked -O -library-level api -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -user-module-version 4.4.4 -module-name Charts
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.3.2
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@_Concurrency.MainActor @preconcurrency public struct AreaMark {
+  nonisolated public init<X, Y>(x: Charts.PlottableValue<X>, y: Charts.PlottableValue<Y>, stacking: Charts.MarkStackingMethod = .standard) where X : Charts.Plottable, Y : Charts.Plottable
+}
+
+extension Charts.AreaMark : Charts.ChartContent {}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct PlottableValue<Value> where Value : Charts.Plottable {
+}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@frozen public struct MarkStackingMethod : Swift.Equatable {
+  @usableFromInline
+  internal let storage: Charts.MarkStackingMethod.Storage
+  @usableFromInline
+  @frozen internal enum Storage : Swift.Hashable {
+    case standard
+    case normalized
+    case center
+    case unstacked
+    @usableFromInline
+    internal static func == (a: Charts.MarkStackingMethod.Storage, b: Charts.MarkStackingMethod.Storage) -> Swift.Bool
+    @usableFromInline
+    internal func hash(into hasher: inout Swift.Hasher)
+    @usableFromInline
+    internal var hashValue: Swift.Int {
+      @usableFromInline
+      get
+    }
+  }
+  @inlinable internal init(_ storage: Charts.MarkStackingMethod.Storage) {
+        self.storage = storage
+    }
+  @inlinable public static var standard: Charts.MarkStackingMethod {
+    get { .init(.standard) }
+  }
+  @inlinable public static var normalized: Charts.MarkStackingMethod {
+    get { .init(.normalized) }
+  }
+  @inlinable public static var center: Charts.MarkStackingMethod {
+    get { .init(.center) }
+  }
+  @inlinable public static var unstacked: Charts.MarkStackingMethod {
+    get { .init(.unstacked) }
+  }
+  public static func == (a: Charts.MarkStackingMethod, b: Charts.MarkStackingMethod) -> Swift.Bool
+}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+@frozen public struct InterpolationMethod {
+  @usableFromInline
+  internal let storage: Charts.InterpolationMethod.Storage
+  @usableFromInline
+  @frozen internal enum Storage {
+    case linear
+    case cardinal(tension: CoreFoundation.CGFloat)
+    case catmullRom(alpha: CoreFoundation.CGFloat)
+    case step(transition: CoreFoundation.CGFloat)
+    case monotone
+  }
+  @inlinable internal init(_ storage: Charts.InterpolationMethod.Storage) {
+        self.storage = storage
+    }
+  @inlinable public static var linear: Charts.InterpolationMethod {
+    get { .init(.linear) }
+  }
+  @inlinable public static var cardinal: Charts.InterpolationMethod {
+    get { .init(.cardinal(tension: 0)) }
+  }
+  @inlinable public static func cardinal(tension: CoreFoundation.CGFloat) -> Charts.InterpolationMethod
+  @inlinable public static var catmullRom: Charts.InterpolationMethod {
+    get { .init(.catmullRom(alpha: 0.5)) }
+  }
+  @inlinable public static func catmullRom(alpha: CoreFoundation.CGFloat) -> Charts.InterpolationMethod
+  @inlinable public static var monotone: Charts.InterpolationMethod {
+    get { .init(.monotone) }
+  }
+  @inlinable public static var stepStart: Charts.InterpolationMethod {
+    get { .init(.step(transition: 0)) }
+  }
+  @inlinable public static var stepCenter: Charts.InterpolationMethod {
+    get { .init(.step(transition: 0.5)) }
+  }
+  @inlinable public static var stepEnd: Charts.InterpolationMethod {
+    get { .init(.step(transition: 1)) }
+  }
+}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct ScaleType {
+  public static var linear: Charts.ScaleType {
+    get
+  }
+  public static var log: Charts.ScaleType {
+    get
+  }
+  public static var date: Charts.ScaleType {
+    get
+  }
+  public static var category: Charts.ScaleType {
+    get
+  }
+}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol ScaleDomain {
+  func _makeScaleDomain() -> Charts._ScaleDomainOutputs
+}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol ScaleRange {
+  associatedtype VisualValue
+  func _makeScaleRange() -> Charts._ScaleRangeOutputs<Self.VisualValue>
+}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol PositionScaleRange : Charts.ScaleRange where Self.VisualValue == CoreFoundation.CGFloat {
+}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct PlotDimensionScaleRange : Charts.PositionScaleRange {
+  public func _makeScaleRange() -> Charts._ScaleRangeOutputs<CoreFoundation.CGFloat>
+  @available(iOS 16.0, tvOS 16.0, watchOS 9.0, macOS 13.0, *)
+  public typealias VisualValue = CoreFoundation.CGFloat
+}
+
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+extension Charts.PositionScaleRange where Self == Charts.PlotDimensionScaleRange {
+  public static var plotDimension: Charts.PlotDimensionScaleRange {
+    get
+  }
+  public static func plotDimension(padding: CoreFoundation.CGFloat) -> Charts.PlotDimensionScaleRange
+  public static func plotDimension(startPadding: CoreFoundation.CGFloat = 0, endPadding: CoreFoundation.CGFloat = 0) -> Charts.PlotDimensionScaleRange
+}
+
+public protocol ChartContent {}
+
+public protocol Plottable {}
+
+extension SwiftUICore.View {
+  nonisolated public func chartScrollableAxes(_ axes: SwiftUICore.Axis.Set) -> some SwiftUICore.View
+  nonisolated public func chartScrollPosition<P: Charts.Plottable>(initialX: P) -> some SwiftUICore.View
+  nonisolated public func chartXVisibleDomain<P>(length: P) -> some SwiftUICore.View where P : Charts.Plottable, P : Swift.Numeric
+  nonisolated public func chartYScale<Domain, Range>(domain: Domain, range: Range, type: Charts.ScaleType? = nil) -> some SwiftUICore.View where Domain : Charts.ScaleDomain, Range : Charts.PositionScaleRange
+}

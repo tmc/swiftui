@@ -1,0 +1,23 @@
+[
+  "alignment.gen.go",
+  "axis_mark_collect_inputs.gen.go",
+  "axis_mark_layout_inputs.gen.go",
+  "axis_mark_render_inputs.gen.go",
+  "axis_tick.gen.go",
+  "axis_tick_length.gen.go",
+  "axis_value_label.gen.go",
+  "axis_value_label_collision_resolution.gen.go",
+  "axis_value_label_never.gen.go",
+  "axis_value_label_orientation.gen.go",
+  "doc.gen.go",
+  "functions.gen.go",
+  "hasher.gen.go",
+  "helpers.gen.go",
+  "horizontal_alignment.gen.go",
+  "library.gen.go",
+  "never.gen.go",
+  "protocols.gen.go",
+  "stroke_style.gen.go",
+  "structs.gen.go",
+  "vertical_alignment.gen.go"
+]

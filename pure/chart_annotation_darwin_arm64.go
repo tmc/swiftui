@@ -110,6 +110,10 @@ func annotateIntervalMark(s *Scope, charts *chartsbind.Library, mark chartsbind.
 }
 
 func annotateChartMark(s *Scope, charts *chartsbind.Library, mark chartsbind.ChartContent, position AnnotationPosition, text View, fitPlot bool) (chartsbind.ChartContent, error) {
+	return annotateChartMarkAligned(s, charts, mark, position, AlignCenter, text, fitPlot)
+}
+
+func annotateChartMarkAligned(s *Scope, charts *chartsbind.Library, mark chartsbind.ChartContent, position AnnotationPosition, alignment Alignment, text View, fitPlot bool) (chartsbind.ChartContent, error) {
 	a := chartsannotation.Default()
 	if err := a.Err(); err != nil {
 		return nil, fmt.Errorf("open Charts annotation bindings: %w", err)
@@ -133,6 +137,8 @@ func annotateChartMark(s *Scope, charts *chartsbind.Library, mark chartsbind.Cha
 		edge = a.AnnotationPosition().Trailing()
 	case AnnotationOverlay:
 		edge = a.AnnotationPosition().Overlay()
+	case AnnotationTopTrailing:
+		edge = a.AnnotationPosition().TopTrailing()
 	default:
 		return nil, fmt.Errorf("unsupported chart annotation position %d", position)
 	}
@@ -140,7 +146,15 @@ func annotateChartMark(s *Scope, charts *chartsbind.Library, mark chartsbind.Cha
 		return nil, fmt.Errorf("annotation position: %w", errors.Join(a.Err(), swiftgo.ErrClosed))
 	}
 	defer edge.Close()
-	align := a.Alignment().Center()
+	var align *chartsannotation.Alignment
+	switch alignment {
+	case AlignCenter:
+		align = a.Alignment().Center()
+	case AlignTrailing:
+		align = a.Alignment().Trailing()
+	default:
+		return nil, fmt.Errorf("unsupported chart annotation alignment")
+	}
 	if align == nil {
 		return nil, fmt.Errorf("annotation alignment: %w", errors.Join(a.Err(), swiftgo.ErrClosed))
 	}

@@ -63,13 +63,22 @@ func (v View) ChartPlotStyle(build func(plot View) View) View {
 
 // ChartTrailingLegend places the legend at the trailing edge, aligned to the top.
 func (v View) ChartTrailingLegend(spacing float64) View {
+	return v.chartLegend(spacing, chartssector.AnnotationPositionType.Trailing, chartssector.AlignmentType.Top)
+}
+
+// ChartTopLegend places the legend above the plot, aligned to the leading edge.
+func (v View) ChartTopLegend(spacing float64) View {
+	return v.chartLegend(spacing, chartssector.AnnotationPositionType.Top, chartssector.AlignmentType.Leading)
+}
+
+func (v View) chartLegend(spacing float64, position func(chartssector.AnnotationPositionType) *chartssector.AnnotationPosition, alignment func(chartssector.AlignmentType) *chartssector.Alignment) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		c := chartssector.Default()
 		if err := c.Err(); err != nil {
 			return nil, err
 		}
-		pos := c.AnnotationPosition().Trailing()
-		align := c.Alignment().Top()
+		pos := position(c.AnnotationPosition())
+		align := alignment(c.Alignment())
 		if pos == nil || align == nil {
 			_ = pos.Close()
 			_ = align.Close()

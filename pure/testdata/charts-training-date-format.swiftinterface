@@ -1,0 +1,44 @@
+// swift-interface-format-version: 1.0
+// swift-compiler-version: Apple Swift version 6.3.2 effective-5.10 (swiftlang-6.3.2.1.2 clang-2100.0.123.2)
+// swift-module-flags: -target arm64e-apple-macos26.5 -target-variant arm64e-apple-ios26.5-macabi -enable-objc-interop -autolink-force-load -enable-library-evolution -module-link-name swiftFoundation -swift-version 5 -enforce-exclusivity=unchecked -O -library-level api -enable-experimental-feature AllowUnsafeAttribute -enable-upcoming-feature InferSendableFromCaptures -enable-experimental-feature LifetimeDependence -enable-experimental-feature AddressableTypes -enable-experimental-feature BuiltinModule -enable-experimental-feature InoutLifetimeDependence -enable-experimental-feature LifetimeDependenceMutableAccessors -enable-upcoming-feature MemberImportVisibility -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -user-module-version 5026.5.4 -module-name Foundation -package-name "\"FoundationPreview\""
+// swift-module-flags-ignorable:  -formal-cxx-interoperability-mode=off -interface-compiler-version 6.3.2
+public struct Date {
+}
+
+extension Foundation.Date {
+  public struct FormatStyle {
+  }
+}
+
+extension Foundation.Date.FormatStyle {
+  public struct Symbol {
+  }
+}
+
+extension Foundation.Date.FormatStyle.Symbol {
+  public struct Hour {
+  }
+  public struct Minute {
+  }
+}
+
+extension Foundation.Date.FormatStyle.Symbol.Hour {
+  public struct AMPMStyle {
+    public static let omitted: Foundation.Date.FormatStyle.Symbol.Hour.AMPMStyle
+  }
+  public static func twoDigits(amPM: Foundation.Date.FormatStyle.Symbol.Hour.AMPMStyle) -> Foundation.Date.FormatStyle.Symbol.Hour
+}
+
+extension Foundation.Date.FormatStyle.Symbol.Minute {
+  public static var twoDigits: Foundation.Date.FormatStyle.Symbol.Minute {
+    get
+  }
+}
+
+extension Foundation.Date.FormatStyle {
+  public static var dateTime: Foundation.Date.FormatStyle {
+    get
+  }
+  public func hour(_ format: Foundation.Date.FormatStyle.Symbol.Hour = .defaultDigits(amPM: .abbreviated)) -> Foundation.Date.FormatStyle
+  public func minute(_ format: Foundation.Date.FormatStyle.Symbol.Minute = .defaultDigits) -> Foundation.Date.FormatStyle
+}

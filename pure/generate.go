@@ -5,3 +5,5 @@ package pure
 //go:generate bash generate-bindings.sh
 
 //go:generate bash generate-charts-axis.sh
+
+//go:generate bash generate-training-bindings.sh

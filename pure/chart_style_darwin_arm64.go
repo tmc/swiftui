@@ -26,6 +26,15 @@ func GroupedCategoryIntervalChartWithColors(xLabel, yLabel, seriesLabel string, 
 	return GroupedCategoryIntervalChartWithStyle(xLabel, yLabel, seriesLabel, series, ChartSeriesStyle{Colors: colors})
 }
 
+// ChartSeriesColors sets the ordered foreground style scale for chart series.
+// It copies colors. An empty slice leaves the view unchanged.
+func (v View) ChartSeriesColors(colors []ChartSeriesColor) View {
+	if len(colors) == 0 {
+		return v
+	}
+	return withChartSeriesColors(v, colors)
+}
+
 func withChartSeriesColors(chart View, colors []ChartSeriesColor) View {
 	colors = slices.Clone(colors)
 	names := make([]string, len(colors))
