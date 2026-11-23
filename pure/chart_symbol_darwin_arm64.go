@@ -106,7 +106,7 @@ func withChartSeriesSymbols(chart View, symbols []ChartSeriesSymbol) View {
 	}}
 }
 
-func chartSeriesSymbols(c *chartsdomain.Library, symbols []ChartSeriesSymbol) (*swiftgo.Value, error) {
+func basicChartSymbol(c *chartsdomain.Library, symbol ChartSymbol) (*chartsdomain.BasicChartSymbolShape, error) {
 	basic := c.BasicChartSymbolShape()
 	getters := [...]func() *chartsdomain.BasicChartSymbolShape{
 		ChartSymbolCircle:   basic.Circle,
@@ -118,6 +118,17 @@ func chartSeriesSymbols(c *chartsdomain.Library, symbols []ChartSeriesSymbol) (*
 		ChartSymbolCross:    basic.Cross,
 		ChartSymbolAsterisk: basic.Asterisk,
 	}
+	if int(symbol) >= len(getters) {
+		return nil, fmt.Errorf("unknown shape %d", symbol)
+	}
+	shape := getters[symbol]()
+	if shape == nil {
+		return nil, errors.Join(c.Err(), swiftgo.ErrClosed)
+	}
+	return shape, nil
+}
+
+func chartSeriesSymbols(c *chartsdomain.Library, symbols []ChartSeriesSymbol) (*swiftgo.Value, error) {
 	values := make([]*swiftgo.Value, 0, len(symbols))
 	defer func() {
 		for _, value := range values {
@@ -125,12 +136,9 @@ func chartSeriesSymbols(c *chartsdomain.Library, symbols []ChartSeriesSymbol) (*
 		}
 	}()
 	for i, entry := range symbols {
-		if int(entry.Symbol) >= len(getters) {
-			return nil, fmt.Errorf("symbol %d: unknown shape %d", i, entry.Symbol)
-		}
-		shape := getters[entry.Symbol]()
-		if shape == nil {
-			return nil, fmt.Errorf("symbol %d: %w", i, errors.Join(c.Err(), swiftgo.ErrClosed))
+		shape, err := basicChartSymbol(c, entry.Symbol)
+		if err != nil {
+			return nil, fmt.Errorf("symbol %d: %w", i, err)
 		}
 		erased := c.AnyChartSymbolShape().New(shape)
 		_ = shape.Close()

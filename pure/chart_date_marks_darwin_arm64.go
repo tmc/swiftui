@@ -22,6 +22,8 @@ const (
 	DateAreaMark DateMarkKind = iota
 	DateLineMark
 	DatePointMark
+	// DateHorizontalRuleMark spans the chart at Value and ignores At.
+	DateHorizontalRuleMark
 )
 
 // DateMarkInterpolation describes interpolation for a date series.
@@ -33,6 +35,12 @@ const (
 	DateInterpolationCardinal
 	DateInterpolationCatmullRom
 )
+
+// ChartPointSymbol selects a native point shape and a size in square points.
+type ChartPointSymbol struct {
+	Shape ChartSymbol
+	Size  float64
+}
 
 // DateChartMark describes one native date mark. A nonnil Color overrides
 // Series coloring. The optional mark styling is applied in declaration order.
@@ -51,6 +59,9 @@ type DateChartMark struct {
 	StrokeWidth        float64
 	Dash               []float64
 	DiamondSize        float64
+	PointSymbol        *ChartPointSymbol
+	Shadow             *ChartMarkShadow
+	ZIndex             float64
 	Annotation         *View
 }
 
@@ -68,6 +79,14 @@ func DateSeriesChart(xLabel, seriesLabel string, unit Chart3DTimeUnit, input []D
 		if m.Opacity != nil {
 			opacity := *m.Opacity
 			m.Opacity = &opacity
+		}
+		if m.PointSymbol != nil {
+			value := *m.PointSymbol
+			m.PointSymbol = &value
+		}
+		if m.Shadow != nil {
+			value := *m.Shadow
+			m.Shadow = &value
 		}
 		if m.Annotation != nil {
 			view := *m.Annotation
@@ -102,6 +121,18 @@ func makeDateChartMark(s *Scope, c *chartsbind.Library, a *chartstraining.Librar
 	if !finiteChartCoordinate(spec.Value) {
 		return nil, fmt.Errorf("nonfinite chart coordinate")
 	}
+	y, err := chartCoordinate(s, c, spec.YLabel, spec.Value)
+	if err != nil {
+		return nil, err
+	}
+	if spec.Kind == DateHorizontalRuleMark {
+		rule, err := c.RuleMark().NewXStartXEndY(nil, nil, y)
+		if err != nil {
+			return nil, err
+		}
+		s.Track(rule)
+		return styleDateChartMark(s, c, a, rule, seriesLabel, spec)
+	}
 	date, err := chartDate(spec.At.UnixMilli())
 	if err != nil {
 		return nil, err
@@ -117,10 +148,6 @@ func makeDateChartMark(s *Scope, c *chartsbind.Library, a *chartstraining.Librar
 	}
 	defer xExample.Close()
 	x, err := c.PlottableValue().AdoptSwiftValue(xRaw, swiftValue{xExample})
-	if err != nil {
-		return nil, err
-	}
-	y, err := chartCoordinate(s, c, spec.YLabel, spec.Value)
 	if err != nil {
 		return nil, err
 	}
@@ -264,22 +291,36 @@ func styleDateChartMark(s *Scope, c *chartsbind.Library, a *chartstraining.Libra
 			return nil, err
 		}
 	}
-	if spec.DiamondSize != 0 {
+	symbol := spec.PointSymbol
+	if symbol == nil && spec.DiamondSize != 0 {
+		symbol = &ChartPointSymbol{Shape: ChartSymbolDiamond, Size: spec.DiamondSize}
+	}
+	if symbol != nil {
 		lib := chartsdomain.Default()
-		diamond := lib.BasicChartSymbolShape().Diamond()
-		if diamond == nil {
-			return nil, errors.Join(lib.Err(), swiftgo.ErrClosed)
-		}
-		defer diamond.Close()
-		shape, err := copyChartValue(c.SwiftLibrary(), diamond.SwiftValue())
+		shape, err := basicChartSymbol(lib, symbol.Shape)
 		if err != nil {
 			return nil, err
 		}
 		defer shape.Close()
-		if err := apply(c.Symbol(mark, swiftValue{shape})); err != nil {
+		owned, err := copyChartValue(c.SwiftLibrary(), shape.SwiftValue())
+		if err != nil {
 			return nil, err
 		}
-		if err := apply(c.SymbolSize(mark, spec.DiamondSize)); err != nil {
+		defer owned.Close()
+		if err := apply(c.Symbol(mark, swiftValue{owned})); err != nil {
+			return nil, err
+		}
+		if err := apply(c.SymbolSize(mark, symbol.Size)); err != nil {
+			return nil, err
+		}
+	}
+	if spec.Shadow != nil {
+		if err := apply(chartSectorShadow(s, c, mark, *spec.Shadow)); err != nil {
+			return nil, err
+		}
+	}
+	if spec.ZIndex != 0 {
+		if err := apply(c.ZIndex(mark, spec.ZIndex)); err != nil {
 			return nil, err
 		}
 	}
