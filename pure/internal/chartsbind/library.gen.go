@@ -5,6 +5,7 @@
 package chartsbind
 
 import (
+	"errors"
 	"sync"
 
 	"github.com/tmc/swiftgo"
@@ -21,6 +22,7 @@ type Library struct {
 	openErr   error
 	isDefault bool
 	mu        sync.Mutex
+	callErr   error
 	plans     map[string]*swiftgo.BoundPlan
 	protos    map[string]swiftruntime.Protocol
 }
@@ -96,7 +98,23 @@ func (l *Library) Err() error {
 	if l == nil {
 		return nil
 	}
-	return l.openErr
+	if l.openErr != nil {
+		return l.openErr
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.callErr
+}
+
+func (l *Library) recordError(err error) {
+	if l == nil || err == nil || errors.Is(err, swiftgo.ErrClosed) {
+		return
+	}
+	l.mu.Lock()
+	if l.callErr == nil {
+		l.callErr = err
+	}
+	l.mu.Unlock()
 }
 
 func (l *Library) ready() error {

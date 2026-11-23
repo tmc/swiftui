@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-swiftgen_commit=bc040b75d81dc5a98b44d63156a70c0fe42216a5
+swiftgen_commit=b5d17c312afa100a844394515ddba50df1cdd99a
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
@@ -55,7 +55,7 @@ stage=$temp/bindings
         -protocol SwiftUI.PrimitiveButtonStyle -name-map "$temp/names.json" -out-dir "$stage"
     "$temp/swiftgen-bin" gen -framework AVKit -interface "$avkit_interface" \
         -import SwiftUI -import AVFoundation -type VideoPlayer -macos 26.0 -pkg avkit -out-dir "$stage"
-    "$temp/swiftgen-bin" gen -framework Charts -type Chart,PointMark,PlottableValue \
+    "$temp/swiftgen-bin" gen -framework Charts -type Chart,PointMark,LineMark,AnyChartContent,PlottableValue,Chart3D,SurfacePlot \
         -pkg chartsbind -out-dir "$stage"
     "$temp/swiftgen-bin" gen -framework SpriteKit -interface "$spritekit_interface" \
         -import SwiftUI -type SpriteView -macos 26.0 -pkg spritekitbind -out-dir "$stage"

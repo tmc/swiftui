@@ -1,5 +1,7 @@
 [
+  "any_chart_content.gen.go",
   "chart.gen.go",
+  "chart3_d.gen.go",
   "chart3_d_content_inputs.gen.go",
   "chart_content_collect_inputs.gen.go",
   "chart_content_layout_inputs.gen.go",
@@ -7,7 +9,10 @@
   "doc.gen.go",
   "helpers.gen.go",
   "library.gen.go",
+  "line_mark.gen.go",
+  "never.gen.go",
   "plottable_value.gen.go",
   "point_mark.gen.go",
-  "protocols.gen.go"
+  "protocols.gen.go",
+  "surface_plot.gen.go"
 ]

@@ -38,6 +38,17 @@ func (l *Library) PlottableProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s6Charts9PlottableMp")
 }
 
+// Chart3DContent is the Go constraint interface for Swift Charts.Chart3DContent conformers.
+type Chart3DContent interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// Chart3DContentProtocol returns the Swift protocol descriptor for Charts.Chart3DContent.
+func (l *Library) Chart3DContentProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s6Charts14Chart3DContentMp")
+}
+
 // StringProtocol is the Go constraint interface for Swift Swift.StringProtocol conformers.
 type StringProtocol interface {
 	SwiftValue() *swiftgo.Value
