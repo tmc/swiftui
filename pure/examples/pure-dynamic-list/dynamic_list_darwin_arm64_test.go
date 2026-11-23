@@ -36,3 +36,14 @@ func TestTodoList(t *testing.T) {
 		t.Fatalf("repopulated list = %v", got)
 	}
 }
+
+func TestRowOrdinal(t *testing.T) {
+	for _, test := range []struct {
+		index int
+		want  string
+	}{{1, "1"}, {9, "9"}, {10, ":"}, {11, ";"}} {
+		if got := rowOrdinal(test.index); got != test.want {
+			t.Errorf("rowOrdinal(%d) = %q, want %q", test.index, got, test.want)
+		}
+	}
+}

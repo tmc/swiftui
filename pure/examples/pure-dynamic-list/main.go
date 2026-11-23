@@ -59,7 +59,7 @@ func (l *todoList) view() ui.Viewable {
 			),
 			ui.HStack(
 				ui.Text("A simple reactive list with inline add and clear actions.").
-					Font(ui.FontCallout).ForegroundColor(ui.ColorSecondary),
+					Font(ui.FontCallout).SecondaryForeground(),
 				ui.Spacer(),
 			),
 		).Spacing(4),
@@ -73,7 +73,7 @@ func (l *todoList) view() ui.Viewable {
 		ui.GroupBox("Items", ui.DynamicView(l.items, taskRows).FrameSize(440, 320)).MaxFrame(-1, 0),
 		ui.HStack(
 			ui.Text("Keep the list small and explicit. This example is about state, not data modeling.").
-				Font(ui.FontCaption).ForegroundColor(ui.ColorSecondary),
+				Font(ui.FontCaption).SecondaryForeground(),
 			ui.Spacer(),
 			ui.Button("Clear All", l.clear).ButtonStyle(ui.ButtonStyleBordered).
 				ForegroundStyle(ui.ColorRGBA(1, 0.35, 0.35, 1)),
@@ -85,9 +85,9 @@ func taskRows(items []task) ui.View {
 	if len(items) == 0 {
 		return ui.VStack(
 			ui.Spacer(),
-			ui.ImageSystem("tray").ForegroundColor(ui.ColorSecondary).ImageScale(ui.ImageScaleLarge),
-			ui.Text("Nothing queued").Font(ui.FontBody).ForegroundColor(ui.ColorSecondary),
-			ui.Text("Add a task above to repopulate the list.").Font(ui.FontCaption).ForegroundColor(ui.ColorSecondary),
+			ui.ImageSystem("tray").SecondaryForeground().ImageScale(ui.ImageScaleLarge),
+			ui.Text("Nothing queued").Font(ui.FontBody).SecondaryForeground(),
+			ui.Text("Add a task above to repopulate the list.").Font(ui.FontCaption).TertiaryForeground(),
 			ui.Spacer(),
 		).Spacing(8).Padding(36)
 	}
@@ -96,13 +96,18 @@ func taskRows(items []task) ui.View {
 		rows[i] = ui.HStack(
 			ui.ZStack(
 				ui.Circle().ForegroundStyle(ui.ColorRGBA(0.3, 0.6, 1.0, 0.16)).FrameSize(24, 24),
-				ui.Textf("%d", i+1).Font(ui.FontCaption).FontWeight(ui.WeightBold),
+				ui.Text(rowOrdinal(i+1)).Font(ui.FontCaption).FontWeight(ui.WeightBold),
 			),
 			ui.Text(item.text).Font(ui.FontBody),
 			ui.Spacer(),
 		).Spacing(10).Padding(10).BackgroundStyle("regularMaterial").CornerRadius(10).ID(item.id)
 	}
 	return ui.List(rows...)
+}
+
+// rowOrdinal keeps the original demo's single-character row marker.
+func rowOrdinal(index int) string {
+	return string(rune('0' + index))
 }
 
 func summaryBar(n int) ui.View {
@@ -124,7 +129,7 @@ func summaryBar(n int) ui.View {
 
 func statCard(label string, value ui.View) ui.View {
 	return ui.VStack(
-		ui.HStack(ui.Text(label).Font(ui.FontCaption).ForegroundColor(ui.ColorSecondary), ui.Spacer()),
+		ui.HStack(ui.Text(label).Font(ui.FontCaption).SecondaryForeground(), ui.Spacer()),
 		ui.HStack(value.Font(ui.FontCallout).FontWeight(ui.WeightSemibold), ui.Spacer()),
 	).Spacing(4).Padding(12).BackgroundStyle("regularMaterial").CornerRadius(10)
 }
