@@ -19,6 +19,7 @@ type Chart3DValue struct {
 	Value   float64
 	upper   *float64
 	integer *int
+	date    *chart3DDate
 }
 
 // Chart3DRange creates an extent from lower to upper. Chart3D requires
@@ -102,6 +103,9 @@ func (m Chart3DMark) materialize(s *Scope, charts *chartsbind.Library) (swiftVal
 	}
 	extents := 0
 	for i, coordinate := range m.coordinates {
+		if coordinate.date != nil && (m.kind != pointMark3D || i != 0) {
+			return swiftValue{}, fmt.Errorf("Date coordinate requires the x axis of a Chart3D point")
+		}
 		if coordinate.integer != nil && (m.kind != pointMark3D || i != 0) {
 			return swiftValue{}, fmt.Errorf("Int coordinate requires the x axis of a Chart3D point")
 		}
@@ -181,6 +185,10 @@ func finiteChartCoordinate(value float64) bool {
 }
 
 func chart3DCoordinate(s *Scope, charts *chartsbind.Library, coordinate Chart3DValue) (*swiftgo.Value, string, error) {
+	if coordinate.date != nil {
+		value, err := coordinate.date.materialize(s, charts, coordinate.Label)
+		return value, "10Foundation4DateV", err
+	}
 	if coordinate.integer != nil {
 		coord, err := chartCoordinate(s, charts, coordinate.Label, *coordinate.integer)
 		if err != nil {
