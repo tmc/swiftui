@@ -1,10 +1,6 @@
 //go:build darwin
-// +build darwin
 
-// Command web-browser demonstrates WebView embedding in SwiftUI from Go.
-//
-// It creates a WebPage, loads a URL, and displays it in a SwiftUI window
-// with navigation controls using SF Symbols.
+// Command web-browser embeds WebKit in a native AppKit window.
 //
 // Usage:
 //
@@ -12,22 +8,57 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"net/url"
 	"os"
-	"os/exec"
 	"runtime"
 	"strings"
+	"sync"
 
 	"github.com/ebitengine/purego"
-
-	"github.com/tmc/swiftui"
+	"github.com/ebitengine/purego/objc"
 )
+
+const homeURL = "https://go.dev"
+
+const (
+	windowWidth   = 1000
+	windowHeight  = 720
+	margin        = 16
+	footerHeight  = 34
+	toolbarHeight = 90
+)
+
+type point struct{ X, Y float64 }
+type size struct{ Width, Height float64 }
+type rect struct {
+	Origin point
+	Size   size
+}
+
+const (
+	widthSizable  = 1 << 1
+	bottomMargin  = 1 << 3
+	heightSizable = 1 << 4
+	leftMargin    = 1
+)
+
+var sel = objc.RegisterName
 
 func init() { runtime.LockOSThread() }
 
-// sUIWebViewPage wraps a WebPage pointer into a SwiftUI View pointer.
-var sUIWebViewPage func(uintptr) uintptr
+func main() {
+	address := homeURL
+	if len(os.Args) > 1 {
+		if resolved := normalizeAddress(os.Args[1]); resolved != "" {
+			address = resolved
+		}
+	}
+	if err := run(address); err != nil {
+		log.Fatal(err)
+	}
+}
 
 func normalizeAddress(raw string) string {
 	s := strings.TrimSpace(raw)
@@ -43,144 +74,246 @@ func normalizeAddress(raw string) string {
 	return "https://" + s
 }
 
-func main() {
-	homeURL := "https://go.dev"
-	address := homeURL
-	if len(os.Args) > 1 {
-		address = os.Args[1]
-	}
-	address = normalizeAddress(address)
-	if address == "" {
-		address = homeURL
-	}
-
-	// Create a WebPage and load the URL.
-	page := swiftui.NewWebPageURL(address)
-
-	// Register the SUIWebViewPage bridge function (exported from the dylib
-	// but not yet bound in the Go layer).
-	sym, _ := purego.Dlsym(purego.RTLD_DEFAULT, "SUIWebViewPage")
-	purego.RegisterFunc(&sUIWebViewPage, sym)
-
-	webViewPtr := sUIWebViewPage(page.Pointer())
-	webView := swiftui.ViewFromPointer(webViewPtr)
-
-	urlState := swiftui.NewStringState(address)
-
-	loadAddress := func(raw string) {
-		resolved := normalizeAddress(raw)
-		if resolved == "" {
-			return
+var loadFrameworks = sync.OnceValue(func() error {
+	for _, name := range []string{"AppKit", "WebKit"} {
+		image := "/System/Library/Frameworks/" + name + ".framework/" + name
+		if _, err := purego.Dlopen(image, purego.RTLD_LAZY|purego.RTLD_LOCAL); err != nil {
+			return fmt.Errorf("load %s: %w", name, err)
 		}
-		urlState.Set(resolved)
-		page.LoadURL(resolved)
 	}
-	if err := swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
-		Title:  "Web Browser",
-		Width:  1000,
-		Height: 720,
-		Root: swiftui.VStackSpaced(0,
-			swiftui.VStackSpaced(10,
-				swiftui.HStack(
-					swiftui.Text("Browser").
-						Font(swiftui.FontTitle2).
-						FontWeight(swiftui.WeightBold),
-					swiftui.Spacer(),
-					swiftui.Label("Embedded WKWebView", "safari.fill").
-						Font(swiftui.FontCaption).
-						ForegroundStyleNamed("secondary"),
-				),
-				swiftui.HStackSpaced(8,
-					swiftui.ButtonWithImage("house", func() {
-						loadAddress(homeURL)
-					}).
-						ButtonStyle(swiftui.ButtonStyleBorderless),
-					swiftui.ButtonWithImage("arrow.clockwise", func() {
-						page.Reload()
-					}).
-						ButtonStyle(swiftui.ButtonStyleBorderless),
-					swiftui.TextField("Search or enter URL", urlState, func() {
-						loadAddress(urlState.Get())
-					}).TextFieldStyle(swiftui.TextFieldStyleRoundedBorder),
-					swiftui.Button("Open in Safari", func() {
-						resolved := normalizeAddress(urlState.Get())
-						if resolved == "" {
-							return
-						}
-						urlState.Set(resolved)
-						_ = exec.Command("open", resolved).Start()
-					}).ButtonStyle(swiftui.ButtonStyleBordered),
-				),
-			).Padding(16).
-				BackgroundStyle("bar"),
-			swiftui.Divider(),
-			swiftui.HStackSpaced(0,
-				swiftui.VStackSpaced(14,
-					swiftui.GroupBox("Favorites",
-						swiftui.VStackSpaced(8,
-							bookmarkButton("Go", "bolt.fill", "https://go.dev", loadAddress),
-							bookmarkButton("SwiftUI", "sparkles", "https://developer.apple.com/xcode/swiftui/", loadAddress),
-							bookmarkButton("GitHub", "chevron.left.forwardslash.chevron.right", "https://github.com/tmc/swiftui", loadAddress),
-							bookmarkButton("Search Go FFI", "magnifyingglass", "purego ffi patterns", loadAddress),
-						).Padding(10),
-					).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-					swiftui.GroupBox("Quick Notes",
-						swiftui.VStackSpaced(10,
-							infoLine("Navigation", "Home, reload, search"),
-							infoLine("Gestures", "Swipe + zoom"),
-							infoLine("Intent", "Host shell around the page"),
-						).Padding(10),
-					).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-					swiftui.Spacer(),
-				).Padding(16).
-					Frame(260, 0).
-					BackgroundStyle("controlBackground"),
-				swiftui.Divider(),
-				webView.
-					WebViewBackForwardNavigationGestures(swiftui.WebViewBehaviorEnabled).
-					WebViewMagnificationGestures(swiftui.WebViewBehaviorEnabled).
-					WebViewContentBackground(swiftui.WebViewContentBackgroundHidden).
-					MaxFrame(swiftui.FrameInfinity, swiftui.FrameInfinity),
-			).MaxFrame(swiftui.FrameInfinity, swiftui.FrameInfinity),
-			swiftui.Divider(),
-			swiftui.HStack(
-				swiftui.Text("Address").
-					Font(swiftui.FontCaption).
-					ForegroundStyleNamed("secondary"),
-				swiftui.Spacer(),
-				swiftui.Text(urlState.Get()).
-					Font(swiftui.FontCaption).
-					MonospacedDigit().
-					ForegroundStyleNamed("secondary"),
-			).Padding(10).
-				BackgroundStyle("bar"),
-		),
-	}}}); err != nil {
-		log.Fatal(err)
+	return nil
+})
+
+type browser struct {
+	content, web, target objc.ID
+	entry, status        objc.ID
+	home                 string
+	openExternal         func(objc.ID)
+}
+
+// Action targets and the application delegate run on AppKit's main thread.
+var browsers = map[objc.ID]*browser{}
+
+var targetClass = sync.OnceValues(func() (objc.Class, error) {
+	return objc.RegisterClass("TMCWebBrowserActions", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
+		{Cmd: sel("applicationShouldTerminateAfterLastWindowClosed:"), Fn: func(objc.ID, objc.SEL, objc.ID) bool {
+			return true
+		}},
+		{Cmd: sel("goHome:"), Fn: func(self objc.ID, _ objc.SEL, _ objc.ID) {
+			if b := browsers[self]; b != nil {
+				b.load(b.home)
+			}
+		}},
+		{Cmd: sel("reloadPage:"), Fn: func(self objc.ID, _ objc.SEL, _ objc.ID) {
+			if b := browsers[self]; b != nil {
+				b.web.Send(sel("reload"))
+			}
+		}},
+		{Cmd: sel("submitAddress:"), Fn: func(self objc.ID, _ objc.SEL, _ objc.ID) {
+			if b := browsers[self]; b != nil {
+				b.load(b.address())
+			}
+		}},
+		{Cmd: sel("openExternal:"), Fn: func(self objc.ID, _ objc.SEL, _ objc.ID) {
+			if b := browsers[self]; b != nil {
+				if target := b.setAddress(b.address()); target != 0 {
+					b.openExternal(target)
+				}
+			}
+		}},
+	})
+})
+
+func run(address string) error {
+	if err := loadFrameworks(); err != nil {
+		return err
+	}
+	pool := class("NSAutoreleasePool").Send(sel("new"))
+	defer pool.Send(sel("drain"))
+	app := class("NSApplication").Send(sel("sharedApplication"))
+	if app == 0 {
+		return fmt.Errorf("get AppKit application")
+	}
+	const regular = 0
+	if objc.Send[int](app, sel("activationPolicy")) != regular &&
+		!objc.Send[bool](app, sel("setActivationPolicy:"), regular) {
+		return fmt.Errorf("set regular AppKit activation policy")
+	}
+
+	b, err := newBrowser(homeURL, openURL, false)
+	if err != nil {
+		return err
+	}
+	defer b.close()
+	app.Send(sel("setDelegate:"), b.target)
+	defer app.Send(sel("setDelegate:"), objc.ID(0))
+	app.Send(sel("finishLaunching"))
+
+	window := class("NSWindow").Send(sel("alloc")).Send(sel("initWithContentRect:styleMask:backing:defer:"),
+		frame(0, 0, windowWidth, windowHeight), uint(15), uint(2), true)
+	if window == 0 {
+		return fmt.Errorf("create browser window")
+	}
+	defer window.Send(sel("release"))
+	window.Send(sel("setReleasedWhenClosed:"), false)
+	window.Send(sel("setTitle:"), nsString("Web Browser"))
+	window.Send(sel("setContentMinSize:"), size{510, 360})
+	window.Send(sel("setContentView:"), b.content)
+	window.Send(sel("center"))
+	window.Send(sel("makeKeyAndOrderFront:"), objc.ID(0))
+	app.Send(sel("activateIgnoringOtherApps:"), true)
+	b.load(address)
+	app.Send(sel("run"))
+	return nil
+}
+
+func newBrowser(home string, openExternal func(objc.ID), ephemeral bool) (*browser, error) {
+	target, err := targetClass()
+	if err != nil {
+		return nil, err
+	}
+	content := class("NSView").Send(sel("alloc")).Send(sel("initWithFrame:"), frame(0, 0, windowWidth, windowHeight))
+	config := class("WKWebViewConfiguration").Send(sel("new"))
+	if ephemeral {
+		config.Send(sel("setWebsiteDataStore:"), class("WKWebsiteDataStore").Send(sel("nonPersistentDataStore")))
+	}
+	web := class("WKWebView").Send(sel("alloc")).Send(sel("initWithFrame:configuration:"),
+		frame(0, footerHeight, windowWidth, windowHeight-footerHeight-toolbarHeight), config)
+	config.Send(sel("release"))
+	if content == 0 || web == 0 {
+		web.Send(sel("release"))
+		content.Send(sel("release"))
+		return nil, fmt.Errorf("create WebKit content")
+	}
+	actions := objc.ID(target).Send(sel("new"))
+	if actions == 0 {
+		web.Send(sel("release"))
+		content.Send(sel("release"))
+		return nil, fmt.Errorf("create browser action target")
+	}
+	b := &browser{content: content, web: web, target: actions, home: home, openExternal: openExternal}
+	browsers[b.target] = b
+	web.Send(sel("setAllowsBackForwardNavigationGestures:"), true)
+	web.Send(sel("setAllowsMagnification:"), true)
+	web.Send(sel("setUnderPageBackgroundColor:"), class("NSColor").Send(sel("clearColor")))
+	addView(content, web, widthSizable|heightSizable)
+	addSeparator(content, windowHeight-toolbarHeight, widthSizable|bottomMargin)
+	addSeparator(content, footerHeight, widthSizable)
+
+	title := label("Browser", 20, frame(margin, windowHeight-38, 130, 25))
+	title.Send(sel("setFont:"), class("NSFont").Send(sel("boldSystemFontOfSize:"), float64(20)))
+	addView(content, title, bottomMargin)
+	safari := class("NSImage").Send(sel("imageWithSystemSymbolName:accessibilityDescription:"), nsString("safari.fill"), nsString(""))
+	if safari != 0 {
+		icon := class("NSImageView").Send(sel("imageViewWithImage:"), safari)
+		icon.Send(sel("setFrame:"), frame(windowWidth-185, windowHeight-31, 14, 14))
+		addView(content, icon, bottomMargin|leftMargin)
+	}
+	detail := label("Embedded WKWebView", 12, frame(windowWidth-165, windowHeight-35, 149, 21))
+	detail.Send(sel("setTextColor:"), class("NSColor").Send(sel("secondaryLabelColor")))
+	addView(content, detail, bottomMargin|leftMargin)
+
+	b.addButton("Home", "house", "goHome:", frame(margin, windowHeight-73, 30, 26), bottomMargin)
+	b.addButton("Reload", "arrow.clockwise", "reloadPage:", frame(margin+36, windowHeight-73, 30, 26), bottomMargin)
+	b.entry = class("NSTextField").Send(sel("textFieldWithString:"), nsString(""))
+	b.entry.Send(sel("setFrame:"), frame(margin+74, windowHeight-73, windowWidth-224, 26))
+	b.entry.Send(sel("setPlaceholderString:"), nsString("Search or enter URL"))
+	b.entry.Send(sel("setTarget:"), b.target)
+	b.entry.Send(sel("setAction:"), sel("submitAddress:"))
+	b.entry.Send(sel("cell")).Send(sel("setSendsActionOnEndEditing:"), false)
+	addView(content, b.entry, bottomMargin|widthSizable)
+	b.addButton("Open in Safari", "", "openExternal:", frame(windowWidth-126, windowHeight-73, 110, 26), bottomMargin|leftMargin)
+
+	footer := label("Address", 12, frame(margin, 6, 62, 20))
+	footer.Send(sel("setTextColor:"), class("NSColor").Send(sel("secondaryLabelColor")))
+	addView(content, footer, 0)
+	b.status = label("", 12, frame(86, 6, windowWidth-102, 20))
+	b.status.Send(sel("setTextColor:"), class("NSColor").Send(sel("secondaryLabelColor")))
+	b.status.Send(sel("setAlignment:"), int(2))
+	b.status.Send(sel("setLineBreakMode:"), int(4))
+	addView(content, b.status, widthSizable)
+	return b, nil
+}
+
+func (b *browser) close() {
+	delete(browsers, b.target)
+	b.web.Send(sel("stopLoading"))
+	b.entry.Send(sel("setTarget:"), objc.ID(0))
+	b.content.Send(sel("release"))
+	b.web.Send(sel("release"))
+	b.target.Send(sel("release"))
+}
+
+func (b *browser) address() string {
+	return objc.Send[string](b.entry.Send(sel("stringValue")), sel("UTF8String"))
+}
+
+func (b *browser) setAddress(raw string) objc.ID {
+	address := normalizeAddress(raw)
+	if address == "" {
+		return 0
+	}
+	text := nsString(address)
+	url := class("NSURL").Send(sel("URLWithString:"), text)
+	if url != 0 {
+		b.entry.Send(sel("setStringValue:"), text)
+		b.status.Send(sel("setStringValue:"), text)
+	}
+	return url
+}
+
+func (b *browser) load(raw string) {
+	if url := b.setAddress(raw); url != 0 {
+		request := class("NSURLRequest").Send(sel("requestWithURL:"), url)
+		b.web.Send(sel("loadRequest:"), request)
 	}
 }
 
-func bookmarkButton(label, icon, target string, load func(string)) swiftui.View {
-	return swiftui.HStack(
-		swiftui.Image(icon).
-			ForegroundStyle(swiftui.RGBA(0.35, 0.65, 1.0, 1.0)).
-			ImageScale(swiftui.ImageScaleSmall).
-			Frame(16, 0),
-		swiftui.Button(label, func() {
-			load(target)
-		}).
-			ButtonStyle(swiftui.ButtonStyleBorderless),
-		swiftui.Spacer(),
-	)
+func openURL(url objc.ID) {
+	class("NSWorkspace").Send(sel("sharedWorkspace")).Send(sel("openURL:"), url)
 }
 
-func infoLine(label, value string) swiftui.View {
-	return swiftui.HStack(
-		swiftui.Text(label).
-			ForegroundStyleNamed("secondary"),
-		swiftui.Spacer(),
-		swiftui.Text(value).
-			Font(swiftui.FontCaption).
-			FontWeight(swiftui.WeightMedium),
-	)
+func (b *browser) addButton(title, symbol, action string, bounds rect, mask uint) {
+	button := class("NSButton").Send(sel("buttonWithTitle:target:action:"), nsString(title), b.target, sel(action))
+	button.Send(sel("setFrame:"), bounds)
+	if symbol != "" {
+		image := class("NSImage").Send(sel("imageWithSystemSymbolName:accessibilityDescription:"), nsString(symbol), nsString(title))
+		if image != 0 {
+			button.Send(sel("setImage:"), image)
+			button.Send(sel("setImagePosition:"), uint(1))
+			button.Send(sel("setBordered:"), false)
+		}
+		button.Send(sel("setToolTip:"), nsString(title))
+	}
+	addView(b.content, button, mask)
+}
+
+func label(text string, fontSize float64, bounds rect) objc.ID {
+	label := class("NSTextField").Send(sel("labelWithString:"), nsString(text))
+	label.Send(sel("setFont:"), class("NSFont").Send(sel("systemFontOfSize:"), fontSize))
+	label.Send(sel("setFrame:"), bounds)
+	return label
+}
+
+func addSeparator(parent objc.ID, y float64, mask uint) {
+	line := class("NSBox").Send(sel("alloc")).Send(sel("initWithFrame:"), frame(0, y, windowWidth, 1))
+	const separator = 2
+	line.Send(sel("setBoxType:"), separator)
+	addView(parent, line, mask)
+	line.Send(sel("release"))
+}
+
+func addView(parent, child objc.ID, mask uint) {
+	child.Send(sel("setAutoresizingMask:"), mask)
+	parent.Send(sel("addSubview:"), child)
+}
+
+func frame(x, y, width, height float64) rect {
+	return rect{point{x, y}, size{width, height}}
+}
+
+func class(name string) objc.ID { return objc.ID(objc.GetClass(name)) }
+
+func nsString(s string) objc.ID {
+	return class("NSString").Send(sel("stringWithUTF8String:"), s)
 }
