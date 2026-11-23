@@ -1,0 +1,131 @@
+//go:build darwin && arm64
+
+package pure
+
+import (
+	"fmt"
+	"slices"
+	"unsafe"
+
+	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftgo/swiftruntime"
+	"github.com/tmc/swiftui/pure/internal/chartsdomain"
+	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
+)
+
+// ChartSeriesColor maps a series name to a SwiftUI color.
+type ChartSeriesColor struct {
+	Name  string
+	Color Color
+}
+
+// GroupedCategoryIntervalChartWithColors groups and colors marks by series
+// name. Colors are supplied in scale order and copied. An empty color slice
+// uses the same styling as GroupedCategoryIntervalChart.
+func GroupedCategoryIntervalChartWithColors(xLabel, yLabel, seriesLabel string, series []CategoryIntervalSeries, colors []ChartSeriesColor) View {
+	if len(colors) == 0 {
+		return GroupedCategoryIntervalChart(xLabel, yLabel, seriesLabel, series)
+	}
+	chart := categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true, true)
+	colors = slices.Clone(colors)
+	names := make([]string, len(colors))
+	for i, color := range colors {
+		names[i] = color.Name
+	}
+	return View{build: func(s *Scope) (swiftui.View, error) {
+		c := chartsdomain.Default()
+		if err := c.Err(); err != nil {
+			return nil, fmt.Errorf("ui: open Charts scale bindings: %w", err)
+		}
+		lib := c.SwiftLibrary()
+		domain, err := chartCategoryDomain(lib, names)
+		if err != nil {
+			return nil, fmt.Errorf("ui: chart series names: %w", err)
+		}
+		defer domain.Close()
+		palette, err := chartSeriesPalette(s, lib, colors)
+		if err != nil {
+			return nil, fmt.Errorf("ui: chart series colors: %w", err)
+		}
+		defer palette.Close()
+		root, err := erasedChartView(s, lib, chart)
+		if err != nil {
+			return nil, err
+		}
+		defer root.Close()
+		out, err := c.ChartForegroundStyleScaleDefault(swiftValue{root}, swiftValue{domain}, swiftValue{palette})
+		if err != nil {
+			return nil, fmt.Errorf("ui: set chart foreground style scale: %w", err)
+		}
+		defer out.Close()
+		result, err := copyChartValue(s.lib.SwiftLibrary(), out.SwiftValue())
+		if err != nil {
+			return nil, fmt.Errorf("ui: styled chart view: %w", err)
+		}
+		s.Track(result)
+		return swiftValue{result}, nil
+	}}
+}
+
+func chartSeriesPalette(s *Scope, lib *swiftgo.Library, palette []ChartSeriesColor) (*swiftgo.Value, error) {
+	const colorMangled = "7SwiftUI5ColorV"
+	rt, err := lib.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	typ, err := rt.TypeByMangledName(colorMangled)
+	if err != nil {
+		return nil, err
+	}
+	arrayType, err := rt.TypeByMangledName("Say" + colorMangled + "G")
+	if err != nil {
+		return nil, err
+	}
+	builder, err := lib.ArrayBuilder(colorMangled)
+	if err != nil {
+		return nil, err
+	}
+	layout := typ.Layout()
+	if !layout.BitwiseTakable || layout.Stride != builder.Stride() || layout.Size == 0 {
+		return nil, fmt.Errorf("cannot move Swift Color elements with layout %+v", layout)
+	}
+
+	// Stage owned copies before allocating the array. Its fill callback
+	// must initialize every slot, so perform all fallible copies first.
+	elements := make([]*swiftruntime.ManagedValue, 0, len(palette))
+	defer func() {
+		for _, element := range elements {
+			_ = element.Destroy()
+		}
+	}()
+	for i, entry := range palette {
+		color, err := entry.Color.materialize(s)
+		if err != nil {
+			return nil, fmt.Errorf("color %d: %w", i, err)
+		}
+		value := color.SwiftValue()
+		if value.Type().Pointer() != typ.Pointer() {
+			return nil, fmt.Errorf("color %d: unexpected Swift type", i)
+		}
+		element, err := swiftruntime.NewManagedValue(typ)
+		if err != nil {
+			return nil, fmt.Errorf("color %d: %w", i, err)
+		}
+		elements = append(elements, element)
+		if err := value.Borrow(element.InitializeCopy); err != nil {
+			return nil, fmt.Errorf("color %d: %w", i, err)
+		}
+	}
+	array, err := builder.Build(len(elements), func(dst unsafe.Pointer) {
+		for i, element := range elements {
+			target := unsafe.Add(dst, uintptr(i)*layout.Stride)
+			copy(unsafe.Slice((*byte)(target), layout.Size), unsafe.Slice((*byte)(element.Pointer()), layout.Size))
+			element.Disown()
+		}
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer array.Release()
+	return copyChartArray(lib, arrayType, array.Word())
+}

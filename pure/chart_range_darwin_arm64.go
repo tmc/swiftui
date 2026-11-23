@@ -35,7 +35,7 @@ type CategoryWhisker struct {
 // whiskers and their points. It copies both inputs and preserves endpoint
 // order. The whisker caps use the benchmark chart dimensions.
 func CategoryIntervalChart(xLabel, yLabel string, ranges []CategoryRange, whiskers []CategoryWhisker) View {
-	return categoryIntervalChart(xLabel, yLabel, "", []CategoryIntervalSeries{{Ranges: ranges, Whiskers: whiskers}}, false)
+	return categoryIntervalChart(xLabel, yLabel, "", []CategoryIntervalSeries{{Ranges: ranges, Whiskers: whiskers}}, false, false)
 }
 
 // CategoryIntervalSeries holds one group of horizontal ranges and whiskers.
@@ -48,10 +48,10 @@ type CategoryIntervalSeries struct {
 // GroupedCategoryIntervalChart positions the marks by series name using
 // the vertical axis and Charts' automatic span. It copies the series and their marks.
 func GroupedCategoryIntervalChart(xLabel, yLabel, seriesLabel string, series []CategoryIntervalSeries) View {
-	return categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true)
+	return categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true, false)
 }
 
-func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryIntervalSeries, grouped bool) View {
+func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryIntervalSeries, grouped, styled bool) View {
 	series := make([]CategoryIntervalSeries, 0, len(input))
 	for _, row := range input {
 		if len(row.Ranges)+len(row.Whiskers) != 0 {
@@ -90,7 +90,7 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 				return nil, err
 			}
 			if axis != nil {
-				if err := positionCategorySeries(s, c, seriesLabel, row.Name, axis, parts); err != nil {
+				if err := positionCategorySeries(s, c, seriesLabel, row.Name, axis, parts, styled); err != nil {
 					return nil, err
 				}
 			}
@@ -141,7 +141,7 @@ func categorySeriesAxis(s *Scope, c *chartsbind.Library) (*chartsbind.Axis, erro
 	return axis, nil
 }
 
-func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string, axis *chartsbind.Axis, marks []chartsbind.ChartContent) error {
+func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string, axis *chartsbind.Axis, marks []chartsbind.ChartContent, styled bool) error {
 	group, err := chartCoordinate(s, c, label, name)
 	if err != nil {
 		return fmt.Errorf("ui: category interval series: %w", err)
@@ -158,6 +158,14 @@ func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string,
 		}
 		s.Track(positioned)
 		marks[i] = positioned
+		if styled {
+			color, err := c.ForegroundStyleBy(positioned, group)
+			if err != nil {
+				return fmt.Errorf("ui: style category interval mark: %w", err)
+			}
+			s.Track(color)
+			marks[i] = color
+		}
 	}
 	return nil
 }

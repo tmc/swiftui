@@ -9,6 +9,7 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftgo/swiftstring"
 	"github.com/tmc/swiftui/pure/internal/chartsdomain"
 	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
@@ -92,8 +93,11 @@ func chartCategoryDomain(lib *swiftgo.Library, categories []string) (*swiftgo.Va
 	moved = true
 	defer array.Release()
 
+	return copyChartArray(lib, typ, array.Word())
+}
+
+func copyChartArray(lib *swiftgo.Library, typ swiftruntime.Type, word uintptr) (*swiftgo.Value, error) {
 	// The Array's copy witness retains its buffer for library-owned storage.
-	word := array.Word()
 	var pin runtime.Pinner
 	pin.Pin(&word)
 	defer pin.Unpin()
