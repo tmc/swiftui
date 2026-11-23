@@ -16,6 +16,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+	"github.com/tmc/swiftui/avkit/native"
 )
 
 const defaultURL = "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8"
@@ -49,8 +50,9 @@ func main() {
 }
 
 func run(url string) error {
-	if err := loadFrameworks(); err != nil {
-		return err
+	const appKit = "/System/Library/Frameworks/AppKit.framework/AppKit"
+	if _, err := purego.Dlopen(appKit, purego.RTLD_LAZY|purego.RTLD_LOCAL); err != nil {
+		return fmt.Errorf("load AppKit: %w", err)
 	}
 	pool := newObject("NSAutoreleasePool")
 	defer pool.Send(sel("drain"))
@@ -64,10 +66,15 @@ func run(url string) error {
 		!objc.Send[bool](app, sel("setActivationPolicy:"), regular) {
 		return fmt.Errorf("set regular AppKit activation policy")
 	}
-	class, err := objc.RegisterClass("TMCVideoPlayerDemoDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{{
-		Cmd: sel("applicationShouldTerminateAfterLastWindowClosed:"),
-		Fn:  func(objc.ID, objc.SEL, objc.ID) bool { return true },
-	}})
+	var player *native.Player
+	class, err := objc.RegisterClass("TMCVideoPlayerDemoDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
+		{Cmd: sel("applicationShouldTerminateAfterLastWindowClosed:"), Fn: func(objc.ID, objc.SEL, objc.ID) bool { return true }},
+		{Cmd: sel("windowWillClose:"), Fn: func(objc.ID, objc.SEL, objc.ID) {
+			if err := player.Close(); err != nil {
+				log.Print(err)
+			}
+		}},
+	})
 	if err != nil {
 		return err
 	}
@@ -77,49 +84,36 @@ func run(url string) error {
 	defer app.Send(sel("setDelegate:"), objc.ID(0))
 	app.Send(sel("finishLaunching"))
 
-	window, player, err := newPlaybackWindow(url)
+	player, err = native.Open(url)
+	if err != nil {
+		return err
+	}
+	defer player.Close()
+	window, err := newPlaybackWindow(url, player)
 	if err != nil {
 		return err
 	}
 	defer window.Send(sel("release"))
+	window.Send(sel("setDelegate:"), delegate)
+	defer window.Send(sel("setDelegate:"), objc.ID(0))
 	window.Send(sel("center"))
 	window.Send(sel("makeKeyAndOrderFront:"), objc.ID(0))
 	app.Send(sel("activateIgnoringOtherApps:"), true)
-	player.Send(sel("play"))
+	if err := player.Play(); err != nil {
+		return err
+	}
 	app.Send(sel("run"))
 	return nil
 }
 
-func loadFrameworks() error {
-	for _, name := range []string{"AppKit", "AVKit"} {
-		image := "/System/Library/Frameworks/" + name + ".framework/" + name
-		if _, err := purego.Dlopen(image, purego.RTLD_LAZY|purego.RTLD_LOCAL); err != nil {
-			return fmt.Errorf("load %s: %w", name, err)
-		}
-	}
-	return nil
-}
-
-func newPlaybackWindow(rawURL string) (window, player objc.ID, err error) {
-	if rawURL == "" || strings.ContainsRune(rawURL, 0) {
-		return 0, 0, fmt.Errorf("invalid video URL %q", rawURL)
-	}
-	url := objc.ID(objc.GetClass("NSURL")).Send(sel("URLWithString:"), nsString(rawURL))
-	if url == 0 || url.Send(sel("scheme")) == 0 {
-		return 0, 0, fmt.Errorf("invalid video URL %q", rawURL)
-	}
-	player = objc.ID(objc.GetClass("AVPlayer")).Send(sel("playerWithURL:"), url)
-	if player == 0 {
-		return 0, 0, fmt.Errorf("create AVPlayer for %q", rawURL)
-	}
-
+func newPlaybackWindow(rawURL string, player *native.Player) (objc.ID, error) {
 	// Titled, closable, miniaturizable, resizable, with buffered backing.
-	window = objc.ID(objc.GetClass("NSWindow")).Send(sel("alloc")).Send(
+	window := objc.ID(objc.GetClass("NSWindow")).Send(sel("alloc")).Send(
 		sel("initWithContentRect:styleMask:backing:defer:"),
 		frame(0, 0, 800, 600), uint(15), uint(2), true,
 	)
 	if window == 0 {
-		return 0, 0, fmt.Errorf("create video player window")
+		return 0, fmt.Errorf("create video player window")
 	}
 	window.Send(sel("setTitle:"), nsString("Video Player"))
 	window.Send(sel("setReleasedWhenClosed:"), false)
@@ -137,19 +131,16 @@ func newPlaybackWindow(rawURL string) (window, player objc.ID, err error) {
 
 	box := newView("NSBox", frame(20, 88, 760, 420))
 	box.Send(sel("setTitle:"), nsString("Player"))
-	video := newView("AVPlayerView", frame(0, 0, 720, 400))
-	if video == 0 {
+	if err := player.WithNSView(func(video objc.ID) error {
+		video.Send(sel("setFrame:"), frame(0, 0, 720, 400))
+		video.Send(sel("setAutoresizingMask:"), uint(viewWidthSizable|viewHeightSizable))
+		box.Send(sel("setContentView:"), video)
+		return nil
+	}); err != nil {
 		box.Send(sel("release"))
 		window.Send(sel("release"))
-		return 0, 0, fmt.Errorf("create native AVPlayerView")
+		return 0, err
 	}
-	video.Send(sel("setPlayer:"), player)
-	const inlineControls = 1
-	video.Send(sel("setControlsStyle:"), int(inlineControls))
-	video.Send(sel("setShowsFullScreenToggleButton:"), true)
-	video.Send(sel("setAutoresizingMask:"), uint(viewWidthSizable|viewHeightSizable))
-	box.Send(sel("setContentView:"), video)
-	video.Send(sel("release"))
 	addSubview(content, box, viewWidthSizable|viewHeightSizable)
 	box.Send(sel("release"))
 
@@ -178,7 +169,7 @@ func newPlaybackWindow(rawURL string) (window, player objc.ID, err error) {
 	}
 	addSubview(content, cards, viewWidthSizable)
 	cards.Send(sel("release"))
-	return window, player, nil
+	return window, nil
 }
 
 func newObject(name string) objc.ID {
