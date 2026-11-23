@@ -1,0 +1,189 @@
+{
+  "package": "workoutkitbind",
+  "image": "/System/Library/Frameworks/_WorkoutKit_SwiftUI.framework/Versions/A/_WorkoutKit_SwiftUI",
+  "minimumMacOS": "15.0",
+  "target": "arm64-apple-macos15.0",
+  "imports": [
+    "_WorkoutKit_SwiftUI",
+    "SwiftUI",
+    "Foundation",
+    "ObjectiveC"
+  ],
+  "values": [
+    {
+      "goName": "WorkoutPlan",
+      "swiftName": "_WorkoutKit_SwiftUI.WorkoutPlan",
+      "mangledName": "10WorkoutKit0A4PlanV",
+      "mangledName": "10WorkoutKit0A4PlanV"
+    },
+    {
+      "goName": "Binding",
+      "swiftName": "SwiftUICore.Binding",
+      "metadataSymbol": "$s7SwiftUI7BindingVMa",
+      "mangledName": "7SwiftUI7BindingV",
+      "typeParams": [
+        {
+          "name": "Value"
+        }
+      ]
+    },
+    {
+      "goName": "Color",
+      "swiftName": "SwiftUICore.Color",
+      "metadataSymbol": "$s7SwiftUI5ColorVMa",
+      "mangledName": "7SwiftUI5ColorV"
+    },
+    {
+      "goName": "BindingBool",
+      "swiftName": "SwiftUICore.Binding<Swift.Bool>",
+      "metadataSymbol": "$s7SwiftUI7BindingVMa",
+      "genericArgs": [
+        "Sb"
+      ]
+    },
+    {
+      "goName": "Data",
+      "swiftName": "Foundation.Data",
+      "metadataSymbol": "$s10Foundation4DataVMa",
+      "mangledName": "10Foundation4DataV"
+    }
+  ],
+  "protocols": [
+    {
+      "goName": "View",
+      "swiftName": "SwiftUICore.View",
+      "descriptorSymbol": "$s7SwiftUI4ViewMp"
+    }
+  ],
+  "ops": [
+    {
+      "goName": "WorkoutPreview",
+      "doc": "calls Swift method SwiftUICore.View.workoutPreview(_:isPresented:).",
+      "symbol": "$s7SwiftUI4ViewP012_WorkoutKit_aB0E14workoutPreview_11isPresentedQr0dE00D4PlanV_AA7BindingVySbGtF",
+      "client": "public func __swiftgen_probe_0_end<SwiftgenSelf: SwiftUICore.View>(_ recv: SwiftgenSelf, _ p0: _WorkoutKit_SwiftUI.WorkoutPlan, _ p1: SwiftUICore.Binding<Swift.Bool>) -> some SwiftUICore.View {\n  return recv.workoutPreview(p0, isPresented: p1)\n}",
+      "genericParams": [
+        {
+          "name": "SwiftgenSelf",
+          "constraint": "View",
+          "constraints": [
+            {
+              "protocol": "View",
+              "descriptorSymbol": "$s7SwiftUI4ViewMp"
+            }
+          ]
+        }
+      ],
+      "params": [
+        {
+          "name": "workout",
+          "type": {
+            "kind": "value",
+            "value": "WorkoutPlan"
+          }
+        },
+        {
+          "name": "isPresented",
+          "type": {
+            "kind": "value",
+            "value": "BindingBool"
+          }
+        }
+      ],
+      "genericSelf": {
+        "name": "receiver",
+        "type": {
+          "kind": "generic_param",
+          "genericParam": "SwiftgenSelf"
+        }
+      },
+      "result": {
+        "kind": "opaque"
+      },
+      "opaqueDescriptor": "$s7SwiftUI4ViewP012_WorkoutKit_aB0E14workoutPreview_11isPresentedQr0dE00D4PlanV_AA7BindingVySbGtFQOMQ"
+    },
+    {
+      "goName": "NewFrom",
+      "staticOwner": "WorkoutPlan",
+      "doc": "calls Swift WorkoutPlan.init(from:).",
+      "symbol": "$s10WorkoutKit0A4PlanV4fromAC10Foundation4DataV_tKcfC",
+      "client": "public func __swiftgen_probe_11_end(_ p0: Foundation.Data) throws -> _WorkoutKit_SwiftUI.WorkoutPlan {\n  return try _WorkoutKit_SwiftUI.WorkoutPlan(from: p0)\n}",
+      "params": [
+        {
+          "name": "data",
+          "type": {
+            "kind": "value",
+            "value": "Data"
+          }
+        }
+      ],
+      "result": {
+        "kind": "value",
+        "value": "WorkoutPlan"
+      }
+    },
+    {
+      "goName": "Clear",
+      "staticOwner": "Color",
+      "doc": "reads Swift property Color.clear.",
+      "symbol": "$s7SwiftUI5ColorV5clearACvgZ",
+      "client": "public func __swiftgen_probe_61_end() -> SwiftUICore.Color {\n  return SwiftUICore.Color.clear\n}",
+      "result": {
+        "kind": "value",
+        "value": "Color"
+      }
+    },
+    {
+      "goName": "Constant",
+      "staticOwner": "Binding",
+      "doc": "calls Swift method Binding.constant(_:).",
+      "symbol": "$s7SwiftUI7BindingV8constantyACyxGxFZ",
+      "client": "public func __swiftgen_probe_95_end<Value>(_ p0: Value) -> SwiftUICore.Binding<Value> {\n  return SwiftUICore.Binding<Value>.constant(p0)\n}",
+      "genericParams": [
+        {
+          "name": "Value"
+        }
+      ],
+      "params": [
+        {
+          "name": "value",
+          "type": {
+            "kind": "generic_param",
+            "genericParam": "Value"
+          }
+        }
+      ],
+      "result": {
+        "kind": "value",
+        "value": "Binding",
+        "typeArgs": [
+          "Value"
+        ]
+      }
+    },
+    {
+      "goName": "CopyBytes",
+      "staticOwner": "Data",
+      "doc": "copies count bytes from address into a Swift Foundation.Data value. The caller must keep the address valid until the call returns.",
+      "symbol": "$s10Foundation4DataV5bytes5countACSV_SitcfC",
+      "client": "public func __swiftgen_workout_data(_ address: Swift.UnsafeRawPointer, _ count: Swift.Int) -> Foundation.Data { return Foundation.Data(bytes: address, count: count) }",
+      "params": [
+        {
+          "name": "address",
+          "type": {
+            "kind": "uint64"
+          }
+        },
+        {
+          "name": "count",
+          "type": {
+            "kind": "int"
+          }
+        }
+      ],
+      "result": {
+        "kind": "value",
+        "value": "Data"
+      }
+    }
+  ]
+}

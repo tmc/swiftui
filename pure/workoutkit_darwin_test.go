@@ -64,6 +64,10 @@ func TestWorkoutPreviewNative(t *testing.T) {
 			}
 			s.Track(erased)
 		}
+		stack := ui.VStack(ui.Text("Workout"), ui.WorkoutPreview(plan))
+		if _, err := stack.Materialize(s); err != nil {
+			return fmt.Errorf("compose generated workout preview: %w", err)
+		}
 		if err := plan.Close(); err != nil {
 			return err
 		}

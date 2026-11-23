@@ -8,123 +8,67 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
-	"github.com/tmc/swiftgo/swiftcall"
 	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
-)
-
-const (
-	workoutKitImage      = "/System/Library/Frameworks/WorkoutKit.framework/WorkoutKit"
-	workoutOverlayImage  = "/System/Library/Frameworks/_WorkoutKit_SwiftUI.framework/_WorkoutKit_SwiftUI"
-	foundationImage      = "/System/Library/Frameworks/Foundation.framework/Foundation"
-	workoutPreviewSymbol = "$s7SwiftUI4ViewP012_WorkoutKit_aB0E14workoutPreview_11isPresentedQr0dE00D4PlanV_AA7BindingVySbGtF"
+	"github.com/tmc/swiftui/pure/internal/workoutkitbind"
 )
 
 // WorkoutPlan is an owned WorkoutKit plan. Obtain it with [DecodeWorkoutPlan]
 // and close it after all views using the plan have finished rendering.
 type WorkoutPlan struct {
-	value *swiftgo.Value
-	lib   *swiftgo.Library
+	value *workoutkitbind.WorkoutPlan
+	lib   *workoutkitbind.Library
 }
 
 // Close releases the plan. It is safe to call on a nil or closed plan.
 func (p *WorkoutPlan) Close() error {
-	if p == nil {
+	if p == nil || p.lib == nil {
 		return nil
 	}
 	defer p.lib.Close()
 	return p.value.Close()
 }
 
-var workoutDataInit = swiftcall.Plan{
-	Symbol: "$s10Foundation4DataV5bytes5countACSV_SitcfC",
-	Args: []swiftcall.ArgSpec{
-		{Kind: swiftcall.KindInt, Reg: 0, Stack: -1, Width: 8, Align: 8},
-		{Kind: swiftcall.KindInt, Reg: 1, Stack: -1, Width: 8, Align: 8},
-	},
-}
-
-// SIL declares Data owned. The native initializer consumes the two registers
-// returned by Foundation.Data.init(bytes:count:), including on Swift throws.
-var workoutPlanInit = swiftcall.Plan{
-	Symbol: "$s10WorkoutKit0A4PlanV4fromAC10Foundation4DataV_tKcfC",
-	Args: []swiftcall.ArgSpec{
-		{Kind: swiftcall.KindInt, Reg: 0, Stack: -1, Width: 8, Align: 8, Count: 2},
-	},
-	IndirectResult: true,
-	Throws:         true,
-}
-
 // DecodeWorkoutPlan reads bytes produced by WorkoutKit.WorkoutPlan's
 // dataRepresentation. WorkoutKit is available on macOS 15 and later.
 func DecodeWorkoutPlan(data []byte) (*WorkoutPlan, error) {
-	lib, err := swiftgo.Open(workoutKitImage, swiftgo.WithMinimumMacOS("15.0"))
+	lib, err := workoutkitbind.OpenPath("/System/Library/Frameworks/WorkoutKit.framework/WorkoutKit")
 	if err != nil {
 		return nil, err
 	}
-	v, err := decodeWorkoutPlan(lib, data)
+	value, err := decodeWorkoutPlan(lib, data)
 	if err != nil {
 		_ = lib.Close()
 		return nil, fmt.Errorf("ui: decode workout plan: %w", err)
 	}
-	return &WorkoutPlan{value: v, lib: lib}, nil
+	return &WorkoutPlan{value: value, lib: lib}, nil
 }
 
-func decodeWorkoutPlan(lib *swiftgo.Library, data []byte) (*swiftgo.Value, error) {
-	makePlan, err := lib.Bind(workoutPlanInit)
+func decodeWorkoutPlan(lib *workoutkitbind.Library, data []byte) (*workoutkitbind.WorkoutPlan, error) {
+	copied, err := copyWorkoutData(lib, data)
 	if err != nil {
 		return nil, err
 	}
-	typ, err := lib.TypeByAccessor("$s10WorkoutKit0A4PlanVMa")
-	if err != nil {
-		return nil, err
-	}
-	foundation, err := swiftgo.Open(foundationImage)
-	if err != nil {
-		return nil, err
-	}
-	defer foundation.Close()
-	makeData, err := foundation.Bind(workoutDataInit)
-	if err != nil {
-		return nil, err
-	}
-	return lib.NewValue(typ, func(dst unsafe.Pointer) error {
-		var empty byte
-		src := &empty
-		if len(data) > 0 {
-			src = &data[0]
-		}
-		var pin runtime.Pinner
-		pin.Pin(src)
-		defer pin.Unpin()
-		res, err := makeData.Execute(0, 0, []swiftcall.Arg{
-			swiftcall.Int(uintptr(unsafe.Pointer(src))),
-			swiftcall.Int(uintptr(len(data))),
-		})
-		if err != nil {
-			return err
-		}
-		_, err = makePlan.Execute(0, uintptr(dst), []swiftcall.Arg{{Lo: res.R1, Hi: res.R2}})
-		return err
-	})
+	defer copied.Close()
+	return lib.WorkoutPlan().NewFrom(copied)
 }
 
-// arm64 lowering for the WorkoutKit overlay's generic View extension.
-// SIL marks WorkoutPlan, Binding<Bool>, and Self as borrowed. LLVM passes
-// the frozen Binding<Bool> fields as an i64, a pointer, and an i1.
-var workoutPreviewPlan = swiftcall.Plan{
-	Symbol: workoutPreviewSymbol,
-	Args: []swiftcall.ArgSpec{
-		{Kind: swiftcall.KindInt, Reg: 0, Stack: -1, Width: 8, Align: 8},
-		{Kind: swiftcall.KindInt, Reg: 1, Stack: -1, Width: 8, Align: 8},
-		{Kind: swiftcall.KindInt, Reg: 2, Stack: -1, Width: 8, Align: 8},
-		{Kind: swiftcall.KindInt, Reg: 3, Stack: -1, Width: 1, Align: 1},
-	},
-	Hidden: []swiftcall.ArgSpec{
-		{Kind: swiftcall.KindInt, Reg: 4, Stack: -1, Width: 8, Align: 8},
-		{Kind: swiftcall.KindInt, Reg: 5, Stack: -1, Width: 8, Align: 8},
-	},
-	Self:           swiftcall.SelfPointer,
-	IndirectResult: true,
+func copyWorkoutData(lib *workoutkitbind.Library, data []byte) (*workoutkitbind.Data, error) {
+	var empty byte
+	src := &empty
+	if len(data) > 0 {
+		src = &data[0]
+	}
+	var pin runtime.Pinner
+	pin.Pin(src)
+	defer pin.Unpin()
+	value := lib.Data().CopyBytes(uint64(uintptr(unsafe.Pointer(src))), len(data))
+	if value == nil {
+		if err := lib.Err(); err != nil {
+			return nil, err
+		}
+		return nil, swiftgo.ErrClosed
+	}
+	return value, nil
 }
 
 // WorkoutPreview returns WorkoutKit's native preview view for plan. A nil
@@ -135,7 +79,7 @@ func WorkoutPreview(plan *WorkoutPlan) View {
 		return Empty()
 	}
 	return View{build: func(s *Scope) (swiftui.View, error) {
-		v, err := materializeWorkoutPreview(s, plan.value)
+		v, err := materializeWorkoutPreview(s, plan)
 		if err != nil {
 			return nil, fmt.Errorf("ui: workout preview: %w", err)
 		}
@@ -144,77 +88,97 @@ func WorkoutPreview(plan *WorkoutPlan) View {
 	}}
 }
 
-func materializeWorkoutPreview(s *Scope, plan *swiftgo.Value) (*swiftgo.Value, error) {
-	if !plan.Type().Valid() {
+func materializeWorkoutPreview(s *Scope, plan *WorkoutPlan) (*swiftgo.Value, error) {
+	if plan.value == nil || !plan.value.SwiftValue().Type().Valid() {
 		return nil, swiftgo.ErrClosed
 	}
-	overlay, err := swiftgo.Open(workoutOverlayImage, swiftgo.WithMinimumMacOS("15.0"))
+	lib, err := workoutkitbind.Open()
 	if err != nil {
 		return nil, err
 	}
-	defer overlay.Close()
-	call, err := overlay.Bind(workoutPreviewPlan)
+	defer lib.Close()
+
+	// WorkoutKit owns the decoder and the SwiftUI overlay owns the modifier.
+	// The generated wrappers require arguments from their own library.
+	copied, err := copyWorkoutValue(lib.SwiftLibrary(), plan.value.SwiftValue())
 	if err != nil {
 		return nil, err
 	}
-	descriptor, err := overlay.Resolve(workoutPreviewSymbol + "QOMQ")
+	localPlan, err := lib.WorkoutPlan().AdoptSwiftValue(copied)
 	if err != nil {
+		_ = copied.Close()
 		return nil, err
 	}
-	color := s.lib.Color().Clear()
+	defer localPlan.Close()
+	color := lib.Color().Clear()
 	if color == nil {
-		return nil, s.valueError()
+		if err := lib.Err(); err != nil {
+			return nil, err
+		}
+		return nil, swiftgo.ErrClosed
 	}
 	defer color.Close()
-	proto, err := s.lib.Protocol("$s7SwiftUI4ViewMp")
+	binding, err := workoutPresentationBinding(lib)
 	if err != nil {
 		return nil, err
 	}
-	colorType, err := color.SwiftType()
+	defer binding.Close()
+	preview, err := lib.WorkoutPreview(color, localPlan, binding)
 	if err != nil {
 		return nil, err
 	}
-	witness, err := colorType.WitnessTable(proto)
-	if err != nil {
-		return nil, err
-	}
-	lib := s.lib.SwiftLibrary()
-	rt, err := lib.Runtime()
-	if err != nil {
-		return nil, err
-	}
-	context := []uintptr{colorType.Pointer(), witness}
-	result, err := rt.OpaqueType(descriptor, context, 0)
-	if err != nil {
-		return nil, err
-	}
-	binding, err := ConstantBinding(true).SwiftConstant(s)
-	if err != nil {
-		return nil, err
-	}
-	return lib.NewValue(result, func(dst unsafe.Pointer) error {
-		return callWorkoutPreview(call, dst, plan, binding.SwiftValue(), color.SwiftValue(), context)
-	})
+	defer preview.Close()
+
+	// Affiliate the opaque value with the active render runtime so SwiftUI
+	// can compose it with sibling views constructed by the same scope.
+	return copyWorkoutValue(s.lib.SwiftLibrary(), preview.SwiftValue())
 }
 
-func callWorkoutPreview(call *swiftgo.BoundPlan, dst unsafe.Pointer, plan, binding, color *swiftgo.Value, context []uintptr) error {
-	layout := binding.Type().Layout()
-	if layout.Size != 17 || layout.Alignment != 8 {
-		return fmt.Errorf("unexpected Binding<Bool> layout: %+v", layout)
+func copyWorkoutValue(target *swiftgo.Library, source *swiftgo.Value) (*swiftgo.Value, error) {
+	rt, err := target.Runtime()
+	if err != nil {
+		return nil, err
 	}
-	return plan.Borrow(func(workout unsafe.Pointer) error {
-		return binding.Borrow(func(visible unsafe.Pointer) error {
-			words := (*[2]uintptr)(visible)
-			args := []swiftcall.Arg{
-				swiftcall.Int(uintptr(workout)),
-				swiftcall.Int(words[0]),
-				swiftcall.Int(words[1]),
-				swiftcall.Int(uintptr(*(*byte)(unsafe.Add(visible, 16))) & 1),
-			}
-			return color.Borrow(func(self unsafe.Pointer) error {
-				_, err := call.Execute(uintptr(self), uintptr(dst), args, context...)
-				return err
-			})
+	sourceType := source.Type()
+	if !sourceType.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	typ, err := rt.TypeFromPointer(sourceType.Pointer())
+	if err != nil {
+		return nil, err
+	}
+	var result *swiftgo.Value
+	err = source.Borrow(func(src unsafe.Pointer) error {
+		result, err = target.NewValue(typ, func(dst unsafe.Pointer) error {
+			return typ.Copy(dst, src)
 		})
+		return err
 	})
+	return result, err
+}
+
+func workoutPresentationBinding(lib *workoutkitbind.Library) (*workoutkitbind.BindingBool, error) {
+	native := lib.SwiftLibrary()
+	typ, err := native.TypeByMangledName("Sb")
+	if err != nil {
+		return nil, err
+	}
+	yes, err := native.NewValue(typ, func(dst unsafe.Pointer) error {
+		*(*bool)(dst) = true
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer yes.Close()
+	binding, err := lib.Binding().Constant(swiftValue{yes})
+	if err != nil {
+		return nil, err
+	}
+	boolBinding, err := lib.BindingBool().AdoptSwiftValue(binding.SwiftValue())
+	if err != nil {
+		_ = binding.Close()
+		return nil, err
+	}
+	return boolBinding, nil
 }
