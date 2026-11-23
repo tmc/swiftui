@@ -57,7 +57,7 @@ stage=$temp/bindings
     "$temp/swiftgen-bin" gen -framework AVKit -interface "$avkit_interface" \
         -import SwiftUI -import AVFoundation -type VideoPlayer -macos 26.0 -pkg avkit -out-dir "$stage"
     "$temp/swiftgen-bin" gen -framework Charts -import CoreFoundation \
-        -type Chart,PointMark,LineMark,AnyChartContent,PlottableValue,Chart3D,SurfacePlot,BarMark,MarkDimension,MarkStackingMethod,RuleMark \
+        -type Chart,PointMark,LineMark,AnyChartContent,PlottableValue,Chart3D,SurfacePlot,BarMark,MarkDimension,MarkStackingMethod,RuleMark,RectangleMark \
         -pkg chartsbind -out-dir "$stage"
     "$temp/swiftgen-bin" gen -framework Foundation -type Date -macos 26.0 -pkg foundation -out-dir "$stage"
     "$temp/swiftgen-bin" gen -framework SpriteKit -interface "$spritekit_interface" \

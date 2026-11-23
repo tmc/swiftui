@@ -17,6 +17,7 @@
   "plottable_value.gen.go",
   "point_mark.gen.go",
   "protocols.gen.go",
+  "rectangle_mark.gen.go",
   "rule_mark.gen.go",
   "surface_plot.gen.go"
 ]
