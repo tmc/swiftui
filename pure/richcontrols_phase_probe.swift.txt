@@ -1,0 +1,21 @@
+import SwiftUI
+import Foundation
+
+@MainActor public func phase<C: View>(
+    _ url: URL?, _ scale: CGFloat, _ transaction: Transaction,
+    _ content: @escaping (AsyncImagePhase) -> C
+) -> AsyncImage<C> {
+    AsyncImage(url: url, scale: scale, transaction: transaction, content: content)
+}
+
+@MainActor public func loadedImage(_ phase: AsyncImagePhase) -> Image? {
+    phase.image
+}
+
+@MainActor public func loadError(_ phase: AsyncImagePhase) -> (any Error)? {
+    phase.error
+}
+
+public func resized(_ image: Image, _ insets: EdgeInsets, _ mode: Image.ResizingMode) -> Image {
+    image.resizable(capInsets: insets, resizingMode: mode)
+}

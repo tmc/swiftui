@@ -1,0 +1,173 @@
+{
+  "error": {
+    "symbol": "$s7SwiftUI15AsyncImagePhaseO5errors5Error_pSgvg",
+    "self": 1,
+    "indirectResult": false,
+    "args": null,
+    "hidden": null,
+    "result": {
+      "Kind": 1,
+      "Reg": 0,
+      "Count": 1,
+      "Ownership": "take",
+      "Cleanup": "release"
+    },
+    "throws": false
+  },
+  "image": {
+    "symbol": "$s7SwiftUI15AsyncImagePhaseO5imageAA0D0VSgvg",
+    "self": 1,
+    "indirectResult": false,
+    "args": null,
+    "hidden": null,
+    "result": {
+      "Kind": 1,
+      "Reg": 0,
+      "Count": 1,
+      "Ownership": "take",
+      "Cleanup": "release"
+    },
+    "throws": false
+  },
+  "init": {
+    "symbol": "$s7SwiftUI10AsyncImageV3url5scale11transaction7contentACyxG10Foundation3URLVSg_12CoreGraphics7CGFloatVAA11TransactionVxAA0cD5PhaseOctcfC",
+    "self": 0,
+    "indirectResult": true,
+    "args": [
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 0,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "take",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 1,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 0,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 1,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "take",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 2,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 2,
+        "Ownership": "take",
+        "Cleanup": "",
+        "InOut": false
+      }
+    ],
+    "hidden": [
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 4,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 5,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      }
+    ],
+    "result": {
+      "Kind": 0,
+      "Reg": 0,
+      "Count": 0,
+      "Ownership": "take",
+      "Cleanup": "destroy"
+    },
+    "throws": false
+  },
+  "resize": {
+    "symbol": "$s7SwiftUI5ImageV9resizable9capInsets12resizingModeAcA04EdgeF0V_AC08ResizingH0OtF",
+    "self": 0,
+    "indirectResult": false,
+    "args": [
+      {
+        "Kind": 1,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 0,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 4,
+        "Ownership": "",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 0,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "borrow",
+        "Cleanup": "",
+        "InOut": false
+      },
+      {
+        "Kind": 0,
+        "Width": 8,
+        "Align": 8,
+        "Reg": 1,
+        "Stack": -1,
+        "StackByte": 0,
+        "Count": 1,
+        "Ownership": "borrow",
+        "Cleanup": "",
+        "InOut": false
+      }
+    ],
+    "hidden": null,
+    "result": {
+      "Kind": 1,
+      "Reg": 0,
+      "Count": 1,
+      "Ownership": "take",
+      "Cleanup": "release"
+    },
+    "throws": false
+  }
+}
