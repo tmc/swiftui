@@ -146,5 +146,7 @@ extension SwiftUICore.View {
   nonisolated public func chartScrollableAxes(_ axes: SwiftUICore.Axis.Set) -> some SwiftUICore.View
   nonisolated public func chartScrollPosition<P: Charts.Plottable>(initialX: P) -> some SwiftUICore.View
   nonisolated public func chartXVisibleDomain<P>(length: P) -> some SwiftUICore.View where P : Charts.Plottable, P : Swift.Numeric
+  nonisolated public func chartXScale<Domain>(domain: Domain, type: Charts.ScaleType? = nil) -> some SwiftUICore.View where Domain : Charts.ScaleDomain
+  @_Concurrency.MainActor @preconcurrency public func chartLegend(_ visibility: SwiftUICore.Visibility) -> some SwiftUICore.View
   nonisolated public func chartYScale<Domain, Range>(domain: Domain, range: Range, type: Charts.ScaleType? = nil) -> some SwiftUICore.View where Domain : Charts.ScaleDomain, Range : Charts.PositionScaleRange
 }

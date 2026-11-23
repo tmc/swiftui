@@ -4,6 +4,7 @@
   "doc.gen.go",
   "enums.gen.go",
   "functions.gen.go",
+  "hasher.gen.go",
   "helpers.gen.go",
   "interpolation_method.gen.go",
   "library.gen.go",

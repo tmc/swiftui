@@ -137,6 +137,8 @@ func annotateChartMarkAligned(s *Scope, charts *chartsbind.Library, mark chartsb
 		edge = a.AnnotationPosition().Trailing()
 	case AnnotationOverlay:
 		edge = a.AnnotationPosition().Overlay()
+	case AnnotationTopLeading:
+		edge = a.AnnotationPosition().TopLeading()
 	case AnnotationTopTrailing:
 		edge = a.AnnotationPosition().TopTrailing()
 	default:
@@ -150,6 +152,8 @@ func annotateChartMarkAligned(s *Scope, charts *chartsbind.Library, mark chartsb
 	switch alignment {
 	case AlignCenter:
 		align = a.Alignment().Center()
+	case AlignLeading:
+		align = a.Alignment().Leading()
 	case AlignTrailing:
 		align = a.Alignment().Trailing()
 	default:

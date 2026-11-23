@@ -13,18 +13,41 @@ import (
 	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
 )
 
+type chartAxisStyle uint8
+
+const (
+	chartDateTicks chartAxisStyle = iota
+	chartCategoryTicks
+	chartAutomaticGrid
+	chartRoundedGrid
+)
+
+func (style chartAxisStyle) xAxis() bool {
+	return style == chartDateTicks || style == chartCategoryTicks
+}
+
 // ChartXHourMinuteAxis uses native calendar minute ticks and Foundation
 // hour-minute labels. Stride is expressed in calendar minutes.
 func (v View) ChartXHourMinuteAxis(stride int) View {
-	return v.chartTrainingAxis(true, stride)
+	return v.chartTrainingAxis(chartDateTicks, stride)
 }
 
 // ChartYDashedGridAxis uses native automatic positions with dashed grid lines.
 func (v View) ChartYDashedGridAxis(desiredCount int) View {
-	return v.chartTrainingAxis(false, desiredCount)
+	return v.chartTrainingAxis(chartAutomaticGrid, desiredCount)
 }
 
-func (v View) chartTrainingAxis(x bool, count int) View {
+// ChartXCategoryTicks uses native automatic categorical X ticks and labels.
+func (v View) ChartXCategoryTicks() View {
+	return v.chartTrainingAxis(chartCategoryTicks, 1)
+}
+
+// ChartYDashedGridStride uses dashed grid lines at rounded Y strides.
+func (v View) ChartYDashedGridStride(step int) View {
+	return v.chartTrainingAxis(chartRoundedGrid, step)
+}
+
+func (v View) chartTrainingAxis(style chartAxisStyle, count int) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		if count <= 0 {
 			return nil, fmt.Errorf("ui: chart axis count must be positive")
@@ -34,7 +57,7 @@ func (v View) chartTrainingAxis(x bool, count int) View {
 			return nil, err
 		}
 		lib := c.SwiftLibrary()
-		values, err := trainingAxisValues(c, x, count)
+		values, err := trainingAxisValues(c, style, count)
 		if err != nil {
 			return nil, err
 		}
@@ -46,7 +69,7 @@ func (v View) chartTrainingAxis(x bool, count int) View {
 		if preset == nil || position == nil {
 			return nil, fmt.Errorf("ui: chart axis defaults: %w", chartAxisError(c))
 		}
-		pack, err := trainingAxisMark(c, x)
+		pack, err := trainingAxisMark(c, style)
 		if err != nil {
 			return nil, err
 		}
@@ -64,7 +87,7 @@ func (v View) chartTrainingAxis(x bool, count int) View {
 		defer root.Close()
 		builder := chartsaxis.ValueBuilder[*chartsaxis.AxisMarks[swiftValue]]{Fallback: marks}
 		apply := c.ChartYAxis[swiftValue, *chartsaxis.AxisMarks[swiftValue]]
-		if x {
+		if style.xAxis() {
 			apply = c.ChartXAxis[swiftValue, *chartsaxis.AxisMarks[swiftValue]]
 		}
 		out, err := apply(swiftValue{root}, builder)
@@ -76,9 +99,19 @@ func (v View) chartTrainingAxis(x bool, count int) View {
 	}}
 }
 
-func trainingAxisValues(c *chartsaxis.Library, x bool, count int) (*chartsaxis.AxisMarkValues, error) {
+func trainingAxisValues(c *chartsaxis.Library, style chartAxisStyle, count int) (*chartsaxis.AxisMarkValues, error) {
+	if style == chartCategoryTicks {
+		values := c.AxisMarkValues().Automatic()
+		if values == nil {
+			return nil, chartAxisError(c)
+		}
+		return values, nil
+	}
+	if style == chartRoundedGrid {
+		return trainingAxisRoundedStride(c, count)
+	}
 	round := false
-	if !x {
+	if style == chartAutomaticGrid {
 		return c.AxisMarkValues().AutomaticDesiredCount(&count, &round, &round)
 	}
 	lib := c.SwiftLibrary()
@@ -105,12 +138,12 @@ func trainingAxisValues(c *chartsaxis.Library, x bool, count int) (*chartsaxis.A
 	return c.AxisMarkValues().StrideByCount(component, count, &round, &round, nil)
 }
 
-func trainingAxisMark(c *chartsaxis.Library, x bool) (*chartsaxis.SwiftOpaqueValue, error) {
+func trainingAxisMark(c *chartsaxis.Library, style chartAxisStyle) (*chartsaxis.SwiftOpaqueValue, error) {
 	native := chartstrainingaxis.Default()
 	if err := native.Err(); err != nil {
 		return nil, err
 	}
-	tick, err := trainingAxisTick(native, x)
+	tick, err := trainingAxisTick(native, style)
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +153,7 @@ func trainingAxisMark(c *chartsaxis.Library, x bool) (*chartsaxis.SwiftOpaqueVal
 		return nil, err
 	}
 	defer rawTick.Close()
-	label, err := trainingAxisLabel(native, x)
+	label, err := trainingAxisLabel(native, style == chartDateTicks)
 	if err != nil {
 		return nil, err
 	}
@@ -130,7 +163,7 @@ func trainingAxisMark(c *chartsaxis.Library, x bool) (*chartsaxis.SwiftOpaqueVal
 		return nil, err
 	}
 	defer rawLabel.Close()
-	if x {
+	if style.xAxis() {
 		return c.BuildAxisMarkPair(swiftValue{rawTick}, swiftValue{rawLabel})
 	}
 	stroke := c.StrokeStyle().NewLineWidthLineCapLineJoinMiterLimitDashDashPhase(1, 0, 0, 10, []float64{3, 5}, 0)
@@ -149,9 +182,21 @@ func trainingAxisMark(c *chartsaxis.Library, x bool) (*chartsaxis.SwiftOpaqueVal
 	return c.BuildAxisMarkPair(pair, swiftValue{rawLabel})
 }
 
-func trainingAxisTick(c *chartstrainingaxis.Library, x bool) (*chartstrainingaxis.AxisTick, error) {
+func trainingAxisTick(c *chartstrainingaxis.Library, style chartAxisStyle) (*chartstrainingaxis.AxisTick, error) {
+	if style == chartCategoryTicks {
+		length := c.AxisTickLength().Automatic()
+		defer length.Close()
+		if length == nil {
+			return nil, chartTrainingAxisError(c)
+		}
+		tick := c.AxisTick().NewCenteredLength(nil, length)
+		if tick == nil {
+			return nil, chartTrainingAxisError(c)
+		}
+		return tick, nil
+	}
 	makeLength := c.AxisTickLength().LongestLabelExtendPastBy
-	if x {
+	if style.xAxis() {
 		makeLength = c.AxisTickLength().LabelExtendPastBy
 	}
 	length, err := makeLength(2)
@@ -250,4 +295,22 @@ func chartTimeFormatError(c *chartstimeformat.Library) error {
 		return err
 	}
 	return swiftgo.ErrClosed
+}
+
+func trainingAxisRoundedStride(c *chartsaxis.Library, step int) (*chartsaxis.AxisMarkValues, error) {
+	lib := c.SwiftLibrary()
+	typ, err := lib.TypeByMangledName("Sd")
+	if err != nil {
+		return nil, err
+	}
+	box, err := lib.NewValue(typ, func(dst unsafe.Pointer) error {
+		*(*float64)(dst) = float64(step)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer box.Close()
+	round := true
+	return c.AxisMarkValues().StrideByRoundLowerBound(swiftValue{box}, &round, &round)
 }

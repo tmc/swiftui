@@ -7,7 +7,58 @@ package chartstraining
 import (
 	"fmt"
 	"strings"
+
+	"github.com/tmc/swiftgo/swiftcall"
 )
+
+// VisibilityType provides static members and constructors for Swift SwiftUICore.Visibility.
+type VisibilityType struct {
+	lib *Library
+}
+
+// Visibility returns the static namespace for Swift SwiftUICore.Visibility.
+func (l *Library) Visibility() VisibilityType {
+	return VisibilityType{lib: l}
+}
+
+// Visibility represents the Swift SwiftUICore.Visibility enum.
+type Visibility uint8
+
+const (
+	VisibilityAutomatic Visibility = iota
+	VisibilityVisible
+	VisibilityHidden
+)
+
+// String returns the Swift case name of e.
+func (e Visibility) String() string {
+	switch e {
+	case VisibilityAutomatic:
+		return "automatic"
+	case VisibilityVisible:
+		return "visible"
+	case VisibilityHidden:
+		return "hidden"
+	default:
+		return fmt.Sprintf("Visibility(%d)", uint8(e))
+	}
+}
+
+func (l *Library) enumTagVisibility(e Visibility) (uint32, error) {
+	if err := l.ready(); err != nil {
+		return 0, err
+	}
+	switch e {
+	case VisibilityAutomatic:
+		return 0, nil
+	case VisibilityVisible:
+		return 1, nil
+	case VisibilityHidden:
+		return 2, nil
+	default:
+		return 0, fmt.Errorf("chartstraining: invalid Visibility value %d", uint8(e))
+	}
+}
 
 // AxisSet represents the Swift SwiftUICore.Axis.Set OptionSet.
 type AxisSet uint8
@@ -56,4 +107,104 @@ func (o AxisSet) String() string {
 	}
 	b.WriteByte(']')
 	return b.String()
+}
+
+var planVisibilityTypeAllCases = swiftcall.Plan{
+	Symbol: "$s7SwiftUI10VisibilityO8allCasesSayACGvgZ",
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// AllCases reads Swift property Visibility.allCases.
+func (t VisibilityType) AllCases() []Visibility {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallAllCases()
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t VisibilityType) swiftgenCallAllCases() ([]Visibility, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planVisibilityTypeAllCases)
+	if err != nil {
+		return nil, err
+	}
+	enumArrayBuilder, err := t.lib.lib.ArrayBuilder("7SwiftUI10VisibilityO")
+	if err != nil {
+		return nil, err
+	}
+	enumElemType, err := t.lib.lib.TypeByMangledName("7SwiftUI10VisibilityO")
+	if err != nil {
+		return nil, err
+	}
+	enumCases := make(map[uint32]Visibility, 3)
+	for i := range 3 {
+		value := Visibility(i)
+		tag, err := t.lib.enumTagVisibility(value)
+		if err != nil {
+			return nil, err
+		}
+		if _, exists := enumCases[tag]; exists {
+			return nil, fmt.Errorf("duplicate Swift enum tag %d", tag)
+		}
+		enumCases[tag] = value
+	}
+	res, err := bp.Execute(0, 0, nil)
+	if err != nil {
+		return nil, err
+	}
+	enumArray := enumArrayBuilder.Wrap(res.R1)
+	defer enumArray.Release()
+	count, err := enumArray.Count()
+	if err != nil {
+		return nil, err
+	}
+	values := make([]Visibility, 0, count)
+	for _, element := range enumArray.All() {
+		tag, err := enumElemType.EnumTag(element)
+		if err != nil {
+			return nil, err
+		}
+		value, ok := enumCases[tag]
+		if !ok {
+			return nil, fmt.Errorf("unknown Swift enum tag %d", tag)
+		}
+		values = append(values, value)
+	}
+	return values, nil
+}
+
+// VisibilityAllCases reads Swift property Visibility.allCases.
+func VisibilityAllCases() []Visibility {
+	return Default().Visibility().AllCases()
+}
+
+var planVisibilityHashValue = swiftcall.Plan{
+	Symbol: "$s7SwiftUI10VisibilityO9hashValueSivg",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 0, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// HashValue reads Swift property Visibility.hashValue.
+func (v Visibility) HashValue() (int, error) {
+	l := Default()
+	tag, err := l.enumTagVisibility(v)
+	if err != nil {
+		return 0, err
+	}
+	bp, err := l.bind(planVisibilityHashValue)
+	if err != nil {
+		return 0, err
+	}
+	if tag > 255 {
+		return 0, fmt.Errorf("Swift enum tag %d exceeds one byte", tag)
+	}
+	args := []swiftcall.Arg{swiftcall.Uint8(uint8(tag))}
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return 0, err
+	}
+	return int(res.R1), nil
 }
