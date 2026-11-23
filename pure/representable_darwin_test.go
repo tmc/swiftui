@@ -10,6 +10,7 @@ import (
 
 	"github.com/ebitengine/purego/objc"
 	ui "github.com/tmc/swiftui/pure"
+	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
 )
 
 func TestNativeViewRegistration(t *testing.T) {
@@ -37,7 +38,14 @@ var trackedNativeViewClass = sync.OnceValues(func() (objc.Class, error) {
 
 func TestNativeViewSwiftUILifecycle(t *testing.T) {
 	runOnMain(t, func() error {
-		send(class("NSApplication"), "sharedApplication")
+		lib, err := swiftui.Open()
+		if err != nil {
+			return err
+		}
+		defer lib.Close()
+		if send(class("NSApplication"), "sharedApplication") == 0 {
+			return fmt.Errorf("AppKit application unavailable")
+		}
 		trackedClass, err := trackedNativeViewClass()
 		if err != nil {
 			return err
@@ -75,7 +83,7 @@ func TestNativeViewSwiftUILifecycle(t *testing.T) {
 		}
 		defer v.Close()
 		show := true
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(lib, func() ui.Viewable {
 			if show {
 				return v
 			}
@@ -131,7 +139,14 @@ func TestNativeViewSwiftUILifecycle(t *testing.T) {
 
 func TestNativeViewIndependentMounts(t *testing.T) {
 	runOnMain(t, func() error {
-		send(class("NSApplication"), "sharedApplication")
+		lib, err := swiftui.Open()
+		if err != nil {
+			return err
+		}
+		defer lib.Close()
+		if send(class("NSApplication"), "sharedApplication") == 0 {
+			return fmt.Errorf("AppKit application unavailable")
+		}
 		pool := send(class("NSAutoreleasePool"), "new")
 		defer send(pool, "drain")
 		type mount struct {
@@ -167,7 +182,7 @@ func TestNativeViewIndependentMounts(t *testing.T) {
 			}
 			m.view = view
 			defer m.view.Close()
-			host, err := ui.NewHost(nil, func() ui.Viewable {
+			host, err := ui.NewHost(lib, func() ui.Viewable {
 				if m.show {
 					return view
 				}
