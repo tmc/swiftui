@@ -56,7 +56,7 @@ func exerciseWindow(previous uintptr) (id uintptr, err error) {
 		return 0, err
 	}
 	defer func() { err = errors.Join(err, host.Close()) }()
-	window, err := newWindow("Window lifetime", swiftui.CGSize{Width: 100, Height: 100}, host)
+	window, err := newConfiguredWindow(WindowConfig{Title: "Window lifetime", Width: 100, Height: 100}, host)
 	if err != nil {
 		return 0, err
 	}
