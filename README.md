@@ -48,8 +48,8 @@ build. In stock-only builds `Err()` reports that the legacy bridge is
 disabled, and a legacy constructor such as `Text` panics with that error
 and the symbol name. The tag also omits the Quick Look, AVKit, SceneKit,
 SpriteKit, LocalAuthentication, WorkoutKit, and Translation overlays and
-disables the legacy Charts3D loader. Their raw SwiftUI entry points require
-an ordinary build. For AppKit previews and media playback, use
+disables the legacy Charts and Charts3D loaders. Their raw SwiftUI entry
+points require an ordinary build. For AppKit previews and media playback, use
 `quicklook/native` and `avkit/native`. The `pure` module provides typed
 SceneKit, SpriteKit, LocalAuthentication, WorkoutKit, Translation, and
 Charts3D views on Apple silicon. Other overlay packages keep their

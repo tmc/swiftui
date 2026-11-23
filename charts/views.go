@@ -1059,6 +1059,9 @@ func (c ChartView) build() swiftui.View {
 	if c.builder == nil {
 		return swiftui.ViewFromPointer(0)
 	}
+	if stockOnlyBridge {
+		panic("charts: CHBuildChart: " + loadErr.Error())
+	}
 	if c.builder.memo == nil {
 		c.builder.memo = &chartMemo{}
 	}
