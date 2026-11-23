@@ -88,12 +88,16 @@ func TestDynamicViewChannelLifetime(t *testing.T) {
 	})
 }
 
+type dynamicTestKey int
+
+func (dynamicTestKey) String() string { return "same display string" }
+
 func TestAnimatedDynamicViewKey(t *testing.T) {
 	runOnMain(t, func() error {
-		key := ui.NewState(false)
+		key := ui.NewState(dynamicTestKey(0))
 		other := ui.NewState(0)
 		name := ui.NewState("original")
-		dynamic := ui.AnimatedDynamicView(key, ui.TransitionOpacity, func(bool) ui.View {
+		dynamic := ui.AnimatedDynamicView(key, ui.TransitionOpacity, func(dynamicTestKey) ui.View {
 			return ui.TextField("Name", name.Binding())
 		})
 		host, err := ui.NewHost(nil, func() ui.Viewable {
@@ -122,7 +126,7 @@ func TestAnimatedDynamicViewKey(t *testing.T) {
 		if !contains(findViews(view, "NSTextField"), field) {
 			return fmt.Errorf("unchanged SwiftUI ID replaced its native field")
 		}
-		key.Set(true)
+		key.Set(dynamicTestKey(1))
 		if err := host.Render(); err != nil {
 			return err
 		}

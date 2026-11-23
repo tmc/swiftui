@@ -4,6 +4,7 @@ package pure
 
 import (
 	"fmt"
+	"sync"
 
 	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
 )
@@ -29,8 +30,18 @@ const (
 // AnimatedDynamicView resets the content's SwiftUI identity when the state
 // changes. It applies transition within the enclosing SwiftUI transaction.
 func AnimatedDynamicView[T comparable, V Viewable](state *State[T], transition Transition, build func(T) V) View {
+	var mu sync.Mutex
+	var last T
+	var identity uint64
 	return dynamicView(state, build, func(v View, key T) View {
-		return applyDynamicTransition(v.ID(key), transition)
+		mu.Lock()
+		if key != last {
+			last = key
+			identity++
+		}
+		id := identity
+		mu.Unlock()
+		return applyDynamicTransition(v.ID(id), transition)
 	})
 }
 
