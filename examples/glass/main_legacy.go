@@ -1,5 +1,4 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && (amd64 || glasslegacy)
 
 // Command glass demonstrates material and translucency effects in SwiftUI
 // from Go, showcasing the liquid glass aesthetic on macOS 26+.
