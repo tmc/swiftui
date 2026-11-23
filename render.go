@@ -18,6 +18,7 @@ func RenderPNG(path string, root View, width, height, scale float64) error {
 	if scale <= 0 {
 		scale = 1
 	}
+	requireBridge()
 	if _SUIRenderPNG == nil {
 		if loadErr != nil {
 			return fmt.Errorf("swiftui: render png: %w", loadErr)

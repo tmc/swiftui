@@ -22,29 +22,40 @@ import (
 var libHandle uintptr
 var loadErr error
 
+var ensureBridge = sync.OnceFunc(loadBridge)
+
+func requireBridge() {
+	if lazyBridge {
+		ensureBridge()
+	}
+}
+
 // missingSymbols lists bridge C symbols that were not found in the loaded dylib.
 // It is populated by tryRegisterLibFunc and is only meaningful when the dylib
 // itself loaded (libHandle != 0); a non-empty list then means the loaded dylib
 // is older or otherwise missing entry points this build expects (N12).
 var missingSymbols []string
 
-// Err reports the error encountered while loading the SwiftUI bridge, or nil if
-// the bridge loaded successfully.
+// Err loads the SwiftUI bridge on first use and returns its load error, if any.
 //
 // A nil Err with a non-empty MissingSymbols means the dylib loaded but is
 // missing some expected entry points; calls into those entry points panic.
-func Err() error { return loadErr }
+func Err() error {
+	requireBridge()
+	return loadErr
+}
 
 // Available reports whether the SwiftUI bridge dylib loaded successfully.
 //
 // Available may be true even when MissingSymbols is non-empty: the dylib
 // loaded, but some entry points this build expects are absent.
-func Available() bool { return libHandle != 0 && loadErr == nil }
+func Available() bool { return Err() == nil && libHandle != 0 }
 
 // MissingSymbols returns the names of bridge symbols this build expected but
 // did not find in the loaded dylib. The result is empty when the dylib is fully
 // compatible (or when the dylib did not load at all, in which case use Err).
 func MissingSymbols() []string {
+	requireBridge()
 	if len(missingSymbols) == 0 {
 		return nil
 	}
@@ -60,7 +71,11 @@ type retained struct {
 }
 
 func newRetained(ptr uintptr) *retained {
-	if ptr == 0 || libHandle == 0 {
+	if ptr == 0 {
+		return nil
+	}
+	requireBridge()
+	if libHandle == 0 {
 		return nil
 	}
 	r := &retained{ptr: ptr}
@@ -548,7 +563,7 @@ var (
 	_SUIFreeString func(*byte)
 )
 
-func init() {
+func loadBridge() {
 	// Search order:
 	//  1. explicit env override
 	//  2. existing build outputs
@@ -966,8 +981,6 @@ func init() {
 		_SUIRegisterCommandCallback(commandCallbackPtr)
 	}
 
-	// Initialize preset font constants.
-	initFonts()
 }
 
 func setUnavailableStubs() {

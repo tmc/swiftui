@@ -9,6 +9,7 @@ import "testing"
 // was a silent no-op and AX-driven tests saw unlabelled views. The bridge now
 // exports it, the guard is gone, and a missing symbol panics in the stub.
 func TestAccessibilityIdentifierCallsTheBridge(t *testing.T) {
+	requireBridge()
 	old := _SUIAccessibilityIdentifier
 	t.Cleanup(func() {
 		_SUIAccessibilityIdentifier = old
@@ -41,6 +42,7 @@ func TestBridgeExportsEveryRequiredSymbol(t *testing.T) {
 }
 
 func TestRetainedReleaseIsIdempotent(t *testing.T) {
+	requireBridge()
 	oldHandle := libHandle
 	oldRelease := _SUIRelease
 	t.Cleanup(func() {

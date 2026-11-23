@@ -18,6 +18,14 @@ import (
 const filePanelChild = "SWIFTUI_TEST_ROOT_FILE_PANEL_CHILD"
 
 func TestMain(m *testing.M) {
+	if mode := os.Getenv(rootBridgeChild); mode != "" {
+		runtime.LockOSThread()
+		if err := checkRootBridge(mode); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 	if mode := os.Getenv(bareStatusChild); mode != "" {
 		runtime.LockOSThread()
 		if err := checkBareStatus(mode); err != nil {
@@ -28,13 +36,31 @@ func TestMain(m *testing.M) {
 	}
 	if dir := os.Getenv(filePanelChild); dir != "" {
 		runtime.LockOSThread()
-		if err := checkNativeFilePanels(dir); err != nil {
+		if err := checkRootPanelFixture(dir); err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 		os.Exit(0)
 	}
 	os.Exit(m.Run())
+}
+
+func checkRootPanelFixture(dir string) error {
+	if lazyBridge {
+		if err := checkBridgeDeferred(); err != nil {
+			return err
+		}
+	}
+	if err := checkNativeFilePanels(dir); err != nil {
+		return err
+	}
+	if lazyBridge {
+		if err := checkBridgeDeferred(); err != nil {
+			return err
+		}
+		fmt.Println("lazy root: no project image before or after file panels")
+	}
+	return nil
 }
 
 func TestNativeFilePanels(t *testing.T) {

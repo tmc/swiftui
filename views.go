@@ -11,6 +11,7 @@ import (
 
 // Image creates an image view from an SF Symbol name.
 func Image(systemName string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(systemName, func(systemNameC *byte) {
 		ptr = _SUIImage(systemNameC)
@@ -20,6 +21,7 @@ func Image(systemName string) View {
 
 // ImageNamed creates an image view from a named image resource in the asset catalog.
 func ImageNamed(name string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(name, func(nameC *byte) {
 		ptr = _SUIImageNamed(nameC)
@@ -29,6 +31,7 @@ func ImageNamed(name string) View {
 
 // ImageFromFile creates an image view from a file path.
 func ImageFromFile(path string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(path, func(pathC *byte) {
 		ptr = _SUIImageFromFile(pathC)
@@ -38,6 +41,7 @@ func ImageFromFile(path string) View {
 
 // AsyncImage loads and displays an image from a URL.
 func AsyncImage(url string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(url, func(urlC *byte) {
 		ptr = _SUIAsyncImage(urlC)
@@ -47,6 +51,7 @@ func AsyncImage(url string) View {
 
 // AsyncImageContentMode loads and displays an image from a URL with the given content mode.
 func AsyncImageContentMode(url string, mode ContentMode) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(url, func(urlC *byte) {
 		ptr = _SUIAsyncImageContentMode(urlC, int32(mode))
@@ -56,60 +61,70 @@ func AsyncImageContentMode(url string, mode ContentMode) View {
 
 // Spacer creates a flexible space that expands along the major axis.
 func Spacer() View {
+	requireBridge()
 	ptr := _SUISpacer()
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // Divider creates a visual divider line.
 func Divider() View {
+	requireBridge()
 	ptr := _SUIDivider()
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // ProgressSpinning creates an indeterminate spinning progress indicator.
 func ProgressSpinning() View {
+	requireBridge()
 	ptr := _SUIProgressViewSpinning()
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // ProgressLinear creates a determinate linear progress indicator.
 func ProgressLinear(value float64, total float64) View {
+	requireBridge()
 	ptr := _SUIProgressViewLinear(value, total)
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // ProgressCircular creates a determinate circular progress indicator.
 func ProgressCircular(value float64, total float64) View {
+	requireBridge()
 	ptr := _SUIProgressViewCircular(value, total)
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // EmptyView creates an invisible empty view.
 func EmptyView() View {
+	requireBridge()
 	ptr := _SUIEmptyView()
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // ColorView creates a color view filling available space.
 func ColorView(c Color) View {
+	requireBridge()
 	ptr := _SUIColor(c.R, c.G, c.B, c.A)
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // linearGradientRGBA creates a two-stop linear gradient view.
 func linearGradientRGBA(startR float64, startG float64, startB float64, startA float64, endR float64, endG float64, endB float64, endA float64, startX float64, startY float64, endX float64, endY float64) View {
+	requireBridge()
 	ptr := _SUILinearGradient(startR, startG, startB, startA, endR, endG, endB, endA, startX, startY, endX, endY)
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // radialGradientRGBA creates a two-stop radial gradient view.
 func radialGradientRGBA(innerR float64, innerG float64, innerB float64, innerA float64, outerR float64, outerG float64, outerB float64, outerA float64, centerX float64, centerY float64, startRadius float64, endRadius float64) View {
+	requireBridge()
 	ptr := _SUIRadialGradient(innerR, innerG, innerB, innerA, outerR, outerG, outerB, outerA, centerX, centerY, startRadius, endRadius)
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // meshGradient4Data creates a four-corner mesh gradient view from comma-separated RGBA values.
 func meshGradient4Data(data string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(data, func(dataC *byte) {
 		ptr = _SUIMeshGradient4(dataC)
@@ -119,6 +134,7 @@ func meshGradient4Data(data string) View {
 
 // Link creates a navigation link that opens a URL.
 func Link(title string, url string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		withCString(url, func(urlC *byte) {
@@ -130,6 +146,7 @@ func Link(title string, url string) View {
 
 // Gauge displays a static value within a range. For a Gauge bound to reactive state, use FloatGauge. Naming rule: the Float* prefix marks the reactive (*FloatState-bound) variant of an otherwise static view; reactive variants take the label first followed by the bound state.
 func Gauge(value float64, label string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		ptr = _SUIGauge(value, labelC)
@@ -139,6 +156,7 @@ func Gauge(value float64, label string) View {
 
 // VStack arranges child views in a vertical stack.
 func VStack(children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -153,6 +171,7 @@ func VStack(children ...Viewable) View {
 
 // VStackSpaced arranges child views in a vertical stack with explicit spacing.
 func VStackSpaced(spacing float64, children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -167,6 +186,7 @@ func VStackSpaced(spacing float64, children ...Viewable) View {
 
 // VStackAligned arranges child views in a vertical stack with explicit horizontal alignment.
 func VStackAligned(alignment HorizontalAlignment, children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -181,6 +201,7 @@ func VStackAligned(alignment HorizontalAlignment, children ...Viewable) View {
 
 // VStackAlignedSpaced arranges child views in a vertical stack with explicit alignment and spacing.
 func VStackAlignedSpaced(alignment HorizontalAlignment, spacing float64, children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -195,6 +216,7 @@ func VStackAlignedSpaced(alignment HorizontalAlignment, spacing float64, childre
 
 // HStack arranges child views in a horizontal stack.
 func HStack(children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -209,6 +231,7 @@ func HStack(children ...Viewable) View {
 
 // HStackSpaced arranges child views in a horizontal stack with explicit spacing.
 func HStackSpaced(spacing float64, children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -223,6 +246,7 @@ func HStackSpaced(spacing float64, children ...Viewable) View {
 
 // HStackAligned arranges child views in a horizontal stack with explicit vertical alignment.
 func HStackAligned(alignment VerticalAlignment, children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -237,6 +261,7 @@ func HStackAligned(alignment VerticalAlignment, children ...Viewable) View {
 
 // HStackAlignedSpaced arranges child views in a horizontal stack with explicit alignment and spacing.
 func HStackAlignedSpaced(alignment VerticalAlignment, spacing float64, children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -251,6 +276,7 @@ func HStackAlignedSpaced(alignment VerticalAlignment, spacing float64, children 
 
 // GroupBox creates a titled group box containing the given content.
 func GroupBox(label string, content Viewable) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		ptr = _SUIGroupBox(labelC, content.viewPtr())
@@ -261,6 +287,7 @@ func GroupBox(label string, content Viewable) View {
 
 // ScrollView wraps content in a vertically scrollable container.
 func ScrollView(content Viewable) View {
+	requireBridge()
 	ptr := _SUIScrollView(content.viewPtr())
 	runtime.KeepAlive(content)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -268,6 +295,7 @@ func ScrollView(content Viewable) View {
 
 // ScrollViewReader wraps content with IntState-backed programmatic scrolling. Tag descendants with ID; position 0 means no scroll target.
 func ScrollViewReader(position *IntState, anchor ScrollAnchor, content Viewable) View {
+	requireBridge()
 	ptr := _SUIScrollViewReader(position.ptr, int32(anchor), content.viewPtr())
 	runtime.KeepAlive(position)
 	runtime.KeepAlive(content)
@@ -276,6 +304,7 @@ func ScrollViewReader(position *IntState, anchor ScrollAnchor, content Viewable)
 
 // ScrollViewPosition adds point-based scrolling to an existing ScrollView on macOS 15 or later. Each y.Set requests a vertical content offset, even when unchanged; negative or non-finite values leave the user position alone. Earlier systems leave content unchanged. Observe actual offsets with OnScrollGeometryChange. Call Set on the main thread.
 func ScrollViewPosition(y *FloatState, content Viewable) View {
+	requireBridge()
 	ptr := _SUIScrollViewPosition(y.ptr, content.viewPtr())
 	runtime.KeepAlive(y)
 	runtime.KeepAlive(content)
@@ -284,6 +313,7 @@ func ScrollViewPosition(y *FloatState, content Viewable) View {
 
 // ScrollViewStringReader scrolls to descendants tagged with IDString. Each position.Set requests scrolling even when unchanged; an empty string leaves the user position alone. Call Set on the main thread.
 func ScrollViewStringReader(position *StringState, anchor ScrollAnchor, content Viewable) View {
+	requireBridge()
 	ptr := _SUIScrollViewStringReader(position.ptr, int32(anchor), content.viewPtr())
 	runtime.KeepAlive(position)
 	runtime.KeepAlive(content)
@@ -292,6 +322,7 @@ func ScrollViewStringReader(position *StringState, anchor ScrollAnchor, content 
 
 // ZStack overlays child views back to front.
 func ZStack(children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -306,6 +337,7 @@ func ZStack(children ...Viewable) View {
 
 // LazyVStack arranges child views in a vertical stack with lazy rendering.
 func LazyVStack(children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -320,6 +352,7 @@ func LazyVStack(children ...Viewable) View {
 
 // LazyHStack arranges child views in a horizontal stack with lazy rendering.
 func LazyHStack(children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -334,6 +367,7 @@ func LazyHStack(children ...Viewable) View {
 
 // List displays rows of data with platform-appropriate styling.
 func List(children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -348,6 +382,7 @@ func List(children ...Viewable) View {
 
 // SelectableList displays tagged rows and binds the selected tag to an IntState. Use Tag on rows; 0 means no selection.
 func SelectableList(selection *IntState, children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -362,6 +397,7 @@ func SelectableList(selection *IntState, children ...Viewable) View {
 
 // Form groups controls for data entry.
 func Form(children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -376,6 +412,7 @@ func Form(children ...Viewable) View {
 
 // Section groups content with a header label.
 func Section(header string, content Viewable) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(header, func(headerC *byte) {
 		ptr = _SUISection(headerC, content.viewPtr())
@@ -386,6 +423,7 @@ func Section(header string, content Viewable) View {
 
 // SectionExpanded groups content with a header label and a BoolState-backed disclosure state.
 func SectionExpanded(header string, expanded *BoolState, content Viewable) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(header, func(headerC *byte) {
 		ptr = _SUISectionExpanded(headerC, expanded.ptr, content.viewPtr())
@@ -397,6 +435,7 @@ func SectionExpanded(header string, expanded *BoolState, content Viewable) View 
 
 // DisclosureGroupView creates a disclosure group with a custom label view and BoolState-backed expansion state.
 func DisclosureGroupView(label Viewable, expanded *BoolState, content Viewable) View {
+	requireBridge()
 	ptr := _SUIDisclosureGroupView(label.viewPtr(), expanded.ptr, content.viewPtr())
 	runtime.KeepAlive(label)
 	runtime.KeepAlive(expanded)
@@ -406,6 +445,7 @@ func DisclosureGroupView(label Viewable, expanded *BoolState, content Viewable) 
 
 // SectionExpandedView groups content with a custom header view and a BoolState-backed disclosure state.
 func SectionExpandedView(header Viewable, expanded *BoolState, content Viewable) View {
+	requireBridge()
 	ptr := _SUISectionExpandedView(header.viewPtr(), expanded.ptr, content.viewPtr())
 	runtime.KeepAlive(header)
 	runtime.KeepAlive(expanded)
@@ -415,6 +455,7 @@ func SectionExpandedView(header Viewable, expanded *BoolState, content Viewable)
 
 // TabView presents multiple child views as tabs.
 func TabView(children ...Viewable) View {
+	requireBridge()
 	ptrs := make([]uintptr, len(children))
 	for i, c := range children {
 		ptrs[i] = c.viewPtr()
@@ -429,6 +470,7 @@ func TabView(children ...Viewable) View {
 
 // Button creates a clickable button with a text label.
 func Button(label string, action func()) View {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
@@ -441,6 +483,7 @@ func Button(label string, action func()) View {
 
 // ButtonView creates a clickable button using a custom label view.
 func ButtonView(label Viewable, action func()) View {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIButtonView(label.viewPtr(), actionID)
@@ -452,6 +495,7 @@ func ButtonView(label Viewable, action func()) View {
 
 // ButtonWithImage creates a clickable button with an SF Symbol icon.
 func ButtonWithImage(systemName string, action func()) View {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	withCString(systemName, func(systemNameC *byte) {
@@ -464,6 +508,7 @@ func ButtonWithImage(systemName string, action func()) View {
 
 // ButtonWithLabel creates a clickable button with both text and an SF Symbol icon.
 func ButtonWithLabel(text string, systemImage string, action func()) View {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	withCString(text, func(textC *byte) {
@@ -478,6 +523,7 @@ func ButtonWithLabel(text string, systemImage string, action func()) View {
 
 // PasteButton inserts the current plain-text clipboard string into a StringState when pressed.
 func PasteButton(label string, state *StringState) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		ptr = _SUIPasteButton(labelC, state.ptr)
@@ -488,6 +534,7 @@ func PasteButton(label string, state *StringState) View {
 
 // ClipboardWriteString writes s to the plain-text clipboard.
 func ClipboardWriteString(s string) error {
+	requireBridge()
 	if !Available() {
 		return fmt.Errorf("clipboard write string: bridge not available")
 	}
@@ -503,6 +550,7 @@ func ClipboardWriteString(s string) error {
 
 // CopyText writes text to the plain-text clipboard.
 func CopyText(text string) {
+	requireBridge()
 	withCString(text, func(textC *byte) {
 		_SUIClipboardWriteString(textC)
 	})
@@ -510,6 +558,7 @@ func CopyText(text string) {
 
 // CopyButton creates a button that writes text to the plain-text clipboard.
 func CopyButton(label, text string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		withCString(text, func(textC *byte) {
@@ -521,6 +570,7 @@ func CopyButton(label, text string) View {
 
 // ShareLink creates a share button for a concrete URL.
 func ShareLink(title string, url string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		withCString(url, func(urlC *byte) {
@@ -532,6 +582,7 @@ func ShareLink(title string, url string) View {
 
 // ShareLinkItemRaw creates a share button from a normalized payload kind and value.
 func ShareLinkItemRaw(title string, kind string, value string, filePath string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		withCString(kind, func(kindC *byte) {
@@ -547,6 +598,7 @@ func ShareLinkItemRaw(title string, kind string, value string, filePath string) 
 
 // Toggle creates a toggle switch bound to an IntState (0=off, nonzero=on).
 func Toggle(label string, state *IntState, onChange func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
@@ -560,6 +612,7 @@ func Toggle(label string, state *IntState, onChange func()) View {
 
 // TextField creates a text input field bound to a StringState.
 func TextField(placeholder string, state *StringState, onSubmit func()) View {
+	requireBridge()
 	onSubmitID := registerCallback(onSubmit)
 	var ptr uintptr
 	withCString(placeholder, func(placeholderC *byte) {
@@ -573,6 +626,7 @@ func TextField(placeholder string, state *StringState, onSubmit func()) View {
 
 // TextFieldCallbacks creates a text input field bound to a StringState with change and submit callbacks.
 func TextFieldCallbacks(placeholder string, state *StringState, onChange func(), onSubmit func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	onSubmitID := registerCallback(onSubmit)
 	var ptr uintptr
@@ -588,6 +642,7 @@ func TextFieldCallbacks(placeholder string, state *StringState, onChange func(),
 
 // TextFieldSelection creates a text input field bound to a StringState plus explicit UTF-16 selection state.
 func TextFieldSelection(placeholder string, state *StringState, selection *TextSelectionState, onSubmit func()) View {
+	requireBridge()
 	onSubmitID := registerCallback(onSubmit)
 	var ptr uintptr
 	withCString(placeholder, func(placeholderC *byte) {
@@ -601,6 +656,7 @@ func TextFieldSelection(placeholder string, state *StringState, selection *TextS
 
 // TextFieldCallbacksSelection creates a text input field bound to a StringState plus explicit UTF-16 selection state with change and submit callbacks.
 func TextFieldCallbacksSelection(placeholder string, state *StringState, selection *TextSelectionState, onChange func(), onSubmit func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	onSubmitID := registerCallback(onSubmit)
 	var ptr uintptr
@@ -616,6 +672,7 @@ func TextFieldCallbacksSelection(placeholder string, state *StringState, selecti
 
 // SecureField creates a password input field bound to a StringState.
 func SecureField(placeholder string, state *StringState, onSubmit func()) View {
+	requireBridge()
 	onSubmitID := registerCallback(onSubmit)
 	var ptr uintptr
 	withCString(placeholder, func(placeholderC *byte) {
@@ -629,6 +686,7 @@ func SecureField(placeholder string, state *StringState, onSubmit func()) View {
 
 // SecureFieldCallbacks creates a password input field bound to a StringState with change and submit callbacks.
 func SecureFieldCallbacks(placeholder string, state *StringState, onChange func(), onSubmit func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	onSubmitID := registerCallback(onSubmit)
 	var ptr uintptr
@@ -644,6 +702,7 @@ func SecureFieldCallbacks(placeholder string, state *StringState, onChange func(
 
 // SecureFieldSelection creates a password input field bound to a StringState plus explicit UTF-16 selection state.
 func SecureFieldSelection(placeholder string, state *StringState, selection *TextSelectionState, onSubmit func()) View {
+	requireBridge()
 	onSubmitID := registerCallback(onSubmit)
 	var ptr uintptr
 	withCString(placeholder, func(placeholderC *byte) {
@@ -657,6 +716,7 @@ func SecureFieldSelection(placeholder string, state *StringState, selection *Tex
 
 // SecureFieldCallbacksSelection creates a password input field bound to a StringState plus explicit UTF-16 selection state with change and submit callbacks.
 func SecureFieldCallbacksSelection(placeholder string, state *StringState, selection *TextSelectionState, onChange func(), onSubmit func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	onSubmitID := registerCallback(onSubmit)
 	var ptr uintptr
@@ -672,6 +732,7 @@ func SecureFieldCallbacksSelection(placeholder string, state *StringState, selec
 
 // TextEditor creates a multiline text editor bound to a StringState.
 func TextEditor(state *StringState) View {
+	requireBridge()
 	ptr := _SUITextEditor(state.ptr)
 	runtime.KeepAlive(state)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -679,6 +740,7 @@ func TextEditor(state *StringState) View {
 
 // TextEditorOnChange creates a multiline text editor bound to a StringState with a change callback.
 func TextEditorOnChange(state *StringState, onChange func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	var ptr uintptr
 	ptr = _SUITextEditorOnChange(state.ptr, onChangeID)
@@ -690,6 +752,7 @@ func TextEditorOnChange(state *StringState, onChange func()) View {
 
 // TextEditorSelection creates a multiline text editor bound to a StringState plus explicit UTF-16 selection state.
 func TextEditorSelection(state *StringState, selection *TextSelectionState) View {
+	requireBridge()
 	ptr := _SUITextEditorSelection(state.ptr, selection.ptr)
 	runtime.KeepAlive(state)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -697,6 +760,7 @@ func TextEditorSelection(state *StringState, selection *TextSelectionState) View
 
 // TextEditorOnChangeSelection creates a multiline text editor bound to a StringState plus explicit UTF-16 selection state with a change callback.
 func TextEditorOnChangeSelection(state *StringState, selection *TextSelectionState, onChange func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	var ptr uintptr
 	ptr = _SUITextEditorOnChangeSelection(state.ptr, selection.ptr, onChangeID)
@@ -708,6 +772,7 @@ func TextEditorOnChangeSelection(state *StringState, selection *TextSelectionSta
 
 // Slider creates a slider bound to an IntState within a range.
 func Slider(label string, state *IntState, min float64, max float64, onChange func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
@@ -721,6 +786,7 @@ func Slider(label string, state *IntState, min float64, max float64, onChange fu
 
 // PhaseAnimator creates a phase-driven view sequence.
 func PhaseAnimator(phases []int32, content func(value int) View, animation AnimationKind) View {
+	requireBridge()
 	contentID := registerViewBuilder(content)
 	vals := phases
 	var head *int32
@@ -735,6 +801,7 @@ func PhaseAnimator(phases []int32, content func(value int) View, animation Anima
 
 // PhaseAnimatorTrigger creates a phase-driven view sequence that restarts when trigger changes.
 func PhaseAnimatorTrigger(phases []int32, trigger int32, content func(value int) View, animation AnimationKind) View {
+	requireBridge()
 	contentID := registerViewBuilder(content)
 	vals := phases
 	var head *int32
@@ -749,6 +816,7 @@ func PhaseAnimatorTrigger(phases []int32, trigger int32, content func(value int)
 
 // SliderTickContentForEach creates slider tick content from integer values.
 func SliderTickContentForEach(values []int32, id int32, content func(value int) View) View {
+	requireBridge()
 	contentID := registerViewBuilder(content)
 	vals := values
 	var head *int32
@@ -763,6 +831,7 @@ func SliderTickContentForEach(values []int32, id int32, content func(value int) 
 
 // PickerSegmented creates a segmented picker bound to an IntState.
 func PickerSegmented(label string, state *IntState, options Viewable, onChange func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
@@ -777,6 +846,7 @@ func PickerSegmented(label string, state *IntState, options Viewable, onChange f
 
 // Stepper creates an increment/decrement control bound to an IntState.
 func Stepper(label string, state *IntState, min int, max int, onChange func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
@@ -790,6 +860,7 @@ func Stepper(label string, state *IntState, min int, max int, onChange func()) V
 
 // DynamicView creates a view whose content is rebuilt by a Go callback whenever the observed IntState changes.
 func DynamicView(state *IntState, builder func(value int) View) View {
+	requireBridge()
 	builderID := registerViewBuilder(builder)
 	var ptr uintptr
 	ptr = _SUIDynamicView(state.ptr, builderID)
@@ -801,6 +872,7 @@ func DynamicView(state *IntState, builder func(value int) View) View {
 
 // AnimatedDynamicView creates a view with animated transitions between states.
 func AnimatedDynamicView(state *IntState, transition Transition, builder func(value int) View) View {
+	requireBridge()
 	builderID := registerViewBuilder(builder)
 	var ptr uintptr
 	ptr = _SUIAnimatedDynamicView(state.ptr, int32(transition), builderID)
@@ -812,6 +884,7 @@ func AnimatedDynamicView(state *IntState, transition Transition, builder func(va
 
 // DynamicBoolView creates a view whose content is rebuilt by a Go callback whenever the observed BoolState changes.
 func DynamicBoolView(state *BoolState, builder func(value bool) View) View {
+	requireBridge()
 	builderID := registerBoolViewBuilder(builder)
 	var ptr uintptr
 	ptr = _SUIDynamicBoolView(state.ptr, builderID)
@@ -823,6 +896,7 @@ func DynamicBoolView(state *BoolState, builder func(value bool) View) View {
 
 // AnimatedDynamicBoolView creates a BoolState-driven view with animated transitions.
 func AnimatedDynamicBoolView(state *BoolState, transition Transition, builder func(value bool) View) View {
+	requireBridge()
 	builderID := registerBoolViewBuilder(builder)
 	var ptr uintptr
 	ptr = _SUIAnimatedDynamicBoolView(state.ptr, int32(transition), builderID)
@@ -834,6 +908,7 @@ func AnimatedDynamicBoolView(state *BoolState, transition Transition, builder fu
 
 // DynamicFloatView creates a view whose content is rebuilt by a Go callback whenever the observed FloatState changes.
 func DynamicFloatView(state *FloatState, builder func(value float64) View) View {
+	requireBridge()
 	builderID := registerFloatViewBuilder(builder)
 	var ptr uintptr
 	ptr = _SUIDynamicFloatView(state.ptr, builderID)
@@ -845,6 +920,7 @@ func DynamicFloatView(state *FloatState, builder func(value float64) View) View 
 
 // AnimatedDynamicFloatView creates a FloatState-driven view with animated transitions.
 func AnimatedDynamicFloatView(state *FloatState, transition Transition, builder func(value float64) View) View {
+	requireBridge()
 	builderID := registerFloatViewBuilder(builder)
 	var ptr uintptr
 	ptr = _SUIAnimatedDynamicFloatView(state.ptr, int32(transition), builderID)
@@ -856,6 +932,7 @@ func AnimatedDynamicFloatView(state *FloatState, transition Transition, builder 
 
 // NavigationStack wraps content in a navigation container.
 func NavigationStack(content Viewable) View {
+	requireBridge()
 	ptr := _SUINavigationStack(content.viewPtr())
 	runtime.KeepAlive(content)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -863,6 +940,7 @@ func NavigationStack(content Viewable) View {
 
 // NavigationSplitView presents sidebar and detail content in a split navigation interface.
 func NavigationSplitView(sidebar Viewable, detail Viewable) View {
+	requireBridge()
 	ptr := _SUINavigationSplitView(sidebar.viewPtr(), detail.viewPtr())
 	runtime.KeepAlive(sidebar)
 	runtime.KeepAlive(detail)
@@ -871,6 +949,7 @@ func NavigationSplitView(sidebar Viewable, detail Viewable) View {
 
 // NavigationSplitViewTriple presents sidebar, content, and detail columns in a split navigation interface.
 func NavigationSplitViewTriple(sidebar Viewable, content Viewable, detail Viewable) View {
+	requireBridge()
 	ptr := _SUINavigationSplitViewTriple(sidebar.viewPtr(), content.viewPtr(), detail.viewPtr())
 	runtime.KeepAlive(sidebar)
 	runtime.KeepAlive(content)
@@ -880,6 +959,7 @@ func NavigationSplitViewTriple(sidebar Viewable, content Viewable, detail Viewab
 
 // NavigationSplitViewVisibility presents sidebar and detail content with IntState-backed column visibility.
 func NavigationSplitViewVisibility(visibility *IntState, sidebar Viewable, detail Viewable) View {
+	requireBridge()
 	ptr := _SUINavigationSplitViewVisibility(visibility.ptr, sidebar.viewPtr(), detail.viewPtr())
 	runtime.KeepAlive(visibility)
 	runtime.KeepAlive(sidebar)
@@ -889,6 +969,7 @@ func NavigationSplitViewVisibility(visibility *IntState, sidebar Viewable, detai
 
 // NavigationSplitViewTripleVisibility presents three columns with IntState-backed column visibility.
 func NavigationSplitViewTripleVisibility(visibility *IntState, sidebar Viewable, content Viewable, detail Viewable) View {
+	requireBridge()
 	ptr := _SUINavigationSplitViewTripleVisibility(visibility.ptr, sidebar.viewPtr(), content.viewPtr(), detail.viewPtr())
 	runtime.KeepAlive(visibility)
 	runtime.KeepAlive(sidebar)
@@ -899,6 +980,7 @@ func NavigationSplitViewTripleVisibility(visibility *IntState, sidebar Viewable,
 
 // Menu creates a dropdown menu with the given label and content.
 func Menu(label string, content Viewable) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		ptr = _SUIMenu(labelC, content.viewPtr())
@@ -909,6 +991,7 @@ func Menu(label string, content Viewable) View {
 
 // MenuView creates a dropdown menu with a custom label view and content.
 func MenuView(label Viewable, content Viewable) View {
+	requireBridge()
 	ptr := _SUIMenuView(label.viewPtr(), content.viewPtr())
 	runtime.KeepAlive(label)
 	runtime.KeepAlive(content)
@@ -917,6 +1000,7 @@ func MenuView(label Viewable, content Viewable) View {
 
 // GeometryReader creates a view whose content is built with the available width and height.
 func GeometryReader(builder func(width, height float64) View) View {
+	requireBridge()
 	builderID := registerGeometryBuilder(builder)
 	var ptr uintptr
 	ptr = _SUIGeometryReader(builderID)
@@ -927,6 +1011,7 @@ func GeometryReader(builder func(width, height float64) View) View {
 
 // PickerMenu creates a dropdown menu picker bound to an IntState.
 func PickerMenu(label string, state *IntState, options Viewable, onChange func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
@@ -941,6 +1026,7 @@ func PickerMenu(label string, state *IntState, options Viewable, onChange func()
 
 // NavigationLink creates a link to a destination view within a NavigationStack.
 func NavigationLink(label string, destination Viewable) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		ptr = _SUINavigationLink(labelC, destination.viewPtr())
@@ -951,6 +1037,7 @@ func NavigationLink(label string, destination Viewable) View {
 
 // ColorPicker creates a color picker bound to a ColorState.
 func ColorPicker(label string, state *ColorState, onChange func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
@@ -964,6 +1051,7 @@ func ColorPicker(label string, state *ColorState, onChange func()) View {
 
 // DatePicker creates a date picker bound to a DateState.
 func DatePicker(label string, state *DateState, onChange func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
@@ -977,6 +1065,7 @@ func DatePicker(label string, state *DateState, onChange func()) View {
 
 // DatePickerOptions creates a date picker with min/max epoch-second bounds and component flags.
 func DatePickerOptions(label string, state *DateState, min float64, max float64, enableDate bool, enableTime bool, onChange func()) View {
+	requireBridge()
 	var enableDateV int32
 	if enableDate {
 		enableDateV = 1
@@ -998,6 +1087,7 @@ func DatePickerOptions(label string, state *DateState, min float64, max float64,
 
 // FloatSlider creates a slider bound to a FloatState within a range.
 func FloatSlider(label string, state *FloatState, min float64, max float64, onChange func()) View {
+	requireBridge()
 	onChangeID := registerCallback(onChange)
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
@@ -1011,6 +1101,7 @@ func FloatSlider(label string, state *FloatState, min float64, max float64, onCh
 
 // FloatGauge displays a gauge bound to a FloatState. As a reactive Float* variant the arguments are label first, then the bound state and range; the static Gauge takes value first because it has no bound state.
 func FloatGauge(label string, state *FloatState, min float64, max float64) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		ptr = _SUIFloatGauge(labelC, state.ptr, min, max)
@@ -1021,6 +1112,7 @@ func FloatGauge(label string, state *FloatState, min float64, max float64) View 
 
 // FloatProgressView displays a progress bar bound to a FloatState.
 func FloatProgressView(state *FloatState, total float64) View {
+	requireBridge()
 	ptr := _SUIFloatProgressView(state.ptr, total)
 	runtime.KeepAlive(state)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1028,30 +1120,35 @@ func FloatProgressView(state *FloatState, total float64) View {
 
 // Circle creates a circle shape filling available space.
 func Circle() ShapeView {
+	requireBridge()
 	ptr := _SUICircle()
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
 }
 
 // Rectangle creates a rectangle shape filling available space.
 func Rectangle() ShapeView {
+	requireBridge()
 	ptr := _SUIRectangle()
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
 }
 
 // RoundedRectangle creates a rounded rectangle shape.
 func RoundedRectangle(cornerRadius float64) ShapeView {
+	requireBridge()
 	ptr := _SUIRoundedRectangle(cornerRadius)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
 }
 
 // Capsule creates a capsule shape.
 func Capsule() ShapeView {
+	requireBridge()
 	ptr := _SUICapsule()
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
 }
 
 // Text creates a text view displaying the given string.
 func Text(s string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(s, func(sC *byte) {
 		ptr = _SUIText(sC)
@@ -1061,6 +1158,7 @@ func Text(s string) TextView {
 
 // TextTimerInterval creates a timer text view from Unix epoch seconds; pass 0 for pauseTime to omit it.
 func TextTimerInterval(start float64, end float64, pauseTime float64, countsDown bool, showsHours bool) TextView {
+	requireBridge()
 	var countsDownV int32
 	if countsDown {
 		countsDownV = 1
@@ -1075,6 +1173,7 @@ func TextTimerInterval(start float64, end float64, pauseTime float64, countsDown
 
 // Label creates a label with text and an SF Symbol icon.
 func Label(text string, systemImage string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(text, func(textC *byte) {
 		withCString(systemImage, func(systemImageC *byte) {
@@ -1086,6 +1185,7 @@ func Label(text string, systemImage string) TextView {
 
 // TextFrom creates a text view that reactively displays an IntState value.
 func TextFrom(state *IntState) TextView {
+	requireBridge()
 	ptr := _SUITextFromState(state.ptr)
 	runtime.KeepAlive(state)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1093,6 +1193,7 @@ func TextFrom(state *IntState) TextView {
 
 // TextFromString creates a text view that reactively displays a StringState value.
 func TextFromString(state *StringState) TextView {
+	requireBridge()
 	ptr := _SUITextFromStringState(state.ptr)
 	runtime.KeepAlive(state)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1269,6 +1370,7 @@ type nativeTableSpec struct {
 // NativeTable shows string rows in a native-backed table with selection and sort state.
 // Selection and sortColumn are one-based; zero means none.
 func NativeTable(selection, sortColumn *IntState, sortAscending *BoolState, rows [][]string, columns ...NativeTableColumnSpec) View {
+	requireBridge()
 	spec := nativeTableSpec{
 		Columns: append([]NativeTableColumnSpec(nil), columns...),
 		Rows:    append([][]string(nil), rows...),

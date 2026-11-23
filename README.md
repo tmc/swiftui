@@ -32,6 +32,14 @@ that panics when it is called. `swiftui.MissingSymbols()` reports the names
 that were not found, so check it after loading rather than trusting a load
 that succeeded.
 
+Build with `-tags swiftui_lazy_bridge` to defer loading the root bridge until
+the first legacy view, state, or diagnostic call. Root file panels, system
+sound, and a bare menu-bar item with no hosted content can run before the
+bridge loads. The default build still loads the bridge during import. In a
+lazy build, preset `Font` variables describe their fonts before the bridge is
+available. Use `Err()` to check availability instead of comparing a preset
+with the zero `Font` value.
+
 ## Quick start
 
 ```go

@@ -79,10 +79,15 @@ func checkBareStatus(mode string) error {
 	defer setImpl(method, old)
 	defer func() { button.Send(sel("release")) }()
 
-	if !errors.Is(OpenWindow("unknown"), ErrAppNotRunning) {
+	if (!lazyBridge || mode == "legacy") && !errors.Is(OpenWindow("unknown"), ErrAppNotRunning) {
 		return fmt.Errorf("OpenWindow before Run did not report ErrAppNotRunning")
 	}
 	if mode == "native" {
+		if lazyBridge {
+			if err := checkBridgeDeferred(); err != nil {
+				return err
+			}
+		}
 		_SUIRunApp = func(int32, uintptr, *byte, float64, float64, int32, *byte, *byte, uintptr, float64, float64, int32) {
 			panic("native runner entered SUIRunApp")
 		}
@@ -173,6 +178,12 @@ func checkBareStatus(mode string) error {
 	if mode == "native" {
 		if err := RunMenuBar(config, View{}); err != nil {
 			return err
+		}
+		if lazyBridge {
+			if err := checkBridgeDeferred(); err != nil {
+				return err
+			}
+			fmt.Println("lazy root: no project image after bare status app")
 		}
 		if activeBareStatus.Load() != nil || !errors.Is(OpenWindow("unknown"), ErrAppNotRunning) {
 			return fmt.Errorf("native application retained status route after stop")

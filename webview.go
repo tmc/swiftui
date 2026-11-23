@@ -26,6 +26,7 @@ func (p *WebPage) Pointer() uintptr {
 //
 // Deprecated: Use webkit.NewWebPage from swift-bridge/webkit instead.
 func NewWebPage() *WebPage {
+	requireBridge()
 	ptr := _SUIWebPageCreate()
 	return &WebPage{ptr: ptr, retained: newRetained(ptr)}
 }
@@ -43,6 +44,7 @@ func NewWebPageURL(url string) *WebPage {
 //
 // Deprecated: Use webkit.WebPage.LoadURL from swift-bridge/webkit instead.
 func (p *WebPage) LoadURL(url string) {
+	requireBridge()
 	if p == nil || p.ptr == 0 {
 		return
 	}
@@ -55,6 +57,7 @@ func (p *WebPage) LoadURL(url string) {
 //
 // Deprecated: Use webkit.WebPage.Reload from swift-bridge/webkit instead.
 func (p *WebPage) Reload() {
+	requireBridge()
 	if p == nil || p.ptr == 0 {
 		return
 	}

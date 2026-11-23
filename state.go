@@ -12,17 +12,20 @@ type IntState struct {
 
 // NewIntState creates a new reactive integer state with the given initial value.
 func NewIntState(initial int) *IntState {
+	requireBridge()
 	ptr := _SUIStateCreateInt(int32(initial))
 	return &IntState{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // Get returns the current value.
 func (s *IntState) Get() int {
+	requireBridge()
 	return int(_SUIStateGetInt(s.ptr))
 }
 
 // Set updates the value, triggering SwiftUI view updates.
 func (s *IntState) Set(v int) {
+	requireBridge()
 	_SUIStateSetInt(s.ptr, int32(v))
 }
 
@@ -33,6 +36,7 @@ func (s *IntState) SetAnimated(v int) {
 
 // SetAnimatedWith updates the value using the provided animation curve.
 func (s *IntState) SetAnimatedWith(v int, kind AnimationKind) {
+	requireBridge()
 	_SUIStateSetIntAnimatedWith(s.ptr, int32(v), int32(kind))
 }
 
@@ -44,6 +48,7 @@ type StringState struct {
 
 // NewStringState creates a new reactive string state with the given initial value.
 func NewStringState(initial string) *StringState {
+	requireBridge()
 	var ptr uintptr
 	withCString(initial, func(cs *byte) {
 		ptr = _SUIStateCreateString(cs)
@@ -53,6 +58,7 @@ func NewStringState(initial string) *StringState {
 
 // Get returns the current string value.
 func (s *StringState) Get() string {
+	requireBridge()
 	// cStringToGoString is the shared NUL-terminated C string decoder defined
 	// in callback.go (N9).
 	return cStringToGoString(_SUIStateGetString(s.ptr))
@@ -60,6 +66,7 @@ func (s *StringState) Get() string {
 
 // Set updates the string value, triggering SwiftUI view updates.
 func (s *StringState) Set(v string) {
+	requireBridge()
 	withCString(v, func(cs *byte) {
 		_SUIStateSetString(s.ptr, cs)
 	})
@@ -73,22 +80,26 @@ type TextSelectionState struct {
 
 // NewTextSelectionState creates a new reactive UTF-16 text selection range.
 func NewTextSelectionState(start, end int) *TextSelectionState {
+	requireBridge()
 	ptr := _SUIStateCreateTextSelection(int32(start), int32(end))
 	return &TextSelectionState{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // Start returns the current UTF-16 selection start offset.
 func (s *TextSelectionState) Start() int {
+	requireBridge()
 	return int(_SUIStateGetTextSelectionStart(s.ptr))
 }
 
 // End returns the current UTF-16 selection end offset.
 func (s *TextSelectionState) End() int {
+	requireBridge()
 	return int(_SUIStateGetTextSelectionEnd(s.ptr))
 }
 
 // Set updates the UTF-16 selection range.
 func (s *TextSelectionState) Set(start, end int) {
+	requireBridge()
 	_SUIStateSetTextSelection(s.ptr, int32(start), int32(end))
 }
 
@@ -100,24 +111,38 @@ type ColorState struct {
 
 // NewColorState creates a new reactive color state from RGBA values (0.0-1.0).
 func NewColorState(r, g, b, a float64) *ColorState {
+	requireBridge()
 	ptr := _SUIStateCreateColor(r, g, b, a)
 	return &ColorState{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // R returns the red component (0.0-1.0).
-func (s *ColorState) R() float64 { return _SUIStateGetColorR(s.ptr) }
+func (s *ColorState) R() float64 {
+	requireBridge()
+	return _SUIStateGetColorR(s.ptr)
+}
 
 // G returns the green component (0.0-1.0).
-func (s *ColorState) G() float64 { return _SUIStateGetColorG(s.ptr) }
+func (s *ColorState) G() float64 {
+	requireBridge()
+	return _SUIStateGetColorG(s.ptr)
+}
 
 // B returns the blue component (0.0-1.0).
-func (s *ColorState) B() float64 { return _SUIStateGetColorB(s.ptr) }
+func (s *ColorState) B() float64 {
+	requireBridge()
+	return _SUIStateGetColorB(s.ptr)
+}
 
 // A returns the alpha component (0.0-1.0).
-func (s *ColorState) A() float64 { return _SUIStateGetColorA(s.ptr) }
+func (s *ColorState) A() float64 {
+	requireBridge()
+	return _SUIStateGetColorA(s.ptr)
+}
 
 // Set updates the RGBA color values.
 func (s *ColorState) Set(r, g, b, a float64) {
+	requireBridge()
 	_SUIStateSetColor(s.ptr, r, g, b, a)
 }
 
@@ -130,17 +155,20 @@ type DateState struct {
 
 // NewDateState creates a new reactive date state from Unix epoch seconds.
 func NewDateState(epochSeconds float64) *DateState {
+	requireBridge()
 	ptr := _SUIStateCreateDate(epochSeconds)
 	return &DateState{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // Get returns the current date as Unix epoch seconds.
 func (s *DateState) Get() float64 {
+	requireBridge()
 	return _SUIStateGetDate(s.ptr)
 }
 
 // Set updates the date from Unix epoch seconds.
 func (s *DateState) Set(epochSeconds float64) {
+	requireBridge()
 	_SUIStateSetDate(s.ptr, epochSeconds)
 }
 
@@ -152,17 +180,20 @@ type FloatState struct {
 
 // NewFloatState creates a new reactive float64 state with the given initial value.
 func NewFloatState(initial float64) *FloatState {
+	requireBridge()
 	ptr := _SUIStateCreateFloat(initial)
 	return &FloatState{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // Get returns the current float64 value.
 func (s *FloatState) Get() float64 {
+	requireBridge()
 	return _SUIStateGetFloat(s.ptr)
 }
 
 // Set updates the float64 value, triggering SwiftUI view updates.
 func (s *FloatState) Set(v float64) {
+	requireBridge()
 	_SUIStateSetFloat(s.ptr, v)
 }
 
@@ -173,6 +204,7 @@ func (s *FloatState) SetAnimated(v float64) {
 
 // SetAnimatedWith updates the float64 value using the provided animation curve.
 func (s *FloatState) SetAnimatedWith(v float64, kind AnimationKind) {
+	requireBridge()
 	_SUIStateSetFloatAnimatedWith(s.ptr, v, int32(kind))
 }
 
@@ -184,6 +216,7 @@ type BoolState struct {
 
 // NewBoolState creates a new observable boolean state.
 func NewBoolState(initial bool) *BoolState {
+	requireBridge()
 	var v int32
 	if initial {
 		v = 1
@@ -194,11 +227,13 @@ func NewBoolState(initial bool) *BoolState {
 
 // Get returns the current boolean value.
 func (s *BoolState) Get() bool {
+	requireBridge()
 	return _SUIStateGetBool(s.ptr) != 0
 }
 
 // Set updates the boolean value.
 func (s *BoolState) Set(v bool) {
+	requireBridge()
 	var vv int32
 	if v {
 		vv = 1
@@ -213,6 +248,7 @@ func (s *BoolState) SetAnimated(v bool) {
 
 // SetAnimatedWith updates the boolean value using the provided animation curve.
 func (s *BoolState) SetAnimatedWith(v bool, kind AnimationKind) {
+	requireBridge()
 	var vv int32
 	if v {
 		vv = 1

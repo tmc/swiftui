@@ -201,8 +201,12 @@ var appState struct {
 //	insp := swiftui.WindowConfig{ID: "inspector", Title: "Inspector", Root: inspView}
 //	swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{main, insp}})
 func Run(app App) error {
-	if loadErr != nil {
-		return loadErr
+	bareStatus := app.MenuBar != nil && app.MenuBar.Content.ptr == 0 && len(app.Windows) == 0 &&
+		app.Settings == nil && len(app.Commands) == 0 && canRunBareStatus()
+	if !lazyBridge || !bareStatus {
+		if err := Err(); err != nil {
+			return err
+		}
 	}
 	// A Settings scene is an adornment, not a surface: an app with only Settings
 	// has no Dock icon, nothing to show, and no way to quit.
@@ -212,8 +216,7 @@ func Run(app App) error {
 	if err := validateWindowIDs(app); err != nil {
 		return err
 	}
-	if app.MenuBar != nil && app.MenuBar.Content.ptr == 0 && len(app.Windows) == 0 &&
-		app.Settings == nil && len(app.Commands) == 0 && canRunBareStatus() {
+	if bareStatus {
 		return runBareStatus(*app.MenuBar, app.Policy)
 	}
 	runtime.LockOSThread()
@@ -266,6 +269,7 @@ func validateWindowIDs(app App) error {
 // runAppSimple presents at most one window plus an optional menu bar through the
 // single-surface _SUIRunApp bridge entry.
 func runAppSimple(app App) error {
+	requireBridge()
 	var rootPtr uintptr
 	var title string
 	var width, height float64
@@ -525,6 +529,7 @@ func RunWithMenuBar(winConfig WindowConfig, content View, menuConfig MenuBarConf
 // App, plus OpenWindow. Custom command menus, document close/lifecycle
 // callbacks, and recent-document commands are not yet driveable from Go.
 func runScenePlan(planJSON string, views []uintptr) {
+	requireBridge()
 	var head *uintptr
 	if len(views) > 0 {
 		head = &views[0]
@@ -549,17 +554,17 @@ func runScenePlan(planJSON string, views []uintptr) {
 // given id, or nil once the window is opened or focused. The runner is
 // AppKit-backed today rather than direct SwiftUI OpenWindowAction parity.
 func OpenWindow(id string) error {
-	if loadErr != nil {
-		return loadErr
-	}
 	appState.mu.Lock()
 	running, bareStatus := appState.running, appState.bareStatus
 	appState.mu.Unlock()
-	if !running {
-		return ErrAppNotRunning
-	}
 	if bareStatus {
 		return ErrNoWindow
+	}
+	if err := Err(); err != nil {
+		return err
+	}
+	if !running {
+		return ErrAppNotRunning
 	}
 	var ok int32
 	withCString(id, func(sceneID *byte) {
@@ -586,6 +591,7 @@ func UpdateMenuBarLabel(label string) {
 	if updateBareStatus(label, nil, MenuBarLabelStyle{}) {
 		return
 	}
+	requireBridge()
 	withCString(label, func(l *byte) {
 		_SUIUpdateMenuBarLabel(l)
 	})
@@ -597,6 +603,7 @@ func UpdateMenuBarLabelStyled(label string, style MenuBarLabelStyle) {
 	if updateBareStatus(label, nil, style) {
 		return
 	}
+	requireBridge()
 	if _SUIUpdateMenuBarLabelStyled == nil {
 		UpdateMenuBarLabel(label)
 		return
@@ -613,6 +620,7 @@ func UpdateMenuBarStatus(label, systemImage string, style MenuBarLabelStyle) {
 	if updateBareStatus(label, &systemImage, style) {
 		return
 	}
+	requireBridge()
 	if _SUIUpdateMenuBarStatus == nil {
 		UpdateMenuBarLabelStyled(label, style)
 		return

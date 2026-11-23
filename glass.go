@@ -72,6 +72,7 @@ type Namespace struct {
 
 // NewNamespace creates a new SwiftUI namespace handle for glass effect IDs.
 func NewNamespace() *Namespace {
+	requireBridge()
 	ptr := _SUINamespaceCreate()
 	return &Namespace{ptr: ptr, retained: newRetained(ptr)}
 }
@@ -88,6 +89,7 @@ func (ns *Namespace) Release() {
 
 // GlassEffectContainer groups Liquid Glass effects so SwiftUI can blend and morph them together.
 func GlassEffectContainer(content View) View {
+	requireBridge()
 	ptr := _SUIGlassEffectContainer(content.ptr, -1)
 	runtime.KeepAlive(content.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -95,6 +97,7 @@ func GlassEffectContainer(content View) View {
 
 // GlassEffectContainerSpaced groups Liquid Glass effects with explicit container spacing.
 func GlassEffectContainerSpaced(spacing float64, content View) View {
+	requireBridge()
 	ptr := _SUIGlassEffectContainer(content.ptr, spacing)
 	runtime.KeepAlive(content.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -122,6 +125,7 @@ func (v View) GlassEffectIn(glass Glass, shape GlassShape, cornerRadius float64)
 }
 
 func (v View) glassEffect(glass Glass, shape GlassShape, cornerRadius float64) View {
+	requireBridge()
 	var tintSet int32
 	if glass.hasTint {
 		tintSet = 1
@@ -153,6 +157,7 @@ func (v View) glassEffect(glass Glass, shape GlassShape, cornerRadius float64) V
 
 // GlassEffectID assigns an identifier to Liquid Glass effects in the view.
 func (v View) GlassEffectID(id string, namespace *Namespace) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(id, func(idC *byte) {
 		ptr = _SUIViewGlassEffectID(v.ptr, idC, namespace.ptr)
@@ -164,6 +169,7 @@ func (v View) GlassEffectID(id string, namespace *Namespace) View {
 
 // GlassEffectUnion assigns a union identifier to Liquid Glass effects in the view.
 func (v View) GlassEffectUnion(id string, namespace *Namespace) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(id, func(idC *byte) {
 		ptr = _SUIViewGlassEffectUnion(v.ptr, idC, namespace.ptr)
@@ -175,6 +181,7 @@ func (v View) GlassEffectUnion(id string, namespace *Namespace) View {
 
 // GlassEffectTransition assigns the transition used when Liquid Glass effects appear or disappear.
 func (v View) GlassEffectTransition(transition GlassEffectTransitionKind) View {
+	requireBridge()
 	ptr := _SUIViewGlassEffectTransition(v.ptr, int32(transition))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -182,6 +189,7 @@ func (v View) GlassEffectTransition(transition GlassEffectTransitionKind) View {
 
 // GlassButtonStyle applies the standard Liquid Glass button style.
 func (v View) GlassButtonStyle(glass Glass) View {
+	requireBridge()
 	var tintSet int32
 	if glass.hasTint {
 		tintSet = 1
@@ -211,6 +219,7 @@ func (v View) GlassButtonStyle(glass Glass) View {
 
 // GlassProminentButtonStyle applies the prominent Liquid Glass button style.
 func (v View) GlassProminentButtonStyle() View {
+	requireBridge()
 	ptr := _SUIViewGlassProminentButtonStyle(v.ptr)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}

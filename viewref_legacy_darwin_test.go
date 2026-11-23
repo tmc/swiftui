@@ -10,8 +10,8 @@ import (
 )
 
 func TestLegacyViewRefInterop(t *testing.T) {
-	if loadErr != nil {
-		t.Fatal(loadErr)
+	if err := Err(); err != nil {
+		t.Fatal(err)
 	}
 	// The root factory returns a +1 native Box<AnyView>. Its public adopter
 	// still owns release and main-queue handling.

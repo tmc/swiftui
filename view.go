@@ -484,6 +484,7 @@ type FocusNamespace struct {
 
 // NewFocusNamespace creates a new SwiftUI namespace handle for focus routing.
 func NewFocusNamespace() *FocusNamespace {
+	requireBridge()
 	ptr := _SUINamespaceCreate()
 	return &FocusNamespace{ptr: ptr, retained: newRetained(ptr)}
 }
@@ -515,6 +516,7 @@ func RGB(r, g, b float64) Color {
 
 // Padding applies uniform padding around the view.
 func (v View) Padding(amount float64) View {
+	requireBridge()
 	ptr := _SUIViewPadding(v.ptr, amount)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -522,6 +524,7 @@ func (v View) Padding(amount float64) View {
 
 // PaddingEdge applies padding to specific edges.
 func (v View) PaddingEdge(edges Edge, amount float64) View {
+	requireBridge()
 	ptr := _SUIViewPaddingEdge(v.ptr, int32(edges), amount)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -529,13 +532,16 @@ func (v View) PaddingEdge(edges Edge, amount float64) View {
 
 // Font sets the font for the view.
 func (v View) Font(f Font) View {
-	ptr := _SUIViewFont(v.ptr, f.ptr)
+	requireBridge()
+	ptr := _SUIViewFont(v.ptr, f.nativePointer())
+	runtime.KeepAlive(f)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
 }
 
 // Frame sets an explicit width and height for the view.
 func (v View) Frame(width float64, height float64) View {
+	requireBridge()
 	ptr := _SUIViewFrame(v.ptr, width, height)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -543,6 +549,7 @@ func (v View) Frame(width float64, height float64) View {
 
 // MaxFrame sets maximum width/height constraints. Use FrameInfinity (-1) for .infinity, FrameUnset (0) for nil.
 func (v View) MaxFrame(maxWidth float64, maxHeight float64) View {
+	requireBridge()
 	ptr := _SUIViewMaxFrame(v.ptr, maxWidth, maxHeight)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -550,6 +557,7 @@ func (v View) MaxFrame(maxWidth float64, maxHeight float64) View {
 
 // ForegroundStyle sets the foreground color.
 func (v View) ForegroundStyle(c Color) View {
+	requireBridge()
 	ptr := _SUIViewForegroundStyle(v.ptr, c.R, c.G, c.B, c.A)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -557,6 +565,7 @@ func (v View) ForegroundStyle(c Color) View {
 
 // ForegroundStyleNamed sets a named foreground style (primary, secondary, tertiary, quaternary).
 func (v View) ForegroundStyleNamed(name string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(name, func(nameC *byte) {
 		ptr = _SUIViewForegroundStyleName(v.ptr, nameC)
@@ -567,6 +576,7 @@ func (v View) ForegroundStyleNamed(name string) View {
 
 // ButtonStyle sets the button style for the view hierarchy.
 func (v View) ButtonStyle(style ButtonStyleKind) View {
+	requireBridge()
 	ptr := _SUIViewButtonStyle(v.ptr, int32(style))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -574,6 +584,7 @@ func (v View) ButtonStyle(style ButtonStyleKind) View {
 
 // ToggleStyle sets the toggle style for the view hierarchy.
 func (v View) ToggleStyle(style ToggleStyleKind) View {
+	requireBridge()
 	ptr := _SUIViewToggleStyle(v.ptr, int32(style))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -581,6 +592,7 @@ func (v View) ToggleStyle(style ToggleStyleKind) View {
 
 // ControlSize sets the control size for the view hierarchy.
 func (v View) ControlSize(size ControlSize) View {
+	requireBridge()
 	ptr := _SUIViewControlSize(v.ptr, int32(size))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -588,6 +600,7 @@ func (v View) ControlSize(size ControlSize) View {
 
 // ImageScale sets the scale for SF Symbol images.
 func (v View) ImageScale(scale ImageScale) View {
+	requireBridge()
 	ptr := _SUIViewImageScale(v.ptr, int32(scale))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -595,6 +608,7 @@ func (v View) ImageScale(scale ImageScale) View {
 
 // FontWeight sets the font weight for text in the view.
 func (v View) FontWeight(weight Weight) View {
+	requireBridge()
 	ptr := _SUIViewFontWeight(v.ptr, int32(weight))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -602,6 +616,7 @@ func (v View) FontWeight(weight Weight) View {
 
 // FontDesign sets the font design for text in the view.
 func (v View) FontDesign(design Design) View {
+	requireBridge()
 	ptr := _SUIViewFontDesign(v.ptr, int32(design))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -609,6 +624,7 @@ func (v View) FontDesign(design Design) View {
 
 // Opacity sets the opacity of the view (0.0 to 1.0).
 func (v View) Opacity(opacity float64) View {
+	requireBridge()
 	ptr := _SUIViewOpacity(v.ptr, opacity)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -616,6 +632,7 @@ func (v View) Opacity(opacity float64) View {
 
 // Disabled disables user interaction for the view.
 func (v View) Disabled(disabled bool) View {
+	requireBridge()
 	var disabledV int32
 	if disabled {
 		disabledV = 1
@@ -627,6 +644,7 @@ func (v View) Disabled(disabled bool) View {
 
 // Help adds a tooltip to the view.
 func (v View) Help(text string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(text, func(textC *byte) {
 		ptr = _SUIViewHelp(v.ptr, textC)
@@ -637,6 +655,7 @@ func (v View) Help(text string) View {
 
 // Background sets a background color.
 func (v View) Background(c Color) View {
+	requireBridge()
 	ptr := _SUIViewBackground(v.ptr, c.R, c.G, c.B, c.A)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -644,6 +663,7 @@ func (v View) Background(c Color) View {
 
 // BackgroundRoundedRect sets a rounded rectangle background.
 func (v View) BackgroundRoundedRect(c Color, cornerRadius float64) View {
+	requireBridge()
 	ptr := _SUIViewBackgroundRoundedRect(v.ptr, c.R, c.G, c.B, c.A, cornerRadius)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -651,6 +671,7 @@ func (v View) BackgroundRoundedRect(c Color, cornerRadius float64) View {
 
 // ClipRoundedRect clips the view to a rounded rectangle.
 func (v View) ClipRoundedRect(cornerRadius float64) View {
+	requireBridge()
 	ptr := _SUIViewClipRoundedRect(v.ptr, cornerRadius)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -658,6 +679,7 @@ func (v View) ClipRoundedRect(cornerRadius float64) View {
 
 // Overlay places another view on top of this view.
 func (v View) Overlay(overlay Viewable) View {
+	requireBridge()
 	ptr := _SUIViewOverlay(v.ptr, overlay.viewPtr())
 	runtime.KeepAlive(overlay)
 	runtime.KeepAlive(v.retained)
@@ -666,6 +688,7 @@ func (v View) Overlay(overlay Viewable) View {
 
 // Animation applies an animation curve to the view.
 func (v View) Animation(kind AnimationKind) View {
+	requireBridge()
 	ptr := _SUIViewAnimation(v.ptr, int32(kind))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -673,6 +696,7 @@ func (v View) Animation(kind AnimationKind) View {
 
 // AnimationCurve applies a named animation curve with an explicit duration in seconds. Pass 0 to use SwiftUI's default duration. Duration is ignored for spring and bouncy curves.
 func (v View) AnimationCurve(kind AnimationKind, duration float64) View {
+	requireBridge()
 	ptr := _SUIViewAnimationCurve(v.ptr, int32(kind), duration)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -680,6 +704,7 @@ func (v View) AnimationCurve(kind AnimationKind, duration float64) View {
 
 // BackgroundStyle sets a named background style (e.g. "regularMaterial", "windowBackground").
 func (v View) BackgroundStyle(name string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(name, func(nameC *byte) {
 		ptr = _SUIViewBackgroundStyle(v.ptr, nameC)
@@ -690,6 +715,7 @@ func (v View) BackgroundStyle(name string) View {
 
 // LabelsHidden hides labels for controls that support label presentation.
 func (v View) LabelsHidden() View {
+	requireBridge()
 	ptr := _SUIViewLabelsHidden(v.ptr)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -697,6 +723,7 @@ func (v View) LabelsHidden() View {
 
 // ContentShapeRectangle makes the view hit-test as a rectangle.
 func (v View) ContentShapeRectangle() View {
+	requireBridge()
 	ptr := _SUIViewContentShapeRectangle(v.ptr)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -704,6 +731,7 @@ func (v View) ContentShapeRectangle() View {
 
 // TextFieldStyle sets the style for text fields.
 func (v View) TextFieldStyle(style TextFieldStyleKind) View {
+	requireBridge()
 	ptr := _SUIViewTextFieldStyle(v.ptr, int32(style))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -711,6 +739,7 @@ func (v View) TextFieldStyle(style TextFieldStyleKind) View {
 
 // ScrollContentBackgroundHidden hides the native scroll content background for scroll-backed controls such as TextEditor so callers can provide explicit chrome.
 func (v View) ScrollContentBackgroundHidden() View {
+	requireBridge()
 	ptr := _SUIViewScrollContentBackgroundHidden(v.ptr)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -718,6 +747,7 @@ func (v View) ScrollContentBackgroundHidden() View {
 
 // Shadow adds a shadow effect to the view.
 func (v View) Shadow(c Color, radius float64, x float64, y float64) View {
+	requireBridge()
 	ptr := _SUIViewShadow(v.ptr, c.R, c.G, c.B, c.A, radius, x, y)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -725,6 +755,7 @@ func (v View) Shadow(c Color, radius float64, x float64, y float64) View {
 
 // Border adds a border to the view.
 func (v View) Border(c Color, width float64) View {
+	requireBridge()
 	ptr := _SUIViewBorder(v.ptr, c.R, c.G, c.B, c.A, width)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -732,6 +763,7 @@ func (v View) Border(c Color, width float64) View {
 
 // CornerRadius clips the view to a rounded rectangle.
 func (v View) CornerRadius(radius float64) View {
+	requireBridge()
 	ptr := _SUIViewCornerRadius(v.ptr, radius)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -739,6 +771,7 @@ func (v View) CornerRadius(radius float64) View {
 
 // ScaleEffect scales the view uniformly.
 func (v View) ScaleEffect(scale float64) View {
+	requireBridge()
 	ptr := _SUIViewScaleEffect(v.ptr, scale)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -746,6 +779,7 @@ func (v View) ScaleEffect(scale float64) View {
 
 // ScaleEffectAt scales the view around a specific anchor point.
 func (v View) ScaleEffectAt(scale float64, anchor UnitPoint) View {
+	requireBridge()
 	ptr := _SUIViewScaleEffectAnchor(v.ptr, scale, unitPointIndex(anchor))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -753,6 +787,7 @@ func (v View) ScaleEffectAt(scale float64, anchor UnitPoint) View {
 
 // RotationEffect rotates the view by the given angle in degrees.
 func (v View) RotationEffect(degrees float64) View {
+	requireBridge()
 	ptr := _SUIViewRotationEffect(v.ptr, degrees)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -760,6 +795,7 @@ func (v View) RotationEffect(degrees float64) View {
 
 // Offset moves the view by the given x and y distances.
 func (v View) Offset(x float64, y float64) View {
+	requireBridge()
 	ptr := _SUIViewOffset(v.ptr, x, y)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -767,6 +803,7 @@ func (v View) Offset(x float64, y float64) View {
 
 // AllowsHitTesting controls whether the view receives hit-test events.
 func (v View) AllowsHitTesting(enabled bool) View {
+	requireBridge()
 	var enabledV int32
 	if enabled {
 		enabledV = 1
@@ -778,6 +815,7 @@ func (v View) AllowsHitTesting(enabled bool) View {
 
 // OnTapGesture adds a tap gesture handler to the view.
 func (v View) OnTapGesture(action func()) View {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnTapGesture(v.ptr, actionID)
@@ -789,6 +827,7 @@ func (v View) OnTapGesture(action func()) View {
 
 // OnTapGestureCount adds a tap gesture handler that requires the given number of taps. Use 1 for single-tap (equivalent to OnTapGesture), 2 for double-click.
 func (v View) OnTapGestureCount(count int, action func()) View {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnTapGestureCount(v.ptr, int32(count), actionID)
@@ -816,6 +855,7 @@ type DragValue struct {
 
 // OnDragGesture adds a drag handler to the view.
 func (v View) OnDragGesture(minimumDistance float64, action func(DragValue)) View {
+	requireBridge()
 	var actionID uintptr
 	if action != nil {
 		actionID = registerDragCallback(func(x, y, dx, dy float64, phase int32) {
@@ -832,6 +872,7 @@ func (v View) OnDragGesture(minimumDistance float64, action func(DragValue)) Vie
 
 // OnMagnifyGesture adds a magnification handler to the view.
 func (v View) OnMagnifyGesture(minimumScaleDelta float64, action func(float64, GesturePhase)) View {
+	requireBridge()
 	var actionID uintptr
 	if action != nil {
 		actionID = registerMagnifyCallback(func(scale float64, phase int32) {
@@ -856,6 +897,7 @@ type ScrollGeometry struct {
 
 // OnScrollGeometryChange reports scroll offset and content size changes on macOS 15 or later.
 func (v View) OnScrollGeometryChange(action func(ScrollGeometry)) View {
+	requireBridge()
 	var actionID uintptr
 	if action != nil {
 		actionID = registerScrollGeometryCallback(func(offsetX, offsetY, contentW, contentH float64) {
@@ -872,6 +914,7 @@ func (v View) OnScrollGeometryChange(action func(ScrollGeometry)) View {
 
 // Focusable controls whether the view can receive keyboard focus.
 func (v View) Focusable(focusable bool) View {
+	requireBridge()
 	var focusableV int32
 	if focusable {
 		focusableV = 1
@@ -883,6 +926,7 @@ func (v View) Focusable(focusable bool) View {
 
 // Focused binds keyboard focus to a BoolState for explicit focus control.
 func (v View) Focused(state *BoolState) View {
+	requireBridge()
 	ptr := _SUIViewFocused(v.ptr, state.ptr)
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(v.retained)
@@ -891,6 +935,7 @@ func (v View) Focused(state *BoolState) View {
 
 // NavigationTitle sets the navigation title for the view.
 func (v View) NavigationTitle(title string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		ptr = _SUIViewNavigationTitle(v.ptr, titleC)
@@ -901,6 +946,7 @@ func (v View) NavigationTitle(title string) View {
 
 // NavigationSplitViewStyle sets the split view column presentation style.
 func (v View) NavigationSplitViewStyle(style NavigationSplitViewStyleKind) View {
+	requireBridge()
 	ptr := _SUIViewNavigationSplitViewStyle(v.ptr, int32(style))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -908,6 +954,7 @@ func (v View) NavigationSplitViewStyle(style NavigationSplitViewStyleKind) View 
 
 // MenuButtonStyle sets the menu button style for the view hierarchy.
 func (v View) MenuButtonStyle(style MenuButtonStyleKind) View {
+	requireBridge()
 	ptr := _SUIViewMenuButtonStyle(v.ptr, int32(style))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -915,6 +962,7 @@ func (v View) MenuButtonStyle(style MenuButtonStyleKind) View {
 
 // NavigationViewStyle sets the legacy navigation view style.
 func (v View) NavigationViewStyle(style NavigationViewStyleKind) View {
+	requireBridge()
 	ptr := _SUIViewNavigationViewStyle(v.ptr, int32(style))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -922,6 +970,7 @@ func (v View) NavigationViewStyle(style NavigationViewStyleKind) View {
 
 // Collapsible controls whether a section is collapsible.
 func (v View) Collapsible(collapsible bool) View {
+	requireBridge()
 	var collapsibleV int32
 	if collapsible {
 		collapsibleV = 1
@@ -933,6 +982,7 @@ func (v View) Collapsible(collapsible bool) View {
 
 // IsDetailLink marks a navigation link as a detail link.
 func (v View) IsDetailLink(isDetailLink bool) View {
+	requireBridge()
 	var isDetailLinkV int32
 	if isDetailLink {
 		isDetailLinkV = 1
@@ -944,6 +994,7 @@ func (v View) IsDetailLink(isDetailLink bool) View {
 
 // TabItem sets the tab label and icon for use inside a TabView.
 func (v View) TabItem(label string, systemImage string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		withCString(systemImage, func(systemImageC *byte) {
@@ -956,6 +1007,7 @@ func (v View) TabItem(label string, systemImage string) View {
 
 // ToolbarRole sets the semantic toolbar role for the view hierarchy.
 func (v View) ToolbarRole(role ToolbarRole) View {
+	requireBridge()
 	ptr := _SUIViewToolbarRole(v.ptr, int32(role))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -963,6 +1015,7 @@ func (v View) ToolbarRole(role ToolbarRole) View {
 
 // ToolbarItem adds a single toolbar item with the given placement.
 func (v View) ToolbarItem(placement ToolbarItemPlacement, content Viewable) View {
+	requireBridge()
 	ptr := _SUIViewToolbarItem(v.ptr, int32(placement), content.viewPtr())
 	runtime.KeepAlive(content)
 	runtime.KeepAlive(v.retained)
@@ -971,6 +1024,7 @@ func (v View) ToolbarItem(placement ToolbarItemPlacement, content Viewable) View
 
 // KeyboardShortcut binds a keyboard shortcut to a control.
 func (v View) KeyboardShortcut(key string, modifiers ShortcutModifier) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(key, func(keyC *byte) {
 		ptr = _SUIViewKeyboardShortcut(v.ptr, keyC, int32(modifiers))
@@ -981,6 +1035,7 @@ func (v View) KeyboardShortcut(key string, modifiers ShortcutModifier) View {
 
 // Searchable adds a search field bound to a StringState.
 func (v View) Searchable(query *StringState, prompt string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(prompt, func(promptC *byte) {
 		ptr = _SUIViewSearchable(v.ptr, query.ptr, promptC)
@@ -992,6 +1047,7 @@ func (v View) Searchable(query *StringState, prompt string) View {
 
 // PointerStyle sets the pointer cursor style for the view.
 func (v View) PointerStyle(style PointerStyleKind) View {
+	requireBridge()
 	ptr := _SUIViewPointerStyle(v.ptr, int32(style))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -999,6 +1055,7 @@ func (v View) PointerStyle(style PointerStyleKind) View {
 
 // SubmitLabel sets the submit label for text input controls.
 func (v View) SubmitLabel(label SubmitLabelKind) View {
+	requireBridge()
 	ptr := _SUIViewSubmitLabel(v.ptr, int32(label))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1006,6 +1063,7 @@ func (v View) SubmitLabel(label SubmitLabelKind) View {
 
 // Tag assigns an integer tag for selection tracking.
 func (v View) Tag(tag int32) View {
+	requireBridge()
 	ptr := _SUIViewTag(v.ptr, tag)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1013,6 +1071,7 @@ func (v View) Tag(tag int32) View {
 
 // ID assigns a stable integer identity for ScrollViewReader scroll targets.
 func (v View) ID(id int) View {
+	requireBridge()
 	ptr := _SUIViewID(v.ptr, int32(id))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1020,6 +1079,7 @@ func (v View) ID(id int) View {
 
 // IDString assigns a stable string identity for ScrollViewStringReader scroll targets.
 func (v View) IDString(id string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(id, func(idC *byte) {
 		ptr = _SUIViewIDString(v.ptr, idC)
@@ -1030,6 +1090,7 @@ func (v View) IDString(id string) View {
 
 // DefaultScrollAnchor sets the default anchor used when a scroll view chooses an initial target.
 func (v View) DefaultScrollAnchor(anchor ScrollAnchor) View {
+	requireBridge()
 	ptr := _SUIViewDefaultScrollAnchor(v.ptr, int32(anchor))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1037,6 +1098,7 @@ func (v View) DefaultScrollAnchor(anchor ScrollAnchor) View {
 
 // ScrollTargetBehavior sets how a scroll view snaps to its scroll targets.
 func (v View) ScrollTargetBehavior(behavior ScrollTargetBehaviorKind) View {
+	requireBridge()
 	ptr := _SUIViewScrollTargetBehavior(v.ptr, int32(behavior))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1044,6 +1106,7 @@ func (v View) ScrollTargetBehavior(behavior ScrollTargetBehaviorKind) View {
 
 // ScrollTargetLayout marks a layout container as providing scroll targets.
 func (v View) ScrollTargetLayout() View {
+	requireBridge()
 	ptr := _SUIViewScrollTargetLayout(v.ptr)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1051,6 +1114,7 @@ func (v View) ScrollTargetLayout() View {
 
 // ScrollBounceBehavior sets the bounce policy for a scroll view along one axis.
 func (v View) ScrollBounceBehavior(behavior ScrollBounce, axis Axis) View {
+	requireBridge()
 	ptr := _SUIViewScrollBounceBehavior(v.ptr, int32(behavior), int32(axis))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1058,6 +1122,7 @@ func (v View) ScrollBounceBehavior(behavior ScrollBounce, axis Axis) View {
 
 // OnAppear adds an action to perform when the view appears.
 func (v View) OnAppear(action func()) View {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnAppear(v.ptr, actionID)
@@ -1069,6 +1134,7 @@ func (v View) OnAppear(action func()) View {
 
 // OnDisappear adds an action to perform when the view disappears.
 func (v View) OnDisappear(action func()) View {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnDisappear(v.ptr, actionID)
@@ -1080,6 +1146,7 @@ func (v View) OnDisappear(action func()) View {
 
 // Refreshable adds a native refresh action to the view.
 func (v View) Refreshable(action func()) View {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewRefreshable(v.ptr, actionID)
@@ -1091,6 +1158,7 @@ func (v View) Refreshable(action func()) View {
 
 // DraggableText makes a view draggable with a string payload.
 func (v View) DraggableText(text string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(text, func(textC *byte) {
 		ptr = _SUIViewDraggableText(v.ptr, textC)
@@ -1101,6 +1169,7 @@ func (v View) DraggableText(text string) View {
 
 // DraggableURL makes a view draggable with a URL payload.
 func (v View) DraggableURL(url string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(url, func(urlC *byte) {
 		ptr = _SUIViewDraggableURL(v.ptr, urlC)
@@ -1111,6 +1180,7 @@ func (v View) DraggableURL(url string) View {
 
 // DraggableFileURL makes a view draggable with a file URL payload.
 func (v View) DraggableFileURL(path string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(path, func(pathC *byte) {
 		ptr = _SUIViewDraggableFileURL(v.ptr, pathC)
@@ -1121,6 +1191,7 @@ func (v View) DraggableFileURL(path string) View {
 
 // DropDestinationText accepts dropped text payloads.
 func (v View) DropDestinationText(action func(string) bool) View {
+	requireBridge()
 	actionID := registerStringCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewDropDestinationText(v.ptr, actionID)
@@ -1132,6 +1203,7 @@ func (v View) DropDestinationText(action func(string) bool) View {
 
 // DropDestinationURL accepts dropped URL payloads.
 func (v View) DropDestinationURL(action func(string) bool) View {
+	requireBridge()
 	actionID := registerStringCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewDropDestinationURL(v.ptr, actionID)
@@ -1143,6 +1215,7 @@ func (v View) DropDestinationURL(action func(string) bool) View {
 
 // DropDestinationFileURL accepts dropped file URL payloads.
 func (v View) DropDestinationFileURL(action func(string) bool) View {
+	requireBridge()
 	actionID := registerStringCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewDropDestinationFileURL(v.ptr, actionID)
@@ -1154,6 +1227,7 @@ func (v View) DropDestinationFileURL(action func(string) bool) View {
 
 // OnScrollUserActivity reports user scroll tracking, interaction, and deceleration on macOS 15 or later. Idle and programmatic animation report false. Earlier systems leave content unchanged and do not invoke the callback.
 func (v View) OnScrollUserActivity(action func(bool)) View {
+	requireBridge()
 	actionID := registerBoolCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnScrollUserActivity(v.ptr, actionID)
@@ -1165,6 +1239,7 @@ func (v View) OnScrollUserActivity(action func(bool)) View {
 
 // OnHover adds a hover callback. The callback fires when hover state changes.
 func (v View) OnHover(action func()) View {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnHover(v.ptr, actionID)
@@ -1176,6 +1251,7 @@ func (v View) OnHover(action func()) View {
 
 // OnHoverPhase adds a hover callback that reports whether the pointer is inside the view.
 func (v View) OnHoverPhase(action func(bool)) View {
+	requireBridge()
 	actionID := registerBoolCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnHoverPhase(v.ptr, actionID)
@@ -1187,6 +1263,7 @@ func (v View) OnHoverPhase(action func(bool)) View {
 
 // OnHoverLocation adds a hover callback that reports phase and local pointer coordinates.
 func (v View) OnHoverLocation(action func(bool, float64, float64)) View {
+	requireBridge()
 	actionID := registerHoverCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnHoverLocation(v.ptr, actionID)
@@ -1198,6 +1275,7 @@ func (v View) OnHoverLocation(action func(bool, float64, float64)) View {
 
 // Tint applies a tint color to the view.
 func (v View) Tint(c Color) View {
+	requireBridge()
 	ptr := _SUIViewTint(v.ptr, c.R, c.G, c.B, c.A)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1205,6 +1283,7 @@ func (v View) Tint(c Color) View {
 
 // FixedSize prevents the view from expanding beyond its ideal size.
 func (v View) FixedSize() View {
+	requireBridge()
 	ptr := _SUIViewFixedSize(v.ptr)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1212,6 +1291,7 @@ func (v View) FixedSize() View {
 
 // FixedSizeAxis prevents expansion along specific axes.
 func (v View) FixedSizeAxis(horizontal bool, vertical bool) View {
+	requireBridge()
 	var horizontalV int32
 	if horizontal {
 		horizontalV = 1
@@ -1227,6 +1307,7 @@ func (v View) FixedSizeAxis(horizontal bool, vertical bool) View {
 
 // AspectRatio constrains the view to the given aspect ratio. ContentMode: 0=fit, 1=fill.
 func (v View) AspectRatio(ratio float64, contentMode ContentMode) View {
+	requireBridge()
 	ptr := _SUIViewAspectRatio(v.ptr, ratio, int32(contentMode))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1234,6 +1315,7 @@ func (v View) AspectRatio(ratio float64, contentMode ContentMode) View {
 
 // SafeAreaInset attaches content to one edge of the safe area with explicit spacing.
 func (v View) SafeAreaInset(edge Edge, spacing float64, content Viewable) View {
+	requireBridge()
 	ptr := _SUIViewSafeAreaInset(v.ptr, int32(edge), spacing, content.viewPtr())
 	runtime.KeepAlive(content)
 	runtime.KeepAlive(v.retained)
@@ -1242,6 +1324,7 @@ func (v View) SafeAreaInset(edge Edge, spacing float64, content Viewable) View {
 
 // Sheet presents a modal sheet when the IntState is nonzero.
 func (v View) Sheet(state *IntState, content Viewable) View {
+	requireBridge()
 	ptr := _SUIViewSheet(v.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -1251,6 +1334,7 @@ func (v View) Sheet(state *IntState, content Viewable) View {
 
 // Alert presents an alert dialog when the IntState is nonzero.
 func (v View) Alert(title string, message string, state *IntState) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		withCString(message, func(messageC *byte) {
@@ -1264,6 +1348,7 @@ func (v View) Alert(title string, message string, state *IntState) View {
 
 // ConfirmationDialog presents a confirmation dialog with custom actions when the IntState is nonzero.
 func (v View) ConfirmationDialog(title string, state *IntState, actions Viewable) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		ptr = _SUIViewConfirmationDialog(v.ptr, titleC, state.ptr, actions.viewPtr())
@@ -1276,6 +1361,7 @@ func (v View) ConfirmationDialog(title string, state *IntState, actions Viewable
 
 // SheetPresented presents a modal sheet while the BoolState is true.
 func (v View) SheetPresented(state *BoolState, content Viewable) View {
+	requireBridge()
 	ptr := _SUIViewSheetBool(v.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -1285,6 +1371,7 @@ func (v View) SheetPresented(state *BoolState, content Viewable) View {
 
 // AlertPresented presents an alert dialog while the BoolState is true.
 func (v View) AlertPresented(title string, message string, state *BoolState) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		withCString(message, func(messageC *byte) {
@@ -1298,6 +1385,7 @@ func (v View) AlertPresented(title string, message string, state *BoolState) Vie
 
 // ConfirmationDialogPresented presents a confirmation dialog while the BoolState is true.
 func (v View) ConfirmationDialogPresented(title string, state *BoolState, actions Viewable) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		ptr = _SUIViewConfirmationDialogBool(v.ptr, titleC, state.ptr, actions.viewPtr())
@@ -1310,6 +1398,7 @@ func (v View) ConfirmationDialogPresented(title string, state *BoolState, action
 
 // ContextMenu adds a right-click context menu to the view.
 func (v View) ContextMenu(content Viewable) View {
+	requireBridge()
 	ptr := _SUIViewContextMenu(v.ptr, content.viewPtr())
 	runtime.KeepAlive(content)
 	runtime.KeepAlive(v.retained)
@@ -1318,6 +1407,7 @@ func (v View) ContextMenu(content Viewable) View {
 
 // ZIndex sets the front-to-back ordering of the view within a ZStack.
 func (v View) ZIndex(index float64) View {
+	requireBridge()
 	ptr := _SUIViewZIndex(v.ptr, index)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1325,6 +1415,7 @@ func (v View) ZIndex(index float64) View {
 
 // LayoutPriority sets the layout priority for this view.
 func (v View) LayoutPriority(priority float64) View {
+	requireBridge()
 	ptr := _SUIViewLayoutPriority(v.ptr, priority)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1332,6 +1423,7 @@ func (v View) LayoutPriority(priority float64) View {
 
 // Blur applies a Gaussian blur effect.
 func (v View) Blur(radius float64) View {
+	requireBridge()
 	ptr := _SUIViewBlur(v.ptr, radius)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1339,6 +1431,7 @@ func (v View) Blur(radius float64) View {
 
 // Clipped clips the view to its bounding frame.
 func (v View) Clipped() View {
+	requireBridge()
 	ptr := _SUIViewClipped(v.ptr)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1346,6 +1439,7 @@ func (v View) Clipped() View {
 
 // Mask clips the view using the given view as a mask.
 func (v View) Mask(mask Viewable) View {
+	requireBridge()
 	ptr := _SUIViewMask(v.ptr, mask.viewPtr())
 	runtime.KeepAlive(mask)
 	runtime.KeepAlive(v.retained)
@@ -1354,6 +1448,7 @@ func (v View) Mask(mask Viewable) View {
 
 // AccessibilityLabel sets the accessibility label for the view.
 func (v View) AccessibilityLabel(label string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		ptr = _SUIViewAccessibilityLabel(v.ptr, labelC)
@@ -1364,6 +1459,7 @@ func (v View) AccessibilityLabel(label string) View {
 
 // AccessibilityHint sets the accessibility hint for the view.
 func (v View) AccessibilityHint(hint string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(hint, func(hintC *byte) {
 		ptr = _SUIViewAccessibilityHint(v.ptr, hintC)
@@ -1374,6 +1470,7 @@ func (v View) AccessibilityHint(hint string) View {
 
 // AccessibilityValue sets accessibility value text for the view.
 func (v View) AccessibilityValue(value string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(value, func(valueC *byte) {
 		ptr = _SUIViewAccessibilityValue(v.ptr, valueC)
@@ -1384,6 +1481,7 @@ func (v View) AccessibilityValue(value string) View {
 
 // AccessibilityHidden hides the view from accessibility features.
 func (v View) AccessibilityHidden(hidden bool) View {
+	requireBridge()
 	var hiddenV int32
 	if hidden {
 		hiddenV = 1
@@ -1395,6 +1493,7 @@ func (v View) AccessibilityHidden(hidden bool) View {
 
 // AccessibilityRotorJSON applies a normalized accessibility rotor payload.
 func (v View) AccessibilityRotorJSON(modelJSON string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(modelJSON, func(modelJSONC *byte) {
 		ptr = _SUIViewAccessibilityRotor(v.ptr, modelJSONC)
@@ -1405,6 +1504,7 @@ func (v View) AccessibilityRotorJSON(modelJSON string) View {
 
 // AccessibilityIdentifier sets the accessibility identifier for the view.
 func (v View) AccessibilityIdentifier(identifier string) View {
+	requireBridge()
 	var ptr uintptr
 	withCString(identifier, func(identifierC *byte) {
 		ptr = _SUIAccessibilityIdentifier(v.ptr, identifierC)
@@ -1415,6 +1515,7 @@ func (v View) AccessibilityIdentifier(identifier string) View {
 
 // ListStyle sets the list display style.
 func (v View) ListStyle(style ListStyleKind) View {
+	requireBridge()
 	ptr := _SUIViewListStyle(v.ptr, int32(style))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1422,6 +1523,7 @@ func (v View) ListStyle(style ListStyleKind) View {
 
 // ListRowBackground sets a custom background for a list row.
 func (v View) ListRowBackground(background Viewable) View {
+	requireBridge()
 	ptr := _SUIViewListRowBackground(v.ptr, background.viewPtr())
 	runtime.KeepAlive(background)
 	runtime.KeepAlive(v.retained)
@@ -1430,6 +1532,7 @@ func (v View) ListRowBackground(background Viewable) View {
 
 // WebViewBackForwardNavigationGestures controls web view back/forward gesture behavior.
 func (v View) WebViewBackForwardNavigationGestures(behavior WebViewBehavior) View {
+	requireBridge()
 	ptr := _SUIViewWebViewBackForwardNavigationGestures(v.ptr, int32(behavior))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1437,6 +1540,7 @@ func (v View) WebViewBackForwardNavigationGestures(behavior WebViewBehavior) Vie
 
 // WebViewContentBackground controls visibility of the web view content background.
 func (v View) WebViewContentBackground(visibility WebViewContentBackgroundVisibility) View {
+	requireBridge()
 	ptr := _SUIViewWebViewContentBackground(v.ptr, int32(visibility))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1444,6 +1548,7 @@ func (v View) WebViewContentBackground(visibility WebViewContentBackgroundVisibi
 
 // WebViewElementFullscreenBehavior controls full-screen behavior for web page elements.
 func (v View) WebViewElementFullscreenBehavior(behavior WebViewBehavior) View {
+	requireBridge()
 	ptr := _SUIViewWebViewElementFullscreenBehavior(v.ptr, int32(behavior))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1451,6 +1556,7 @@ func (v View) WebViewElementFullscreenBehavior(behavior WebViewBehavior) View {
 
 // WebViewLinkPreviews controls whether link previews are shown.
 func (v View) WebViewLinkPreviews(behavior WebViewBehavior) View {
+	requireBridge()
 	ptr := _SUIViewWebViewLinkPreviews(v.ptr, int32(behavior))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1458,6 +1564,7 @@ func (v View) WebViewLinkPreviews(behavior WebViewBehavior) View {
 
 // WebViewMagnificationGestures controls magnification gesture behavior.
 func (v View) WebViewMagnificationGestures(behavior WebViewBehavior) View {
+	requireBridge()
 	ptr := _SUIViewWebViewMagnificationGestures(v.ptr, int32(behavior))
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1465,6 +1572,7 @@ func (v View) WebViewMagnificationGestures(behavior WebViewBehavior) View {
 
 // WebViewTextSelection enables or disables text selection in the web view.
 func (v View) WebViewTextSelection(enabled bool) View {
+	requireBridge()
 	var enabledV int32
 	if enabled {
 		enabledV = 1
@@ -1476,6 +1584,7 @@ func (v View) WebViewTextSelection(enabled bool) View {
 
 // Popover presents a popover when the IntState is nonzero.
 func (v View) Popover(state *IntState, content Viewable) View {
+	requireBridge()
 	ptr := _SUIViewPopover(v.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -1485,6 +1594,7 @@ func (v View) Popover(state *IntState, content Viewable) View {
 
 // PopoverPresented presents a popover while the BoolState is true.
 func (v View) PopoverPresented(state *BoolState, content Viewable) View {
+	requireBridge()
 	ptr := _SUIViewPopoverBool(v.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -1495,6 +1605,7 @@ func (v View) PopoverPresented(state *BoolState, content Viewable) View {
 // FullScreenCover presents a full-screen modal when the IntState is nonzero.
 // On macOS, where fullScreenCover does not exist, it presents a sheet instead.
 func (v View) FullScreenCover(state *IntState, content Viewable) View {
+	requireBridge()
 	ptr := _SUIViewFullScreenCover(v.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -1505,6 +1616,7 @@ func (v View) FullScreenCover(state *IntState, content Viewable) View {
 // FullScreenCoverPresented presents a full-screen modal while the BoolState is true.
 // On macOS, where fullScreenCover does not exist, it presents a sheet instead.
 func (v View) FullScreenCoverPresented(state *BoolState, content Viewable) View {
+	requireBridge()
 	ptr := _SUIViewFullScreenCoverBool(v.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -1514,6 +1626,7 @@ func (v View) FullScreenCoverPresented(state *BoolState, content Viewable) View 
 
 // FocusSection groups a set of views into a keyboard-focus section.
 func (v View) FocusSection() View {
+	requireBridge()
 	ptr := _SUIViewFocusSection(v.ptr)
 	runtime.KeepAlive(v.retained)
 	return View{ptr: ptr, retained: newRetained(ptr)}
@@ -1523,6 +1636,7 @@ func (v View) FocusSection() View {
 //
 // Bridge surface.
 func (v View) FocusScopeID(namespace *FocusNamespace) View {
+	requireBridge()
 	ptr := _SUIViewFocusScopeID(v.ptr, namespace.ptr)
 	runtime.KeepAlive(v.retained)
 	runtime.KeepAlive(namespace.retained)
@@ -1533,6 +1647,7 @@ func (v View) FocusScopeID(namespace *FocusNamespace) View {
 //
 // Bridge surface.
 func (v View) PrefersDefaultFocus(preferred bool, namespace *FocusNamespace) View {
+	requireBridge()
 	var preferredV int32
 	if preferred {
 		preferredV = 1
@@ -1557,6 +1672,7 @@ func (v ShapeView) AsView() View {
 
 // Fill sets the fill color for shape views.
 func (v ShapeView) Fill(c Color) ShapeView {
+	requireBridge()
 	ptr := _SUIViewFill(v.View.ptr, c.R, c.G, c.B, c.A)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1564,6 +1680,7 @@ func (v ShapeView) Fill(c Color) ShapeView {
 
 // Stroke sets the stroke color and width for shape views.
 func (v ShapeView) Stroke(c Color, lineWidth float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewStroke(v.View.ptr, c.R, c.G, c.B, c.A, lineWidth)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1571,6 +1688,7 @@ func (v ShapeView) Stroke(c Color, lineWidth float64) ShapeView {
 
 // Padding applies uniform padding around the view.
 func (v ShapeView) Padding(amount float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewPadding(v.View.ptr, amount)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1578,6 +1696,7 @@ func (v ShapeView) Padding(amount float64) ShapeView {
 
 // PaddingEdge applies padding to specific edges.
 func (v ShapeView) PaddingEdge(edges Edge, amount float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewPaddingEdge(v.View.ptr, int32(edges), amount)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1585,13 +1704,16 @@ func (v ShapeView) PaddingEdge(edges Edge, amount float64) ShapeView {
 
 // Font sets the font for the view.
 func (v ShapeView) Font(f Font) ShapeView {
-	ptr := _SUIViewFont(v.View.ptr, f.ptr)
+	requireBridge()
+	ptr := _SUIViewFont(v.View.ptr, f.nativePointer())
+	runtime.KeepAlive(f)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
 }
 
 // Frame sets an explicit width and height for the view.
 func (v ShapeView) Frame(width float64, height float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewFrame(v.View.ptr, width, height)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1599,6 +1721,7 @@ func (v ShapeView) Frame(width float64, height float64) ShapeView {
 
 // MaxFrame sets maximum width/height constraints. Use FrameInfinity (-1) for .infinity, FrameUnset (0) for nil.
 func (v ShapeView) MaxFrame(maxWidth float64, maxHeight float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewMaxFrame(v.View.ptr, maxWidth, maxHeight)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1606,6 +1729,7 @@ func (v ShapeView) MaxFrame(maxWidth float64, maxHeight float64) ShapeView {
 
 // ForegroundStyle sets the foreground color.
 func (v ShapeView) ForegroundStyle(c Color) ShapeView {
+	requireBridge()
 	ptr := _SUIViewForegroundStyle(v.View.ptr, c.R, c.G, c.B, c.A)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1613,6 +1737,7 @@ func (v ShapeView) ForegroundStyle(c Color) ShapeView {
 
 // ForegroundStyleNamed sets a named foreground style (primary, secondary, tertiary, quaternary).
 func (v ShapeView) ForegroundStyleNamed(name string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(name, func(nameC *byte) {
 		ptr = _SUIViewForegroundStyleName(v.View.ptr, nameC)
@@ -1623,6 +1748,7 @@ func (v ShapeView) ForegroundStyleNamed(name string) ShapeView {
 
 // ButtonStyle sets the button style for the view hierarchy.
 func (v ShapeView) ButtonStyle(style ButtonStyleKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewButtonStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1630,6 +1756,7 @@ func (v ShapeView) ButtonStyle(style ButtonStyleKind) ShapeView {
 
 // ToggleStyle sets the toggle style for the view hierarchy.
 func (v ShapeView) ToggleStyle(style ToggleStyleKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewToggleStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1637,6 +1764,7 @@ func (v ShapeView) ToggleStyle(style ToggleStyleKind) ShapeView {
 
 // ControlSize sets the control size for the view hierarchy.
 func (v ShapeView) ControlSize(size ControlSize) ShapeView {
+	requireBridge()
 	ptr := _SUIViewControlSize(v.View.ptr, int32(size))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1644,6 +1772,7 @@ func (v ShapeView) ControlSize(size ControlSize) ShapeView {
 
 // ImageScale sets the scale for SF Symbol images.
 func (v ShapeView) ImageScale(scale ImageScale) ShapeView {
+	requireBridge()
 	ptr := _SUIViewImageScale(v.View.ptr, int32(scale))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1651,6 +1780,7 @@ func (v ShapeView) ImageScale(scale ImageScale) ShapeView {
 
 // FontWeight sets the font weight for text in the view.
 func (v ShapeView) FontWeight(weight Weight) ShapeView {
+	requireBridge()
 	ptr := _SUIViewFontWeight(v.View.ptr, int32(weight))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1658,6 +1788,7 @@ func (v ShapeView) FontWeight(weight Weight) ShapeView {
 
 // FontDesign sets the font design for text in the view.
 func (v ShapeView) FontDesign(design Design) ShapeView {
+	requireBridge()
 	ptr := _SUIViewFontDesign(v.View.ptr, int32(design))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1665,6 +1796,7 @@ func (v ShapeView) FontDesign(design Design) ShapeView {
 
 // Opacity sets the opacity of the view (0.0 to 1.0).
 func (v ShapeView) Opacity(opacity float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewOpacity(v.View.ptr, opacity)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1672,6 +1804,7 @@ func (v ShapeView) Opacity(opacity float64) ShapeView {
 
 // Disabled disables user interaction for the view.
 func (v ShapeView) Disabled(disabled bool) ShapeView {
+	requireBridge()
 	var disabledV int32
 	if disabled {
 		disabledV = 1
@@ -1683,6 +1816,7 @@ func (v ShapeView) Disabled(disabled bool) ShapeView {
 
 // Help adds a tooltip to the view.
 func (v ShapeView) Help(text string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(text, func(textC *byte) {
 		ptr = _SUIViewHelp(v.View.ptr, textC)
@@ -1693,6 +1827,7 @@ func (v ShapeView) Help(text string) ShapeView {
 
 // Background sets a background color.
 func (v ShapeView) Background(c Color) ShapeView {
+	requireBridge()
 	ptr := _SUIViewBackground(v.View.ptr, c.R, c.G, c.B, c.A)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1700,6 +1835,7 @@ func (v ShapeView) Background(c Color) ShapeView {
 
 // BackgroundRoundedRect sets a rounded rectangle background.
 func (v ShapeView) BackgroundRoundedRect(c Color, cornerRadius float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewBackgroundRoundedRect(v.View.ptr, c.R, c.G, c.B, c.A, cornerRadius)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1707,6 +1843,7 @@ func (v ShapeView) BackgroundRoundedRect(c Color, cornerRadius float64) ShapeVie
 
 // ClipRoundedRect clips the view to a rounded rectangle.
 func (v ShapeView) ClipRoundedRect(cornerRadius float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewClipRoundedRect(v.View.ptr, cornerRadius)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1714,6 +1851,7 @@ func (v ShapeView) ClipRoundedRect(cornerRadius float64) ShapeView {
 
 // Overlay places another view on top of this view.
 func (v ShapeView) Overlay(overlay Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewOverlay(v.View.ptr, overlay.viewPtr())
 	runtime.KeepAlive(overlay)
 	runtime.KeepAlive(v.View.retained)
@@ -1722,6 +1860,7 @@ func (v ShapeView) Overlay(overlay Viewable) ShapeView {
 
 // Animation applies an animation curve to the view.
 func (v ShapeView) Animation(kind AnimationKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewAnimation(v.View.ptr, int32(kind))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1729,6 +1868,7 @@ func (v ShapeView) Animation(kind AnimationKind) ShapeView {
 
 // AnimationCurve applies a named animation curve with an explicit duration in seconds. Pass 0 to use SwiftUI's default duration. Duration is ignored for spring and bouncy curves.
 func (v ShapeView) AnimationCurve(kind AnimationKind, duration float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewAnimationCurve(v.View.ptr, int32(kind), duration)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1736,6 +1876,7 @@ func (v ShapeView) AnimationCurve(kind AnimationKind, duration float64) ShapeVie
 
 // BackgroundStyle sets a named background style (e.g. "regularMaterial", "windowBackground").
 func (v ShapeView) BackgroundStyle(name string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(name, func(nameC *byte) {
 		ptr = _SUIViewBackgroundStyle(v.View.ptr, nameC)
@@ -1746,6 +1887,7 @@ func (v ShapeView) BackgroundStyle(name string) ShapeView {
 
 // LabelsHidden hides labels for controls that support label presentation.
 func (v ShapeView) LabelsHidden() ShapeView {
+	requireBridge()
 	ptr := _SUIViewLabelsHidden(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1753,6 +1895,7 @@ func (v ShapeView) LabelsHidden() ShapeView {
 
 // ContentShapeRectangle makes the view hit-test as a rectangle.
 func (v ShapeView) ContentShapeRectangle() ShapeView {
+	requireBridge()
 	ptr := _SUIViewContentShapeRectangle(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1760,6 +1903,7 @@ func (v ShapeView) ContentShapeRectangle() ShapeView {
 
 // TextFieldStyle sets the style for text fields.
 func (v ShapeView) TextFieldStyle(style TextFieldStyleKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewTextFieldStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1767,6 +1911,7 @@ func (v ShapeView) TextFieldStyle(style TextFieldStyleKind) ShapeView {
 
 // ScrollContentBackgroundHidden hides the native scroll content background for scroll-backed controls such as TextEditor so callers can provide explicit chrome.
 func (v ShapeView) ScrollContentBackgroundHidden() ShapeView {
+	requireBridge()
 	ptr := _SUIViewScrollContentBackgroundHidden(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1774,6 +1919,7 @@ func (v ShapeView) ScrollContentBackgroundHidden() ShapeView {
 
 // Shadow adds a shadow effect to the view.
 func (v ShapeView) Shadow(c Color, radius float64, x float64, y float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewShadow(v.View.ptr, c.R, c.G, c.B, c.A, radius, x, y)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1781,6 +1927,7 @@ func (v ShapeView) Shadow(c Color, radius float64, x float64, y float64) ShapeVi
 
 // Border adds a border to the view.
 func (v ShapeView) Border(c Color, width float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewBorder(v.View.ptr, c.R, c.G, c.B, c.A, width)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1788,6 +1935,7 @@ func (v ShapeView) Border(c Color, width float64) ShapeView {
 
 // CornerRadius clips the view to a rounded rectangle.
 func (v ShapeView) CornerRadius(radius float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewCornerRadius(v.View.ptr, radius)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1795,6 +1943,7 @@ func (v ShapeView) CornerRadius(radius float64) ShapeView {
 
 // ScaleEffect scales the view uniformly.
 func (v ShapeView) ScaleEffect(scale float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewScaleEffect(v.View.ptr, scale)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1802,6 +1951,7 @@ func (v ShapeView) ScaleEffect(scale float64) ShapeView {
 
 // ScaleEffectAt scales the view around a specific anchor point.
 func (v ShapeView) ScaleEffectAt(scale float64, anchor UnitPoint) ShapeView {
+	requireBridge()
 	ptr := _SUIViewScaleEffectAnchor(v.View.ptr, scale, unitPointIndex(anchor))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1809,6 +1959,7 @@ func (v ShapeView) ScaleEffectAt(scale float64, anchor UnitPoint) ShapeView {
 
 // RotationEffect rotates the view by the given angle in degrees.
 func (v ShapeView) RotationEffect(degrees float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewRotationEffect(v.View.ptr, degrees)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1816,6 +1967,7 @@ func (v ShapeView) RotationEffect(degrees float64) ShapeView {
 
 // Offset moves the view by the given x and y distances.
 func (v ShapeView) Offset(x float64, y float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewOffset(v.View.ptr, x, y)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1823,6 +1975,7 @@ func (v ShapeView) Offset(x float64, y float64) ShapeView {
 
 // AllowsHitTesting controls whether the view receives hit-test events.
 func (v ShapeView) AllowsHitTesting(enabled bool) ShapeView {
+	requireBridge()
 	var enabledV int32
 	if enabled {
 		enabledV = 1
@@ -1834,6 +1987,7 @@ func (v ShapeView) AllowsHitTesting(enabled bool) ShapeView {
 
 // OnTapGesture adds a tap gesture handler to the view.
 func (v ShapeView) OnTapGesture(action func()) ShapeView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnTapGesture(v.View.ptr, actionID)
@@ -1845,6 +1999,7 @@ func (v ShapeView) OnTapGesture(action func()) ShapeView {
 
 // OnTapGestureCount adds a tap gesture handler that requires the given number of taps. Use 1 for single-tap (equivalent to OnTapGesture), 2 for double-click.
 func (v ShapeView) OnTapGestureCount(count int, action func()) ShapeView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnTapGestureCount(v.View.ptr, int32(count), actionID)
@@ -1871,6 +2026,7 @@ func (v ShapeView) OnScrollGeometryChange(action func(ScrollGeometry)) ShapeView
 
 // Focusable controls whether the view can receive keyboard focus.
 func (v ShapeView) Focusable(focusable bool) ShapeView {
+	requireBridge()
 	var focusableV int32
 	if focusable {
 		focusableV = 1
@@ -1882,6 +2038,7 @@ func (v ShapeView) Focusable(focusable bool) ShapeView {
 
 // Focused binds keyboard focus to a BoolState for explicit focus control.
 func (v ShapeView) Focused(state *BoolState) ShapeView {
+	requireBridge()
 	ptr := _SUIViewFocused(v.View.ptr, state.ptr)
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(v.View.retained)
@@ -1890,6 +2047,7 @@ func (v ShapeView) Focused(state *BoolState) ShapeView {
 
 // NavigationTitle sets the navigation title for the view.
 func (v ShapeView) NavigationTitle(title string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		ptr = _SUIViewNavigationTitle(v.View.ptr, titleC)
@@ -1900,6 +2058,7 @@ func (v ShapeView) NavigationTitle(title string) ShapeView {
 
 // NavigationSplitViewStyle sets the split view column presentation style.
 func (v ShapeView) NavigationSplitViewStyle(style NavigationSplitViewStyleKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewNavigationSplitViewStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1907,6 +2066,7 @@ func (v ShapeView) NavigationSplitViewStyle(style NavigationSplitViewStyleKind) 
 
 // MenuButtonStyle sets the menu button style for the view hierarchy.
 func (v ShapeView) MenuButtonStyle(style MenuButtonStyleKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewMenuButtonStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1914,6 +2074,7 @@ func (v ShapeView) MenuButtonStyle(style MenuButtonStyleKind) ShapeView {
 
 // NavigationViewStyle sets the legacy navigation view style.
 func (v ShapeView) NavigationViewStyle(style NavigationViewStyleKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewNavigationViewStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1921,6 +2082,7 @@ func (v ShapeView) NavigationViewStyle(style NavigationViewStyleKind) ShapeView 
 
 // Collapsible controls whether a section is collapsible.
 func (v ShapeView) Collapsible(collapsible bool) ShapeView {
+	requireBridge()
 	var collapsibleV int32
 	if collapsible {
 		collapsibleV = 1
@@ -1932,6 +2094,7 @@ func (v ShapeView) Collapsible(collapsible bool) ShapeView {
 
 // IsDetailLink marks a navigation link as a detail link.
 func (v ShapeView) IsDetailLink(isDetailLink bool) ShapeView {
+	requireBridge()
 	var isDetailLinkV int32
 	if isDetailLink {
 		isDetailLinkV = 1
@@ -1943,6 +2106,7 @@ func (v ShapeView) IsDetailLink(isDetailLink bool) ShapeView {
 
 // TabItem sets the tab label and icon for use inside a TabView.
 func (v ShapeView) TabItem(label string, systemImage string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		withCString(systemImage, func(systemImageC *byte) {
@@ -1955,6 +2119,7 @@ func (v ShapeView) TabItem(label string, systemImage string) ShapeView {
 
 // ToolbarRole sets the semantic toolbar role for the view hierarchy.
 func (v ShapeView) ToolbarRole(role ToolbarRole) ShapeView {
+	requireBridge()
 	ptr := _SUIViewToolbarRole(v.View.ptr, int32(role))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1962,6 +2127,7 @@ func (v ShapeView) ToolbarRole(role ToolbarRole) ShapeView {
 
 // ToolbarItem adds a single toolbar item with the given placement.
 func (v ShapeView) ToolbarItem(placement ToolbarItemPlacement, content Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewToolbarItem(v.View.ptr, int32(placement), content.viewPtr())
 	runtime.KeepAlive(content)
 	runtime.KeepAlive(v.View.retained)
@@ -1970,6 +2136,7 @@ func (v ShapeView) ToolbarItem(placement ToolbarItemPlacement, content Viewable)
 
 // KeyboardShortcut binds a keyboard shortcut to a control.
 func (v ShapeView) KeyboardShortcut(key string, modifiers ShortcutModifier) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(key, func(keyC *byte) {
 		ptr = _SUIViewKeyboardShortcut(v.View.ptr, keyC, int32(modifiers))
@@ -1980,6 +2147,7 @@ func (v ShapeView) KeyboardShortcut(key string, modifiers ShortcutModifier) Shap
 
 // Searchable adds a search field bound to a StringState.
 func (v ShapeView) Searchable(query *StringState, prompt string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(prompt, func(promptC *byte) {
 		ptr = _SUIViewSearchable(v.View.ptr, query.ptr, promptC)
@@ -1991,6 +2159,7 @@ func (v ShapeView) Searchable(query *StringState, prompt string) ShapeView {
 
 // PointerStyle sets the pointer cursor style for the view.
 func (v ShapeView) PointerStyle(style PointerStyleKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewPointerStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -1998,6 +2167,7 @@ func (v ShapeView) PointerStyle(style PointerStyleKind) ShapeView {
 
 // SubmitLabel sets the submit label for text input controls.
 func (v ShapeView) SubmitLabel(label SubmitLabelKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewSubmitLabel(v.View.ptr, int32(label))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2005,6 +2175,7 @@ func (v ShapeView) SubmitLabel(label SubmitLabelKind) ShapeView {
 
 // Tag assigns an integer tag for selection tracking.
 func (v ShapeView) Tag(tag int32) ShapeView {
+	requireBridge()
 	ptr := _SUIViewTag(v.View.ptr, tag)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2012,6 +2183,7 @@ func (v ShapeView) Tag(tag int32) ShapeView {
 
 // ID assigns a stable integer identity for ScrollViewReader scroll targets.
 func (v ShapeView) ID(id int) ShapeView {
+	requireBridge()
 	ptr := _SUIViewID(v.View.ptr, int32(id))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2019,6 +2191,7 @@ func (v ShapeView) ID(id int) ShapeView {
 
 // IDString assigns a stable string identity for ScrollViewStringReader scroll targets.
 func (v ShapeView) IDString(id string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(id, func(idC *byte) {
 		ptr = _SUIViewIDString(v.View.ptr, idC)
@@ -2029,6 +2202,7 @@ func (v ShapeView) IDString(id string) ShapeView {
 
 // DefaultScrollAnchor sets the default anchor used when a scroll view chooses an initial target.
 func (v ShapeView) DefaultScrollAnchor(anchor ScrollAnchor) ShapeView {
+	requireBridge()
 	ptr := _SUIViewDefaultScrollAnchor(v.View.ptr, int32(anchor))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2036,6 +2210,7 @@ func (v ShapeView) DefaultScrollAnchor(anchor ScrollAnchor) ShapeView {
 
 // ScrollTargetBehavior sets how a scroll view snaps to its scroll targets.
 func (v ShapeView) ScrollTargetBehavior(behavior ScrollTargetBehaviorKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewScrollTargetBehavior(v.View.ptr, int32(behavior))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2043,6 +2218,7 @@ func (v ShapeView) ScrollTargetBehavior(behavior ScrollTargetBehaviorKind) Shape
 
 // ScrollTargetLayout marks a layout container as providing scroll targets.
 func (v ShapeView) ScrollTargetLayout() ShapeView {
+	requireBridge()
 	ptr := _SUIViewScrollTargetLayout(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2050,6 +2226,7 @@ func (v ShapeView) ScrollTargetLayout() ShapeView {
 
 // ScrollBounceBehavior sets the bounce policy for a scroll view along one axis.
 func (v ShapeView) ScrollBounceBehavior(behavior ScrollBounce, axis Axis) ShapeView {
+	requireBridge()
 	ptr := _SUIViewScrollBounceBehavior(v.View.ptr, int32(behavior), int32(axis))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2057,6 +2234,7 @@ func (v ShapeView) ScrollBounceBehavior(behavior ScrollBounce, axis Axis) ShapeV
 
 // OnAppear adds an action to perform when the view appears.
 func (v ShapeView) OnAppear(action func()) ShapeView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnAppear(v.View.ptr, actionID)
@@ -2068,6 +2246,7 @@ func (v ShapeView) OnAppear(action func()) ShapeView {
 
 // OnDisappear adds an action to perform when the view disappears.
 func (v ShapeView) OnDisappear(action func()) ShapeView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnDisappear(v.View.ptr, actionID)
@@ -2079,6 +2258,7 @@ func (v ShapeView) OnDisappear(action func()) ShapeView {
 
 // Refreshable adds a native refresh action to the view.
 func (v ShapeView) Refreshable(action func()) ShapeView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewRefreshable(v.View.ptr, actionID)
@@ -2090,6 +2270,7 @@ func (v ShapeView) Refreshable(action func()) ShapeView {
 
 // DraggableText makes a view draggable with a string payload.
 func (v ShapeView) DraggableText(text string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(text, func(textC *byte) {
 		ptr = _SUIViewDraggableText(v.View.ptr, textC)
@@ -2100,6 +2281,7 @@ func (v ShapeView) DraggableText(text string) ShapeView {
 
 // DraggableURL makes a view draggable with a URL payload.
 func (v ShapeView) DraggableURL(url string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(url, func(urlC *byte) {
 		ptr = _SUIViewDraggableURL(v.View.ptr, urlC)
@@ -2110,6 +2292,7 @@ func (v ShapeView) DraggableURL(url string) ShapeView {
 
 // DraggableFileURL makes a view draggable with a file URL payload.
 func (v ShapeView) DraggableFileURL(path string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(path, func(pathC *byte) {
 		ptr = _SUIViewDraggableFileURL(v.View.ptr, pathC)
@@ -2120,6 +2303,7 @@ func (v ShapeView) DraggableFileURL(path string) ShapeView {
 
 // DropDestinationText accepts dropped text payloads.
 func (v ShapeView) DropDestinationText(action func(string) bool) ShapeView {
+	requireBridge()
 	actionID := registerStringCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewDropDestinationText(v.View.ptr, actionID)
@@ -2131,6 +2315,7 @@ func (v ShapeView) DropDestinationText(action func(string) bool) ShapeView {
 
 // DropDestinationURL accepts dropped URL payloads.
 func (v ShapeView) DropDestinationURL(action func(string) bool) ShapeView {
+	requireBridge()
 	actionID := registerStringCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewDropDestinationURL(v.View.ptr, actionID)
@@ -2142,6 +2327,7 @@ func (v ShapeView) DropDestinationURL(action func(string) bool) ShapeView {
 
 // DropDestinationFileURL accepts dropped file URL payloads.
 func (v ShapeView) DropDestinationFileURL(action func(string) bool) ShapeView {
+	requireBridge()
 	actionID := registerStringCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewDropDestinationFileURL(v.View.ptr, actionID)
@@ -2153,6 +2339,7 @@ func (v ShapeView) DropDestinationFileURL(action func(string) bool) ShapeView {
 
 // OnScrollUserActivity reports user scroll tracking, interaction, and deceleration on macOS 15 or later. Idle and programmatic animation report false. Earlier systems leave content unchanged and do not invoke the callback.
 func (v ShapeView) OnScrollUserActivity(action func(bool)) ShapeView {
+	requireBridge()
 	actionID := registerBoolCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnScrollUserActivity(v.View.ptr, actionID)
@@ -2164,6 +2351,7 @@ func (v ShapeView) OnScrollUserActivity(action func(bool)) ShapeView {
 
 // OnHover adds a hover callback. The callback fires when hover state changes.
 func (v ShapeView) OnHover(action func()) ShapeView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnHover(v.View.ptr, actionID)
@@ -2175,6 +2363,7 @@ func (v ShapeView) OnHover(action func()) ShapeView {
 
 // OnHoverPhase adds a hover callback that reports whether the pointer is inside the view.
 func (v ShapeView) OnHoverPhase(action func(bool)) ShapeView {
+	requireBridge()
 	actionID := registerBoolCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnHoverPhase(v.View.ptr, actionID)
@@ -2186,6 +2375,7 @@ func (v ShapeView) OnHoverPhase(action func(bool)) ShapeView {
 
 // OnHoverLocation adds a hover callback that reports phase and local pointer coordinates.
 func (v ShapeView) OnHoverLocation(action func(bool, float64, float64)) ShapeView {
+	requireBridge()
 	actionID := registerHoverCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnHoverLocation(v.View.ptr, actionID)
@@ -2197,6 +2387,7 @@ func (v ShapeView) OnHoverLocation(action func(bool, float64, float64)) ShapeVie
 
 // Tint applies a tint color to the view.
 func (v ShapeView) Tint(c Color) ShapeView {
+	requireBridge()
 	ptr := _SUIViewTint(v.View.ptr, c.R, c.G, c.B, c.A)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2204,6 +2395,7 @@ func (v ShapeView) Tint(c Color) ShapeView {
 
 // FixedSize prevents the view from expanding beyond its ideal size.
 func (v ShapeView) FixedSize() ShapeView {
+	requireBridge()
 	ptr := _SUIViewFixedSize(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2211,6 +2403,7 @@ func (v ShapeView) FixedSize() ShapeView {
 
 // FixedSizeAxis prevents expansion along specific axes.
 func (v ShapeView) FixedSizeAxis(horizontal bool, vertical bool) ShapeView {
+	requireBridge()
 	var horizontalV int32
 	if horizontal {
 		horizontalV = 1
@@ -2226,6 +2419,7 @@ func (v ShapeView) FixedSizeAxis(horizontal bool, vertical bool) ShapeView {
 
 // AspectRatio constrains the view to the given aspect ratio. ContentMode: 0=fit, 1=fill.
 func (v ShapeView) AspectRatio(ratio float64, contentMode ContentMode) ShapeView {
+	requireBridge()
 	ptr := _SUIViewAspectRatio(v.View.ptr, ratio, int32(contentMode))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2233,6 +2427,7 @@ func (v ShapeView) AspectRatio(ratio float64, contentMode ContentMode) ShapeView
 
 // SafeAreaInset attaches content to one edge of the safe area with explicit spacing.
 func (v ShapeView) SafeAreaInset(edge Edge, spacing float64, content Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewSafeAreaInset(v.View.ptr, int32(edge), spacing, content.viewPtr())
 	runtime.KeepAlive(content)
 	runtime.KeepAlive(v.View.retained)
@@ -2241,6 +2436,7 @@ func (v ShapeView) SafeAreaInset(edge Edge, spacing float64, content Viewable) S
 
 // Sheet presents a modal sheet when the IntState is nonzero.
 func (v ShapeView) Sheet(state *IntState, content Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewSheet(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -2250,6 +2446,7 @@ func (v ShapeView) Sheet(state *IntState, content Viewable) ShapeView {
 
 // Alert presents an alert dialog when the IntState is nonzero.
 func (v ShapeView) Alert(title string, message string, state *IntState) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		withCString(message, func(messageC *byte) {
@@ -2263,6 +2460,7 @@ func (v ShapeView) Alert(title string, message string, state *IntState) ShapeVie
 
 // ConfirmationDialog presents a confirmation dialog with custom actions when the IntState is nonzero.
 func (v ShapeView) ConfirmationDialog(title string, state *IntState, actions Viewable) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		ptr = _SUIViewConfirmationDialog(v.View.ptr, titleC, state.ptr, actions.viewPtr())
@@ -2275,6 +2473,7 @@ func (v ShapeView) ConfirmationDialog(title string, state *IntState, actions Vie
 
 // SheetPresented presents a modal sheet while the BoolState is true.
 func (v ShapeView) SheetPresented(state *BoolState, content Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewSheetBool(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -2284,6 +2483,7 @@ func (v ShapeView) SheetPresented(state *BoolState, content Viewable) ShapeView 
 
 // AlertPresented presents an alert dialog while the BoolState is true.
 func (v ShapeView) AlertPresented(title string, message string, state *BoolState) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		withCString(message, func(messageC *byte) {
@@ -2297,6 +2497,7 @@ func (v ShapeView) AlertPresented(title string, message string, state *BoolState
 
 // ConfirmationDialogPresented presents a confirmation dialog while the BoolState is true.
 func (v ShapeView) ConfirmationDialogPresented(title string, state *BoolState, actions Viewable) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		ptr = _SUIViewConfirmationDialogBool(v.View.ptr, titleC, state.ptr, actions.viewPtr())
@@ -2309,6 +2510,7 @@ func (v ShapeView) ConfirmationDialogPresented(title string, state *BoolState, a
 
 // ContextMenu adds a right-click context menu to the view.
 func (v ShapeView) ContextMenu(content Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewContextMenu(v.View.ptr, content.viewPtr())
 	runtime.KeepAlive(content)
 	runtime.KeepAlive(v.View.retained)
@@ -2317,6 +2519,7 @@ func (v ShapeView) ContextMenu(content Viewable) ShapeView {
 
 // ZIndex sets the front-to-back ordering of the view within a ZStack.
 func (v ShapeView) ZIndex(index float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewZIndex(v.View.ptr, index)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2324,6 +2527,7 @@ func (v ShapeView) ZIndex(index float64) ShapeView {
 
 // LayoutPriority sets the layout priority for this view.
 func (v ShapeView) LayoutPriority(priority float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewLayoutPriority(v.View.ptr, priority)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2331,6 +2535,7 @@ func (v ShapeView) LayoutPriority(priority float64) ShapeView {
 
 // Blur applies a Gaussian blur effect.
 func (v ShapeView) Blur(radius float64) ShapeView {
+	requireBridge()
 	ptr := _SUIViewBlur(v.View.ptr, radius)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2338,6 +2543,7 @@ func (v ShapeView) Blur(radius float64) ShapeView {
 
 // Clipped clips the view to its bounding frame.
 func (v ShapeView) Clipped() ShapeView {
+	requireBridge()
 	ptr := _SUIViewClipped(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2345,6 +2551,7 @@ func (v ShapeView) Clipped() ShapeView {
 
 // Mask clips the view using the given view as a mask.
 func (v ShapeView) Mask(mask Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewMask(v.View.ptr, mask.viewPtr())
 	runtime.KeepAlive(mask)
 	runtime.KeepAlive(v.View.retained)
@@ -2353,6 +2560,7 @@ func (v ShapeView) Mask(mask Viewable) ShapeView {
 
 // AccessibilityLabel sets the accessibility label for the view.
 func (v ShapeView) AccessibilityLabel(label string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		ptr = _SUIViewAccessibilityLabel(v.View.ptr, labelC)
@@ -2363,6 +2571,7 @@ func (v ShapeView) AccessibilityLabel(label string) ShapeView {
 
 // AccessibilityHint sets the accessibility hint for the view.
 func (v ShapeView) AccessibilityHint(hint string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(hint, func(hintC *byte) {
 		ptr = _SUIViewAccessibilityHint(v.View.ptr, hintC)
@@ -2373,6 +2582,7 @@ func (v ShapeView) AccessibilityHint(hint string) ShapeView {
 
 // AccessibilityValue sets accessibility value text for the view.
 func (v ShapeView) AccessibilityValue(value string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(value, func(valueC *byte) {
 		ptr = _SUIViewAccessibilityValue(v.View.ptr, valueC)
@@ -2383,6 +2593,7 @@ func (v ShapeView) AccessibilityValue(value string) ShapeView {
 
 // AccessibilityHidden hides the view from accessibility features.
 func (v ShapeView) AccessibilityHidden(hidden bool) ShapeView {
+	requireBridge()
 	var hiddenV int32
 	if hidden {
 		hiddenV = 1
@@ -2394,6 +2605,7 @@ func (v ShapeView) AccessibilityHidden(hidden bool) ShapeView {
 
 // AccessibilityRotorJSON applies a normalized accessibility rotor payload.
 func (v ShapeView) AccessibilityRotorJSON(modelJSON string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(modelJSON, func(modelJSONC *byte) {
 		ptr = _SUIViewAccessibilityRotor(v.View.ptr, modelJSONC)
@@ -2404,6 +2616,7 @@ func (v ShapeView) AccessibilityRotorJSON(modelJSON string) ShapeView {
 
 // AccessibilityIdentifier sets the accessibility identifier for the view.
 func (v ShapeView) AccessibilityIdentifier(identifier string) ShapeView {
+	requireBridge()
 	var ptr uintptr
 	withCString(identifier, func(identifierC *byte) {
 		ptr = _SUIAccessibilityIdentifier(v.View.ptr, identifierC)
@@ -2414,6 +2627,7 @@ func (v ShapeView) AccessibilityIdentifier(identifier string) ShapeView {
 
 // ListStyle sets the list display style.
 func (v ShapeView) ListStyle(style ListStyleKind) ShapeView {
+	requireBridge()
 	ptr := _SUIViewListStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2421,6 +2635,7 @@ func (v ShapeView) ListStyle(style ListStyleKind) ShapeView {
 
 // ListRowBackground sets a custom background for a list row.
 func (v ShapeView) ListRowBackground(background Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewListRowBackground(v.View.ptr, background.viewPtr())
 	runtime.KeepAlive(background)
 	runtime.KeepAlive(v.View.retained)
@@ -2429,6 +2644,7 @@ func (v ShapeView) ListRowBackground(background Viewable) ShapeView {
 
 // WebViewBackForwardNavigationGestures controls web view back/forward gesture behavior.
 func (v ShapeView) WebViewBackForwardNavigationGestures(behavior WebViewBehavior) ShapeView {
+	requireBridge()
 	ptr := _SUIViewWebViewBackForwardNavigationGestures(v.View.ptr, int32(behavior))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2436,6 +2652,7 @@ func (v ShapeView) WebViewBackForwardNavigationGestures(behavior WebViewBehavior
 
 // WebViewContentBackground controls visibility of the web view content background.
 func (v ShapeView) WebViewContentBackground(visibility WebViewContentBackgroundVisibility) ShapeView {
+	requireBridge()
 	ptr := _SUIViewWebViewContentBackground(v.View.ptr, int32(visibility))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2443,6 +2660,7 @@ func (v ShapeView) WebViewContentBackground(visibility WebViewContentBackgroundV
 
 // WebViewElementFullscreenBehavior controls full-screen behavior for web page elements.
 func (v ShapeView) WebViewElementFullscreenBehavior(behavior WebViewBehavior) ShapeView {
+	requireBridge()
 	ptr := _SUIViewWebViewElementFullscreenBehavior(v.View.ptr, int32(behavior))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2450,6 +2668,7 @@ func (v ShapeView) WebViewElementFullscreenBehavior(behavior WebViewBehavior) Sh
 
 // WebViewLinkPreviews controls whether link previews are shown.
 func (v ShapeView) WebViewLinkPreviews(behavior WebViewBehavior) ShapeView {
+	requireBridge()
 	ptr := _SUIViewWebViewLinkPreviews(v.View.ptr, int32(behavior))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2457,6 +2676,7 @@ func (v ShapeView) WebViewLinkPreviews(behavior WebViewBehavior) ShapeView {
 
 // WebViewMagnificationGestures controls magnification gesture behavior.
 func (v ShapeView) WebViewMagnificationGestures(behavior WebViewBehavior) ShapeView {
+	requireBridge()
 	ptr := _SUIViewWebViewMagnificationGestures(v.View.ptr, int32(behavior))
 	runtime.KeepAlive(v.View.retained)
 	return ShapeView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2464,6 +2684,7 @@ func (v ShapeView) WebViewMagnificationGestures(behavior WebViewBehavior) ShapeV
 
 // WebViewTextSelection enables or disables text selection in the web view.
 func (v ShapeView) WebViewTextSelection(enabled bool) ShapeView {
+	requireBridge()
 	var enabledV int32
 	if enabled {
 		enabledV = 1
@@ -2475,6 +2696,7 @@ func (v ShapeView) WebViewTextSelection(enabled bool) ShapeView {
 
 // Popover presents a popover when the IntState is nonzero.
 func (v ShapeView) Popover(state *IntState, content Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewPopover(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -2484,6 +2706,7 @@ func (v ShapeView) Popover(state *IntState, content Viewable) ShapeView {
 
 // PopoverPresented presents a popover while the BoolState is true.
 func (v ShapeView) PopoverPresented(state *BoolState, content Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewPopoverBool(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -2494,6 +2717,7 @@ func (v ShapeView) PopoverPresented(state *BoolState, content Viewable) ShapeVie
 // FullScreenCover presents a full-screen modal when the IntState is nonzero.
 // On macOS, where fullScreenCover does not exist, it presents a sheet instead.
 func (v ShapeView) FullScreenCover(state *IntState, content Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewFullScreenCover(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -2504,6 +2728,7 @@ func (v ShapeView) FullScreenCover(state *IntState, content Viewable) ShapeView 
 // FullScreenCoverPresented presents a full-screen modal while the BoolState is true.
 // On macOS, where fullScreenCover does not exist, it presents a sheet instead.
 func (v ShapeView) FullScreenCoverPresented(state *BoolState, content Viewable) ShapeView {
+	requireBridge()
 	ptr := _SUIViewFullScreenCoverBool(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -2525,6 +2750,7 @@ func (v TextView) AsView() View {
 
 // MonospacedDigit applies monospaced digit formatting.
 func (v TextView) MonospacedDigit() TextView {
+	requireBridge()
 	ptr := _SUIViewMonospacedDigit(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2532,6 +2758,7 @@ func (v TextView) MonospacedDigit() TextView {
 
 // MultilineTextAlignment sets the alignment for multiline text.
 func (v TextView) MultilineTextAlignment(alignment TextAlignment) TextView {
+	requireBridge()
 	ptr := _SUIViewMultilineTextAlignment(v.View.ptr, int32(alignment))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2539,6 +2766,7 @@ func (v TextView) MultilineTextAlignment(alignment TextAlignment) TextView {
 
 // LineLimit sets the maximum number of lines for text views. The sentinel n == 0 means unlimited (no line limit); any positive n caps the line count.
 func (v TextView) LineLimit(n int) TextView {
+	requireBridge()
 	ptr := _SUIViewLineLimit(v.View.ptr, int32(n))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2546,6 +2774,7 @@ func (v TextView) LineLimit(n int) TextView {
 
 // Bold applies bold font weight to text in the view.
 func (v TextView) Bold() TextView {
+	requireBridge()
 	ptr := _SUIViewBold(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2553,6 +2782,7 @@ func (v TextView) Bold() TextView {
 
 // Italic applies italic style to text in the view.
 func (v TextView) Italic() TextView {
+	requireBridge()
 	ptr := _SUIViewItalic(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2560,6 +2790,7 @@ func (v TextView) Italic() TextView {
 
 // Underline adds an underline to text in the view.
 func (v TextView) Underline() TextView {
+	requireBridge()
 	ptr := _SUIViewUnderline(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2567,6 +2798,7 @@ func (v TextView) Underline() TextView {
 
 // Strikethrough adds a strikethrough to text in the view.
 func (v TextView) Strikethrough() TextView {
+	requireBridge()
 	ptr := _SUIViewStrikethrough(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2574,6 +2806,7 @@ func (v TextView) Strikethrough() TextView {
 
 // TruncationMode sets how text is truncated when it overflows.
 func (v TextView) TruncationMode(mode TruncationMode) TextView {
+	requireBridge()
 	ptr := _SUIViewTruncationMode(v.View.ptr, int32(mode))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2581,6 +2814,7 @@ func (v TextView) TruncationMode(mode TruncationMode) TextView {
 
 // SymbolRenderingMode sets the rendering mode for SF Symbols.
 func (v TextView) SymbolRenderingMode(mode SymbolRenderingMode) TextView {
+	requireBridge()
 	ptr := _SUIViewSymbolRenderingMode(v.View.ptr, int32(mode))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2588,6 +2822,7 @@ func (v TextView) SymbolRenderingMode(mode SymbolRenderingMode) TextView {
 
 // Padding applies uniform padding around the view.
 func (v TextView) Padding(amount float64) TextView {
+	requireBridge()
 	ptr := _SUIViewPadding(v.View.ptr, amount)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2595,6 +2830,7 @@ func (v TextView) Padding(amount float64) TextView {
 
 // PaddingEdge applies padding to specific edges.
 func (v TextView) PaddingEdge(edges Edge, amount float64) TextView {
+	requireBridge()
 	ptr := _SUIViewPaddingEdge(v.View.ptr, int32(edges), amount)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2602,13 +2838,16 @@ func (v TextView) PaddingEdge(edges Edge, amount float64) TextView {
 
 // Font sets the font for the view.
 func (v TextView) Font(f Font) TextView {
-	ptr := _SUIViewFont(v.View.ptr, f.ptr)
+	requireBridge()
+	ptr := _SUIViewFont(v.View.ptr, f.nativePointer())
+	runtime.KeepAlive(f)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
 }
 
 // Frame sets an explicit width and height for the view.
 func (v TextView) Frame(width float64, height float64) TextView {
+	requireBridge()
 	ptr := _SUIViewFrame(v.View.ptr, width, height)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2616,6 +2855,7 @@ func (v TextView) Frame(width float64, height float64) TextView {
 
 // MaxFrame sets maximum width/height constraints. Use FrameInfinity (-1) for .infinity, FrameUnset (0) for nil.
 func (v TextView) MaxFrame(maxWidth float64, maxHeight float64) TextView {
+	requireBridge()
 	ptr := _SUIViewMaxFrame(v.View.ptr, maxWidth, maxHeight)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2623,6 +2863,7 @@ func (v TextView) MaxFrame(maxWidth float64, maxHeight float64) TextView {
 
 // ForegroundStyle sets the foreground color.
 func (v TextView) ForegroundStyle(c Color) TextView {
+	requireBridge()
 	ptr := _SUIViewForegroundStyle(v.View.ptr, c.R, c.G, c.B, c.A)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2630,6 +2871,7 @@ func (v TextView) ForegroundStyle(c Color) TextView {
 
 // ForegroundStyleNamed sets a named foreground style (primary, secondary, tertiary, quaternary).
 func (v TextView) ForegroundStyleNamed(name string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(name, func(nameC *byte) {
 		ptr = _SUIViewForegroundStyleName(v.View.ptr, nameC)
@@ -2640,6 +2882,7 @@ func (v TextView) ForegroundStyleNamed(name string) TextView {
 
 // ButtonStyle sets the button style for the view hierarchy.
 func (v TextView) ButtonStyle(style ButtonStyleKind) TextView {
+	requireBridge()
 	ptr := _SUIViewButtonStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2647,6 +2890,7 @@ func (v TextView) ButtonStyle(style ButtonStyleKind) TextView {
 
 // ToggleStyle sets the toggle style for the view hierarchy.
 func (v TextView) ToggleStyle(style ToggleStyleKind) TextView {
+	requireBridge()
 	ptr := _SUIViewToggleStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2654,6 +2898,7 @@ func (v TextView) ToggleStyle(style ToggleStyleKind) TextView {
 
 // ControlSize sets the control size for the view hierarchy.
 func (v TextView) ControlSize(size ControlSize) TextView {
+	requireBridge()
 	ptr := _SUIViewControlSize(v.View.ptr, int32(size))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2661,6 +2906,7 @@ func (v TextView) ControlSize(size ControlSize) TextView {
 
 // ImageScale sets the scale for SF Symbol images.
 func (v TextView) ImageScale(scale ImageScale) TextView {
+	requireBridge()
 	ptr := _SUIViewImageScale(v.View.ptr, int32(scale))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2668,6 +2914,7 @@ func (v TextView) ImageScale(scale ImageScale) TextView {
 
 // FontWeight sets the font weight for text in the view.
 func (v TextView) FontWeight(weight Weight) TextView {
+	requireBridge()
 	ptr := _SUIViewFontWeight(v.View.ptr, int32(weight))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2675,6 +2922,7 @@ func (v TextView) FontWeight(weight Weight) TextView {
 
 // FontDesign sets the font design for text in the view.
 func (v TextView) FontDesign(design Design) TextView {
+	requireBridge()
 	ptr := _SUIViewFontDesign(v.View.ptr, int32(design))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2682,6 +2930,7 @@ func (v TextView) FontDesign(design Design) TextView {
 
 // Opacity sets the opacity of the view (0.0 to 1.0).
 func (v TextView) Opacity(opacity float64) TextView {
+	requireBridge()
 	ptr := _SUIViewOpacity(v.View.ptr, opacity)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2689,6 +2938,7 @@ func (v TextView) Opacity(opacity float64) TextView {
 
 // Disabled disables user interaction for the view.
 func (v TextView) Disabled(disabled bool) TextView {
+	requireBridge()
 	var disabledV int32
 	if disabled {
 		disabledV = 1
@@ -2700,6 +2950,7 @@ func (v TextView) Disabled(disabled bool) TextView {
 
 // Help adds a tooltip to the view.
 func (v TextView) Help(text string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(text, func(textC *byte) {
 		ptr = _SUIViewHelp(v.View.ptr, textC)
@@ -2710,6 +2961,7 @@ func (v TextView) Help(text string) TextView {
 
 // Background sets a background color.
 func (v TextView) Background(c Color) TextView {
+	requireBridge()
 	ptr := _SUIViewBackground(v.View.ptr, c.R, c.G, c.B, c.A)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2717,6 +2969,7 @@ func (v TextView) Background(c Color) TextView {
 
 // BackgroundRoundedRect sets a rounded rectangle background.
 func (v TextView) BackgroundRoundedRect(c Color, cornerRadius float64) TextView {
+	requireBridge()
 	ptr := _SUIViewBackgroundRoundedRect(v.View.ptr, c.R, c.G, c.B, c.A, cornerRadius)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2724,6 +2977,7 @@ func (v TextView) BackgroundRoundedRect(c Color, cornerRadius float64) TextView 
 
 // ClipRoundedRect clips the view to a rounded rectangle.
 func (v TextView) ClipRoundedRect(cornerRadius float64) TextView {
+	requireBridge()
 	ptr := _SUIViewClipRoundedRect(v.View.ptr, cornerRadius)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2731,6 +2985,7 @@ func (v TextView) ClipRoundedRect(cornerRadius float64) TextView {
 
 // Overlay places another view on top of this view.
 func (v TextView) Overlay(overlay Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewOverlay(v.View.ptr, overlay.viewPtr())
 	runtime.KeepAlive(overlay)
 	runtime.KeepAlive(v.View.retained)
@@ -2739,6 +2994,7 @@ func (v TextView) Overlay(overlay Viewable) TextView {
 
 // Animation applies an animation curve to the view.
 func (v TextView) Animation(kind AnimationKind) TextView {
+	requireBridge()
 	ptr := _SUIViewAnimation(v.View.ptr, int32(kind))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2746,6 +3002,7 @@ func (v TextView) Animation(kind AnimationKind) TextView {
 
 // AnimationCurve applies a named animation curve with an explicit duration in seconds. Pass 0 to use SwiftUI's default duration. Duration is ignored for spring and bouncy curves.
 func (v TextView) AnimationCurve(kind AnimationKind, duration float64) TextView {
+	requireBridge()
 	ptr := _SUIViewAnimationCurve(v.View.ptr, int32(kind), duration)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2753,6 +3010,7 @@ func (v TextView) AnimationCurve(kind AnimationKind, duration float64) TextView 
 
 // BackgroundStyle sets a named background style (e.g. "regularMaterial", "windowBackground").
 func (v TextView) BackgroundStyle(name string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(name, func(nameC *byte) {
 		ptr = _SUIViewBackgroundStyle(v.View.ptr, nameC)
@@ -2763,6 +3021,7 @@ func (v TextView) BackgroundStyle(name string) TextView {
 
 // LabelsHidden hides labels for controls that support label presentation.
 func (v TextView) LabelsHidden() TextView {
+	requireBridge()
 	ptr := _SUIViewLabelsHidden(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2770,6 +3029,7 @@ func (v TextView) LabelsHidden() TextView {
 
 // ContentShapeRectangle makes the view hit-test as a rectangle.
 func (v TextView) ContentShapeRectangle() TextView {
+	requireBridge()
 	ptr := _SUIViewContentShapeRectangle(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2777,6 +3037,7 @@ func (v TextView) ContentShapeRectangle() TextView {
 
 // TextFieldStyle sets the style for text fields.
 func (v TextView) TextFieldStyle(style TextFieldStyleKind) TextView {
+	requireBridge()
 	ptr := _SUIViewTextFieldStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2784,6 +3045,7 @@ func (v TextView) TextFieldStyle(style TextFieldStyleKind) TextView {
 
 // ScrollContentBackgroundHidden hides the native scroll content background for scroll-backed controls such as TextEditor so callers can provide explicit chrome.
 func (v TextView) ScrollContentBackgroundHidden() TextView {
+	requireBridge()
 	ptr := _SUIViewScrollContentBackgroundHidden(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2791,6 +3053,7 @@ func (v TextView) ScrollContentBackgroundHidden() TextView {
 
 // Shadow adds a shadow effect to the view.
 func (v TextView) Shadow(c Color, radius float64, x float64, y float64) TextView {
+	requireBridge()
 	ptr := _SUIViewShadow(v.View.ptr, c.R, c.G, c.B, c.A, radius, x, y)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2798,6 +3061,7 @@ func (v TextView) Shadow(c Color, radius float64, x float64, y float64) TextView
 
 // Border adds a border to the view.
 func (v TextView) Border(c Color, width float64) TextView {
+	requireBridge()
 	ptr := _SUIViewBorder(v.View.ptr, c.R, c.G, c.B, c.A, width)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2805,6 +3069,7 @@ func (v TextView) Border(c Color, width float64) TextView {
 
 // CornerRadius clips the view to a rounded rectangle.
 func (v TextView) CornerRadius(radius float64) TextView {
+	requireBridge()
 	ptr := _SUIViewCornerRadius(v.View.ptr, radius)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2812,6 +3077,7 @@ func (v TextView) CornerRadius(radius float64) TextView {
 
 // ScaleEffect scales the view uniformly.
 func (v TextView) ScaleEffect(scale float64) TextView {
+	requireBridge()
 	ptr := _SUIViewScaleEffect(v.View.ptr, scale)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2819,6 +3085,7 @@ func (v TextView) ScaleEffect(scale float64) TextView {
 
 // ScaleEffectAt scales the view around a specific anchor point.
 func (v TextView) ScaleEffectAt(scale float64, anchor UnitPoint) TextView {
+	requireBridge()
 	ptr := _SUIViewScaleEffectAnchor(v.View.ptr, scale, unitPointIndex(anchor))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2826,6 +3093,7 @@ func (v TextView) ScaleEffectAt(scale float64, anchor UnitPoint) TextView {
 
 // RotationEffect rotates the view by the given angle in degrees.
 func (v TextView) RotationEffect(degrees float64) TextView {
+	requireBridge()
 	ptr := _SUIViewRotationEffect(v.View.ptr, degrees)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2833,6 +3101,7 @@ func (v TextView) RotationEffect(degrees float64) TextView {
 
 // Offset moves the view by the given x and y distances.
 func (v TextView) Offset(x float64, y float64) TextView {
+	requireBridge()
 	ptr := _SUIViewOffset(v.View.ptr, x, y)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2840,6 +3109,7 @@ func (v TextView) Offset(x float64, y float64) TextView {
 
 // AllowsHitTesting controls whether the view receives hit-test events.
 func (v TextView) AllowsHitTesting(enabled bool) TextView {
+	requireBridge()
 	var enabledV int32
 	if enabled {
 		enabledV = 1
@@ -2851,6 +3121,7 @@ func (v TextView) AllowsHitTesting(enabled bool) TextView {
 
 // OnTapGesture adds a tap gesture handler to the view.
 func (v TextView) OnTapGesture(action func()) TextView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnTapGesture(v.View.ptr, actionID)
@@ -2862,6 +3133,7 @@ func (v TextView) OnTapGesture(action func()) TextView {
 
 // OnTapGestureCount adds a tap gesture handler that requires the given number of taps. Use 1 for single-tap (equivalent to OnTapGesture), 2 for double-click.
 func (v TextView) OnTapGestureCount(count int, action func()) TextView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnTapGestureCount(v.View.ptr, int32(count), actionID)
@@ -2888,6 +3160,7 @@ func (v TextView) OnScrollGeometryChange(action func(ScrollGeometry)) TextView {
 
 // Focusable controls whether the view can receive keyboard focus.
 func (v TextView) Focusable(focusable bool) TextView {
+	requireBridge()
 	var focusableV int32
 	if focusable {
 		focusableV = 1
@@ -2899,6 +3172,7 @@ func (v TextView) Focusable(focusable bool) TextView {
 
 // Focused binds keyboard focus to a BoolState for explicit focus control.
 func (v TextView) Focused(state *BoolState) TextView {
+	requireBridge()
 	ptr := _SUIViewFocused(v.View.ptr, state.ptr)
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(v.View.retained)
@@ -2907,6 +3181,7 @@ func (v TextView) Focused(state *BoolState) TextView {
 
 // NavigationTitle sets the navigation title for the view.
 func (v TextView) NavigationTitle(title string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		ptr = _SUIViewNavigationTitle(v.View.ptr, titleC)
@@ -2917,6 +3192,7 @@ func (v TextView) NavigationTitle(title string) TextView {
 
 // NavigationSplitViewStyle sets the split view column presentation style.
 func (v TextView) NavigationSplitViewStyle(style NavigationSplitViewStyleKind) TextView {
+	requireBridge()
 	ptr := _SUIViewNavigationSplitViewStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2924,6 +3200,7 @@ func (v TextView) NavigationSplitViewStyle(style NavigationSplitViewStyleKind) T
 
 // MenuButtonStyle sets the menu button style for the view hierarchy.
 func (v TextView) MenuButtonStyle(style MenuButtonStyleKind) TextView {
+	requireBridge()
 	ptr := _SUIViewMenuButtonStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2931,6 +3208,7 @@ func (v TextView) MenuButtonStyle(style MenuButtonStyleKind) TextView {
 
 // NavigationViewStyle sets the legacy navigation view style.
 func (v TextView) NavigationViewStyle(style NavigationViewStyleKind) TextView {
+	requireBridge()
 	ptr := _SUIViewNavigationViewStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2938,6 +3216,7 @@ func (v TextView) NavigationViewStyle(style NavigationViewStyleKind) TextView {
 
 // Collapsible controls whether a section is collapsible.
 func (v TextView) Collapsible(collapsible bool) TextView {
+	requireBridge()
 	var collapsibleV int32
 	if collapsible {
 		collapsibleV = 1
@@ -2949,6 +3228,7 @@ func (v TextView) Collapsible(collapsible bool) TextView {
 
 // IsDetailLink marks a navigation link as a detail link.
 func (v TextView) IsDetailLink(isDetailLink bool) TextView {
+	requireBridge()
 	var isDetailLinkV int32
 	if isDetailLink {
 		isDetailLinkV = 1
@@ -2960,6 +3240,7 @@ func (v TextView) IsDetailLink(isDetailLink bool) TextView {
 
 // TabItem sets the tab label and icon for use inside a TabView.
 func (v TextView) TabItem(label string, systemImage string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		withCString(systemImage, func(systemImageC *byte) {
@@ -2972,6 +3253,7 @@ func (v TextView) TabItem(label string, systemImage string) TextView {
 
 // ToolbarRole sets the semantic toolbar role for the view hierarchy.
 func (v TextView) ToolbarRole(role ToolbarRole) TextView {
+	requireBridge()
 	ptr := _SUIViewToolbarRole(v.View.ptr, int32(role))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -2979,6 +3261,7 @@ func (v TextView) ToolbarRole(role ToolbarRole) TextView {
 
 // ToolbarItem adds a single toolbar item with the given placement.
 func (v TextView) ToolbarItem(placement ToolbarItemPlacement, content Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewToolbarItem(v.View.ptr, int32(placement), content.viewPtr())
 	runtime.KeepAlive(content)
 	runtime.KeepAlive(v.View.retained)
@@ -2987,6 +3270,7 @@ func (v TextView) ToolbarItem(placement ToolbarItemPlacement, content Viewable) 
 
 // KeyboardShortcut binds a keyboard shortcut to a control.
 func (v TextView) KeyboardShortcut(key string, modifiers ShortcutModifier) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(key, func(keyC *byte) {
 		ptr = _SUIViewKeyboardShortcut(v.View.ptr, keyC, int32(modifiers))
@@ -2997,6 +3281,7 @@ func (v TextView) KeyboardShortcut(key string, modifiers ShortcutModifier) TextV
 
 // Searchable adds a search field bound to a StringState.
 func (v TextView) Searchable(query *StringState, prompt string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(prompt, func(promptC *byte) {
 		ptr = _SUIViewSearchable(v.View.ptr, query.ptr, promptC)
@@ -3008,6 +3293,7 @@ func (v TextView) Searchable(query *StringState, prompt string) TextView {
 
 // PointerStyle sets the pointer cursor style for the view.
 func (v TextView) PointerStyle(style PointerStyleKind) TextView {
+	requireBridge()
 	ptr := _SUIViewPointerStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3015,6 +3301,7 @@ func (v TextView) PointerStyle(style PointerStyleKind) TextView {
 
 // SubmitLabel sets the submit label for text input controls.
 func (v TextView) SubmitLabel(label SubmitLabelKind) TextView {
+	requireBridge()
 	ptr := _SUIViewSubmitLabel(v.View.ptr, int32(label))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3022,6 +3309,7 @@ func (v TextView) SubmitLabel(label SubmitLabelKind) TextView {
 
 // Tag assigns an integer tag for selection tracking.
 func (v TextView) Tag(tag int32) TextView {
+	requireBridge()
 	ptr := _SUIViewTag(v.View.ptr, tag)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3029,6 +3317,7 @@ func (v TextView) Tag(tag int32) TextView {
 
 // ID assigns a stable integer identity for ScrollViewReader scroll targets.
 func (v TextView) ID(id int) TextView {
+	requireBridge()
 	ptr := _SUIViewID(v.View.ptr, int32(id))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3036,6 +3325,7 @@ func (v TextView) ID(id int) TextView {
 
 // IDString assigns a stable string identity for ScrollViewStringReader scroll targets.
 func (v TextView) IDString(id string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(id, func(idC *byte) {
 		ptr = _SUIViewIDString(v.View.ptr, idC)
@@ -3046,6 +3336,7 @@ func (v TextView) IDString(id string) TextView {
 
 // DefaultScrollAnchor sets the default anchor used when a scroll view chooses an initial target.
 func (v TextView) DefaultScrollAnchor(anchor ScrollAnchor) TextView {
+	requireBridge()
 	ptr := _SUIViewDefaultScrollAnchor(v.View.ptr, int32(anchor))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3053,6 +3344,7 @@ func (v TextView) DefaultScrollAnchor(anchor ScrollAnchor) TextView {
 
 // ScrollTargetBehavior sets how a scroll view snaps to its scroll targets.
 func (v TextView) ScrollTargetBehavior(behavior ScrollTargetBehaviorKind) TextView {
+	requireBridge()
 	ptr := _SUIViewScrollTargetBehavior(v.View.ptr, int32(behavior))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3060,6 +3352,7 @@ func (v TextView) ScrollTargetBehavior(behavior ScrollTargetBehaviorKind) TextVi
 
 // ScrollTargetLayout marks a layout container as providing scroll targets.
 func (v TextView) ScrollTargetLayout() TextView {
+	requireBridge()
 	ptr := _SUIViewScrollTargetLayout(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3067,6 +3360,7 @@ func (v TextView) ScrollTargetLayout() TextView {
 
 // ScrollBounceBehavior sets the bounce policy for a scroll view along one axis.
 func (v TextView) ScrollBounceBehavior(behavior ScrollBounce, axis Axis) TextView {
+	requireBridge()
 	ptr := _SUIViewScrollBounceBehavior(v.View.ptr, int32(behavior), int32(axis))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3074,6 +3368,7 @@ func (v TextView) ScrollBounceBehavior(behavior ScrollBounce, axis Axis) TextVie
 
 // OnAppear adds an action to perform when the view appears.
 func (v TextView) OnAppear(action func()) TextView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnAppear(v.View.ptr, actionID)
@@ -3085,6 +3380,7 @@ func (v TextView) OnAppear(action func()) TextView {
 
 // OnDisappear adds an action to perform when the view disappears.
 func (v TextView) OnDisappear(action func()) TextView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnDisappear(v.View.ptr, actionID)
@@ -3096,6 +3392,7 @@ func (v TextView) OnDisappear(action func()) TextView {
 
 // Refreshable adds a native refresh action to the view.
 func (v TextView) Refreshable(action func()) TextView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewRefreshable(v.View.ptr, actionID)
@@ -3107,6 +3404,7 @@ func (v TextView) Refreshable(action func()) TextView {
 
 // DraggableText makes a view draggable with a string payload.
 func (v TextView) DraggableText(text string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(text, func(textC *byte) {
 		ptr = _SUIViewDraggableText(v.View.ptr, textC)
@@ -3117,6 +3415,7 @@ func (v TextView) DraggableText(text string) TextView {
 
 // DraggableURL makes a view draggable with a URL payload.
 func (v TextView) DraggableURL(url string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(url, func(urlC *byte) {
 		ptr = _SUIViewDraggableURL(v.View.ptr, urlC)
@@ -3127,6 +3426,7 @@ func (v TextView) DraggableURL(url string) TextView {
 
 // DraggableFileURL makes a view draggable with a file URL payload.
 func (v TextView) DraggableFileURL(path string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(path, func(pathC *byte) {
 		ptr = _SUIViewDraggableFileURL(v.View.ptr, pathC)
@@ -3137,6 +3437,7 @@ func (v TextView) DraggableFileURL(path string) TextView {
 
 // DropDestinationText accepts dropped text payloads.
 func (v TextView) DropDestinationText(action func(string) bool) TextView {
+	requireBridge()
 	actionID := registerStringCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewDropDestinationText(v.View.ptr, actionID)
@@ -3148,6 +3449,7 @@ func (v TextView) DropDestinationText(action func(string) bool) TextView {
 
 // DropDestinationURL accepts dropped URL payloads.
 func (v TextView) DropDestinationURL(action func(string) bool) TextView {
+	requireBridge()
 	actionID := registerStringCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewDropDestinationURL(v.View.ptr, actionID)
@@ -3159,6 +3461,7 @@ func (v TextView) DropDestinationURL(action func(string) bool) TextView {
 
 // DropDestinationFileURL accepts dropped file URL payloads.
 func (v TextView) DropDestinationFileURL(action func(string) bool) TextView {
+	requireBridge()
 	actionID := registerStringCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewDropDestinationFileURL(v.View.ptr, actionID)
@@ -3170,6 +3473,7 @@ func (v TextView) DropDestinationFileURL(action func(string) bool) TextView {
 
 // OnScrollUserActivity reports user scroll tracking, interaction, and deceleration on macOS 15 or later. Idle and programmatic animation report false. Earlier systems leave content unchanged and do not invoke the callback.
 func (v TextView) OnScrollUserActivity(action func(bool)) TextView {
+	requireBridge()
 	actionID := registerBoolCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnScrollUserActivity(v.View.ptr, actionID)
@@ -3181,6 +3485,7 @@ func (v TextView) OnScrollUserActivity(action func(bool)) TextView {
 
 // OnHover adds a hover callback. The callback fires when hover state changes.
 func (v TextView) OnHover(action func()) TextView {
+	requireBridge()
 	actionID := registerCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnHover(v.View.ptr, actionID)
@@ -3192,6 +3497,7 @@ func (v TextView) OnHover(action func()) TextView {
 
 // OnHoverPhase adds a hover callback that reports whether the pointer is inside the view.
 func (v TextView) OnHoverPhase(action func(bool)) TextView {
+	requireBridge()
 	actionID := registerBoolCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnHoverPhase(v.View.ptr, actionID)
@@ -3203,6 +3509,7 @@ func (v TextView) OnHoverPhase(action func(bool)) TextView {
 
 // OnHoverLocation adds a hover callback that reports phase and local pointer coordinates.
 func (v TextView) OnHoverLocation(action func(bool, float64, float64)) TextView {
+	requireBridge()
 	actionID := registerHoverCallback(action)
 	var ptr uintptr
 	ptr = _SUIViewOnHoverLocation(v.View.ptr, actionID)
@@ -3214,6 +3521,7 @@ func (v TextView) OnHoverLocation(action func(bool, float64, float64)) TextView 
 
 // Tint applies a tint color to the view.
 func (v TextView) Tint(c Color) TextView {
+	requireBridge()
 	ptr := _SUIViewTint(v.View.ptr, c.R, c.G, c.B, c.A)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3221,6 +3529,7 @@ func (v TextView) Tint(c Color) TextView {
 
 // FixedSize prevents the view from expanding beyond its ideal size.
 func (v TextView) FixedSize() TextView {
+	requireBridge()
 	ptr := _SUIViewFixedSize(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3228,6 +3537,7 @@ func (v TextView) FixedSize() TextView {
 
 // FixedSizeAxis prevents expansion along specific axes.
 func (v TextView) FixedSizeAxis(horizontal bool, vertical bool) TextView {
+	requireBridge()
 	var horizontalV int32
 	if horizontal {
 		horizontalV = 1
@@ -3243,6 +3553,7 @@ func (v TextView) FixedSizeAxis(horizontal bool, vertical bool) TextView {
 
 // AspectRatio constrains the view to the given aspect ratio. ContentMode: 0=fit, 1=fill.
 func (v TextView) AspectRatio(ratio float64, contentMode ContentMode) TextView {
+	requireBridge()
 	ptr := _SUIViewAspectRatio(v.View.ptr, ratio, int32(contentMode))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3250,6 +3561,7 @@ func (v TextView) AspectRatio(ratio float64, contentMode ContentMode) TextView {
 
 // SafeAreaInset attaches content to one edge of the safe area with explicit spacing.
 func (v TextView) SafeAreaInset(edge Edge, spacing float64, content Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewSafeAreaInset(v.View.ptr, int32(edge), spacing, content.viewPtr())
 	runtime.KeepAlive(content)
 	runtime.KeepAlive(v.View.retained)
@@ -3258,6 +3570,7 @@ func (v TextView) SafeAreaInset(edge Edge, spacing float64, content Viewable) Te
 
 // Sheet presents a modal sheet when the IntState is nonzero.
 func (v TextView) Sheet(state *IntState, content Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewSheet(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -3267,6 +3580,7 @@ func (v TextView) Sheet(state *IntState, content Viewable) TextView {
 
 // Alert presents an alert dialog when the IntState is nonzero.
 func (v TextView) Alert(title string, message string, state *IntState) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		withCString(message, func(messageC *byte) {
@@ -3280,6 +3594,7 @@ func (v TextView) Alert(title string, message string, state *IntState) TextView 
 
 // ConfirmationDialog presents a confirmation dialog with custom actions when the IntState is nonzero.
 func (v TextView) ConfirmationDialog(title string, state *IntState, actions Viewable) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		ptr = _SUIViewConfirmationDialog(v.View.ptr, titleC, state.ptr, actions.viewPtr())
@@ -3292,6 +3607,7 @@ func (v TextView) ConfirmationDialog(title string, state *IntState, actions View
 
 // SheetPresented presents a modal sheet while the BoolState is true.
 func (v TextView) SheetPresented(state *BoolState, content Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewSheetBool(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -3301,6 +3617,7 @@ func (v TextView) SheetPresented(state *BoolState, content Viewable) TextView {
 
 // AlertPresented presents an alert dialog while the BoolState is true.
 func (v TextView) AlertPresented(title string, message string, state *BoolState) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		withCString(message, func(messageC *byte) {
@@ -3314,6 +3631,7 @@ func (v TextView) AlertPresented(title string, message string, state *BoolState)
 
 // ConfirmationDialogPresented presents a confirmation dialog while the BoolState is true.
 func (v TextView) ConfirmationDialogPresented(title string, state *BoolState, actions Viewable) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(title, func(titleC *byte) {
 		ptr = _SUIViewConfirmationDialogBool(v.View.ptr, titleC, state.ptr, actions.viewPtr())
@@ -3326,6 +3644,7 @@ func (v TextView) ConfirmationDialogPresented(title string, state *BoolState, ac
 
 // ContextMenu adds a right-click context menu to the view.
 func (v TextView) ContextMenu(content Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewContextMenu(v.View.ptr, content.viewPtr())
 	runtime.KeepAlive(content)
 	runtime.KeepAlive(v.View.retained)
@@ -3334,6 +3653,7 @@ func (v TextView) ContextMenu(content Viewable) TextView {
 
 // ZIndex sets the front-to-back ordering of the view within a ZStack.
 func (v TextView) ZIndex(index float64) TextView {
+	requireBridge()
 	ptr := _SUIViewZIndex(v.View.ptr, index)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3341,6 +3661,7 @@ func (v TextView) ZIndex(index float64) TextView {
 
 // LayoutPriority sets the layout priority for this view.
 func (v TextView) LayoutPriority(priority float64) TextView {
+	requireBridge()
 	ptr := _SUIViewLayoutPriority(v.View.ptr, priority)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3348,6 +3669,7 @@ func (v TextView) LayoutPriority(priority float64) TextView {
 
 // Blur applies a Gaussian blur effect.
 func (v TextView) Blur(radius float64) TextView {
+	requireBridge()
 	ptr := _SUIViewBlur(v.View.ptr, radius)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3355,6 +3677,7 @@ func (v TextView) Blur(radius float64) TextView {
 
 // Clipped clips the view to its bounding frame.
 func (v TextView) Clipped() TextView {
+	requireBridge()
 	ptr := _SUIViewClipped(v.View.ptr)
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3362,6 +3685,7 @@ func (v TextView) Clipped() TextView {
 
 // Mask clips the view using the given view as a mask.
 func (v TextView) Mask(mask Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewMask(v.View.ptr, mask.viewPtr())
 	runtime.KeepAlive(mask)
 	runtime.KeepAlive(v.View.retained)
@@ -3370,6 +3694,7 @@ func (v TextView) Mask(mask Viewable) TextView {
 
 // AccessibilityLabel sets the accessibility label for the view.
 func (v TextView) AccessibilityLabel(label string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(label, func(labelC *byte) {
 		ptr = _SUIViewAccessibilityLabel(v.View.ptr, labelC)
@@ -3380,6 +3705,7 @@ func (v TextView) AccessibilityLabel(label string) TextView {
 
 // AccessibilityHint sets the accessibility hint for the view.
 func (v TextView) AccessibilityHint(hint string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(hint, func(hintC *byte) {
 		ptr = _SUIViewAccessibilityHint(v.View.ptr, hintC)
@@ -3390,6 +3716,7 @@ func (v TextView) AccessibilityHint(hint string) TextView {
 
 // AccessibilityValue sets accessibility value text for the view.
 func (v TextView) AccessibilityValue(value string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(value, func(valueC *byte) {
 		ptr = _SUIViewAccessibilityValue(v.View.ptr, valueC)
@@ -3400,6 +3727,7 @@ func (v TextView) AccessibilityValue(value string) TextView {
 
 // AccessibilityHidden hides the view from accessibility features.
 func (v TextView) AccessibilityHidden(hidden bool) TextView {
+	requireBridge()
 	var hiddenV int32
 	if hidden {
 		hiddenV = 1
@@ -3411,6 +3739,7 @@ func (v TextView) AccessibilityHidden(hidden bool) TextView {
 
 // AccessibilityRotorJSON applies a normalized accessibility rotor payload.
 func (v TextView) AccessibilityRotorJSON(modelJSON string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(modelJSON, func(modelJSONC *byte) {
 		ptr = _SUIViewAccessibilityRotor(v.View.ptr, modelJSONC)
@@ -3421,6 +3750,7 @@ func (v TextView) AccessibilityRotorJSON(modelJSON string) TextView {
 
 // AccessibilityIdentifier sets the accessibility identifier for the view.
 func (v TextView) AccessibilityIdentifier(identifier string) TextView {
+	requireBridge()
 	var ptr uintptr
 	withCString(identifier, func(identifierC *byte) {
 		ptr = _SUIAccessibilityIdentifier(v.View.ptr, identifierC)
@@ -3431,6 +3761,7 @@ func (v TextView) AccessibilityIdentifier(identifier string) TextView {
 
 // ListStyle sets the list display style.
 func (v TextView) ListStyle(style ListStyleKind) TextView {
+	requireBridge()
 	ptr := _SUIViewListStyle(v.View.ptr, int32(style))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3438,6 +3769,7 @@ func (v TextView) ListStyle(style ListStyleKind) TextView {
 
 // ListRowBackground sets a custom background for a list row.
 func (v TextView) ListRowBackground(background Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewListRowBackground(v.View.ptr, background.viewPtr())
 	runtime.KeepAlive(background)
 	runtime.KeepAlive(v.View.retained)
@@ -3446,6 +3778,7 @@ func (v TextView) ListRowBackground(background Viewable) TextView {
 
 // WebViewBackForwardNavigationGestures controls web view back/forward gesture behavior.
 func (v TextView) WebViewBackForwardNavigationGestures(behavior WebViewBehavior) TextView {
+	requireBridge()
 	ptr := _SUIViewWebViewBackForwardNavigationGestures(v.View.ptr, int32(behavior))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3453,6 +3786,7 @@ func (v TextView) WebViewBackForwardNavigationGestures(behavior WebViewBehavior)
 
 // WebViewContentBackground controls visibility of the web view content background.
 func (v TextView) WebViewContentBackground(visibility WebViewContentBackgroundVisibility) TextView {
+	requireBridge()
 	ptr := _SUIViewWebViewContentBackground(v.View.ptr, int32(visibility))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3460,6 +3794,7 @@ func (v TextView) WebViewContentBackground(visibility WebViewContentBackgroundVi
 
 // WebViewElementFullscreenBehavior controls full-screen behavior for web page elements.
 func (v TextView) WebViewElementFullscreenBehavior(behavior WebViewBehavior) TextView {
+	requireBridge()
 	ptr := _SUIViewWebViewElementFullscreenBehavior(v.View.ptr, int32(behavior))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3467,6 +3802,7 @@ func (v TextView) WebViewElementFullscreenBehavior(behavior WebViewBehavior) Tex
 
 // WebViewLinkPreviews controls whether link previews are shown.
 func (v TextView) WebViewLinkPreviews(behavior WebViewBehavior) TextView {
+	requireBridge()
 	ptr := _SUIViewWebViewLinkPreviews(v.View.ptr, int32(behavior))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3474,6 +3810,7 @@ func (v TextView) WebViewLinkPreviews(behavior WebViewBehavior) TextView {
 
 // WebViewMagnificationGestures controls magnification gesture behavior.
 func (v TextView) WebViewMagnificationGestures(behavior WebViewBehavior) TextView {
+	requireBridge()
 	ptr := _SUIViewWebViewMagnificationGestures(v.View.ptr, int32(behavior))
 	runtime.KeepAlive(v.View.retained)
 	return TextView{View: View{ptr: ptr, retained: newRetained(ptr)}}
@@ -3481,6 +3818,7 @@ func (v TextView) WebViewMagnificationGestures(behavior WebViewBehavior) TextVie
 
 // WebViewTextSelection enables or disables text selection in the web view.
 func (v TextView) WebViewTextSelection(enabled bool) TextView {
+	requireBridge()
 	var enabledV int32
 	if enabled {
 		enabledV = 1
@@ -3492,6 +3830,7 @@ func (v TextView) WebViewTextSelection(enabled bool) TextView {
 
 // Popover presents a popover when the IntState is nonzero.
 func (v TextView) Popover(state *IntState, content Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewPopover(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -3501,6 +3840,7 @@ func (v TextView) Popover(state *IntState, content Viewable) TextView {
 
 // PopoverPresented presents a popover while the BoolState is true.
 func (v TextView) PopoverPresented(state *BoolState, content Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewPopoverBool(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -3511,6 +3851,7 @@ func (v TextView) PopoverPresented(state *BoolState, content Viewable) TextView 
 // FullScreenCover presents a full-screen modal when the IntState is nonzero.
 // On macOS, where fullScreenCover does not exist, it presents a sheet instead.
 func (v TextView) FullScreenCover(state *IntState, content Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewFullScreenCover(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)
@@ -3521,6 +3862,7 @@ func (v TextView) FullScreenCover(state *IntState, content Viewable) TextView {
 // FullScreenCoverPresented presents a full-screen modal while the BoolState is true.
 // On macOS, where fullScreenCover does not exist, it presents a sheet instead.
 func (v TextView) FullScreenCoverPresented(state *BoolState, content Viewable) TextView {
+	requireBridge()
 	ptr := _SUIViewFullScreenCoverBool(v.View.ptr, state.ptr, content.viewPtr())
 	runtime.KeepAlive(state)
 	runtime.KeepAlive(content)

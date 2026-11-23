@@ -460,6 +460,7 @@ var (
 )
 
 func ensureCanvasFuncs() {
+	requireBridge()
 	canvasFuncsOnce.Do(func() {
 		if libHandle == 0 {
 			return
