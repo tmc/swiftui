@@ -123,3 +123,7 @@ func TestLazyViewportNative(t *testing.T) {
 		return nil
 	})
 }
+
+func TestScrollPositionOwnershipNative(t *testing.T) {
+	runOnMain(t, ui.ExerciseScrollPositionOwnership)
+}
