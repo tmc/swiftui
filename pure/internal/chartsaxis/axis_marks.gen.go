@@ -752,6 +752,10 @@ func (t AxisMarksType) NewPresetPositionValuesContent2[Content AxisMark, Value P
 	if carg3FallbackType.Pointer() != genMeta0.Pointer() {
 		return nil, fmt.Errorf("swiftgen: builder metadata differs from the generic argument")
 	}
+	closureRT, err := t.lib.lib.Runtime()
+	if err != nil {
+		return nil, err
+	}
 	retType, err := t.lib.AxisMarks().SwiftType(genMeta0)
 	if err != nil {
 		return nil, err
@@ -759,6 +763,9 @@ func (t AxisMarksType) NewPresetPositionValuesContent2[Content AxisMark, Value P
 	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
 		args[3].Hi = carg3.RetainContext()
 		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		if callErr != nil {
+			closureRT.Release(args[3].Hi)
+		}
 		called = callErr == nil
 		return callErr
 	})
