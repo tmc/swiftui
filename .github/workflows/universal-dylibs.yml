@@ -34,7 +34,10 @@ jobs:
           pkgs=()
           while IFS= read -r file; do
             pkg=$(dirname "$file")
-            pkgs+=("$pkg")
+            # Only the legacy SwiftPM bridges produce universal dylibs.
+            if [ -f "$pkg/internal/swift/Package.swift" ]; then
+              pkgs+=("$pkg")
+            fi
           done < <(find . -mindepth 1 -maxdepth 2 -name generate.go -print | sort)
           for pkg in "${pkgs[@]}"; do
             libgo="$pkg/lib.go"
