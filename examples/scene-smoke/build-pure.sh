@@ -1,24 +1,14 @@
 #!/bin/sh
-# Build or run Scene Smoke with generated arm64 bindings in a temporary module.
+# Build or run Scene Smoke with generated SwiftUI bindings on Apple silicon.
 set -eu
 case ${1:-} in
-    build|run) ;;
+    build|run) command=$1 ;;
     *) printf 'usage: %s build|run [go flags and scene-smoke args]\n' "$0" >&2; exit 2 ;;
 esac
-command=$1
 shift
-cd "$(dirname "$0")/../.."
-root=$(pwd)
-tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+cd "$(dirname "$0")"
 export GOWORK=off CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 GOTOOLCHAIN=go1.27.0
-cp go.mod "$tmp/scene-smoke.mod"
-cp go.sum "$tmp/scene-smoke.sum"
-go mod edit -modfile="$tmp/scene-smoke.mod" -go=1.27.0 \
-    -require=github.com/tmc/swiftui/pure@v0.0.0 \
-    -replace="github.com/tmc/swiftui/pure=$root/pure"
-if [ "$command" = run ]; then
-    go run -modfile="$tmp/scene-smoke.mod" -mod=mod -tags=scenesmokepure ./examples/scene-smoke "$@"
-else
-    go build -modfile="$tmp/scene-smoke.mod" -mod=mod -tags=scenesmokepure "$@" ./examples/scene-smoke
-fi
+case $command in
+    build) go build -mod=readonly "$@" . ;;
+    run) go run -mod=readonly . "$@" ;;
+esac

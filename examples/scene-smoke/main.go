@@ -11,12 +11,12 @@
 // focuses the existing one instead of stacking duplicates.
 //
 // Checks that need a real click are listed on stdout and tallied live, so
-// running this and working through the list is the smoke test:
+// run the smoke test from this example's Go 1.27 module:
 //
-//	go run ./examples/scene-smoke
+//	cd examples/scene-smoke
+//	go run .
 //
-// On arm64, run ./examples/scene-smoke/build-pure.sh run to use the generated
-// SwiftUI bindings and the Go AppKit runner.
+// On Apple silicon, use -tags=scenesmokelegacy to compare the legacy runner.
 // Pass -auto to run only the unattended checks and exit non-zero on failure.
 package main
 
@@ -198,8 +198,8 @@ Checks that need a click (results print as you go):
   0. Press "Run window checks" in the main window. Those checks must run on
      the AppKit main thread, which a button action already is.
   1. Open the application menu. About Scene Smoke, Check for Updates, a
-     separator, and a Nested submenu appear ABOVE the standard About and
-     Quit items, not in a menu of their own.
+     separator, and a Nested submenu appear above Quit in the application
+     menu.
   2. "Always Disabled" is greyed out and does not respond.
   3. Choose About Scene Smoke. The panel opens centered, has no title bar,
      and cannot be resized by dragging its edges.

@@ -1,4 +1,4 @@
-//go:build !scenesmokepure || !arm64
+//go:build darwin && (amd64 || scenesmokelegacy)
 
 package main
 
