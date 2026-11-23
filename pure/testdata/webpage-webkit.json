@@ -1,0 +1,125 @@
+{
+  "package": "webpagebind",
+  "image": "/System/Library/Frameworks/WebKit.framework/WebKit",
+  "minimumMacOS": "26.0",
+  "imports": [
+    "Foundation",
+    "WebKit",
+    "SwiftUI"
+  ],
+  "values": [
+    {
+      "goName": "WebPage",
+      "swiftName": "WebKit.WebPage",
+      "metadataSymbol": "$s6WebKit0A4PageCMa"
+    },
+    {
+      "goName": "WebPageConfiguration",
+      "swiftName": "WebKit.WebPage.Configuration",
+      "metadataSymbol": "$s6WebKit0A4PageC13ConfigurationVMa"
+    },
+    {
+      "goName": "URLRequest",
+      "swiftName": "Foundation.URLRequest",
+      "metadataSymbol": "$s10Foundation10URLRequestVMa"
+    },
+    {
+      "goName": "WebView",
+      "swiftName": "_WebKit_SwiftUI.WebView",
+      "metadataSymbol": "$s15_WebKit_SwiftUI0A4ViewVMa"
+    }
+  ],
+  "ops": [
+    {
+      "goName": "New",
+      "staticOwner": "WebPageConfiguration",
+      "symbol": "$s6WebKit0A4PageC13ConfigurationVAEycfC",
+      "client": "@MainActor public func stockConfiguration() -> WebPage.Configuration { WebPage.Configuration() }",
+      "result": {
+        "kind": "value",
+        "value": "WebPageConfiguration"
+      },
+      "doc": "calls Swift WebKit. Call on the macOS main thread."
+    },
+    {
+      "goName": "NewConfiguration",
+      "staticOwner": "WebPage",
+      "symbol": "$s6WebKit0A4PageC13configurationA2C13ConfigurationV_tcfC",
+      "client": "@MainActor public func stockPage(_ configuration: WebPage.Configuration) -> WebPage { WebPage(configuration: configuration) }",
+      "params": [
+        {
+          "name": "configuration",
+          "type": {
+            "kind": "value",
+            "value": "WebPageConfiguration"
+          }
+        }
+      ],
+      "result": {
+        "kind": "value",
+        "value": "WebPage"
+      },
+      "doc": "calls Swift WebKit. Call on the macOS main thread."
+    },
+    {
+      "goName": "Load",
+      "symbol": "$s6WebKit0A4PageC4loadyQr10Foundation10URLRequestVF",
+      "client": "@MainActor public func stockLoad(_ page: WebPage, _ request: URLRequest) -> some AsyncSequence<WebPage.NavigationEvent, any Error> { page.load(request) }",
+      "result": {
+        "kind": "opaque"
+      },
+      "params": [
+        {
+          "name": "request",
+          "type": {
+            "kind": "value",
+            "value": "URLRequest"
+          }
+        }
+      ],
+      "receiver": "WebPage",
+      "opaqueDescriptor": "$s6WebKit0A4PageC4loadyQr10Foundation10URLRequestVFQOMQ",
+      "doc": "calls Swift WebKit. Call on the macOS main thread."
+    },
+    {
+      "goName": "Reload",
+      "symbol": "$s6WebKit0A4PageC6reload10fromOriginQrSb_tF",
+      "client": "@MainActor public func stockReload(_ page: WebPage, _ origin: Bool) -> some AsyncSequence<WebPage.NavigationEvent, any Error> { page.reload(fromOrigin: origin) }",
+      "result": {
+        "kind": "opaque"
+      },
+      "params": [
+        {
+          "name": "origin",
+          "type": {
+            "kind": "bool"
+          }
+        }
+      ],
+      "receiver": "WebPage",
+      "opaqueDescriptor": "$s6WebKit0A4PageC6reload10fromOriginQrSb_tFQOMQ",
+      "doc": "calls Swift WebKit. Call on the macOS main thread."
+    },
+    {
+      "goName": "NewPage",
+      "staticOwner": "WebView",
+      "symbol": "$s15_WebKit_SwiftUI0A4ViewVyAC0aB00A4PageCcfC",
+      "client": "@MainActor public func stockWebView(_ page: WebPage) -> WebView { WebView(page) }",
+      "params": [
+        {
+          "name": "page",
+          "type": {
+            "kind": "value",
+            "value": "WebPage"
+          }
+        }
+      ],
+      "result": {
+        "kind": "value",
+        "value": "WebView"
+      },
+      "doc": "calls Swift WebKit. Call on the macOS main thread."
+    }
+  ],
+  "target": "arm64-apple-macos26.0"
+}

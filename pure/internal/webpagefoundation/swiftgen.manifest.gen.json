@@ -1,0 +1,7 @@
+[
+  "doc.gen.go",
+  "library.gen.go",
+  "nsurl_request_cache_policy.gen.go",
+  "url.gen.go",
+  "url_request.gen.go"
+]

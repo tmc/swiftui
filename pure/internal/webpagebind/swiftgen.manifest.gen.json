@@ -1,0 +1,10 @@
+[
+  "doc.gen.go",
+  "helpers.gen.go",
+  "library.gen.go",
+  "protocols.gen.go",
+  "url_request.gen.go",
+  "web_page.gen.go",
+  "web_page_configuration.gen.go",
+  "web_view.gen.go"
+]
