@@ -53,6 +53,7 @@ type SettingsConfig struct {
 type App struct {
 	Windows  []WindowConfig
 	Settings *SettingsConfig
+	Commands []CommandGroup
 	Policy   ActivationPolicy
 }
 
@@ -84,6 +85,7 @@ type appRun struct {
 	positions map[string]swiftui.CGPoint
 	retiring  []*appWindow
 	cleanupID uintptr
+	keepOpen  bool
 	done      chan struct{}
 	err       error
 }
@@ -102,12 +104,17 @@ func Main(body func()) {
 	body()
 }
 
-// Run opens the configured windows and runs AppKit until the last open
-// window closes. Call Run from the program's main goroutine, normally via
+// Run opens the configured windows and runs AppKit. Closing the last window
+// stops the event loop unless application Commands are configured. A command
+// app remains active until the user chooses Quit from its application menu.
+// Call Run from the program's main goroutine, normally via
 // [Main]. Windows are created when first shown, and recreated on reopen.
 func Run(app App) (err error) {
 	configs, launch, err := appWindows(app)
 	if err != nil {
+		return err
+	}
+	if err := validateCommands(app.Commands); err != nil {
 		return err
 	}
 	policy, err := nativeActivationPolicy(app.Policy)
@@ -168,6 +175,7 @@ func Run(app App) (err error) {
 		windows:   make(map[string]*appWindow),
 		ids:       make(map[objc.ID]string),
 		positions: make(map[string]swiftui.CGPoint),
+		keepOpen:  len(app.Commands) != 0,
 		done:      make(chan struct{}),
 	}
 	defer func() { err = errors.Join(err, run.close()) }()
@@ -176,7 +184,13 @@ func Run(app App) (err error) {
 			return err
 		}
 	}
-	if app.Settings != nil {
+	if len(app.Commands) != 0 {
+		closeCommands, err := installCommandMenus(run, app.Commands, app.Settings != nil, len(app.Windows) != 0)
+		if err != nil {
+			return err
+		}
+		defer closeCommands()
+	} else if app.Settings != nil {
 		if err := installSettingsMenu(native, delegate); err != nil {
 			return err
 		}
@@ -348,7 +362,7 @@ func (a *appRun) windowWillClose(idObj objc.ID) {
 
 	// Release the native window after AppKit has unwound windowWillClose:.
 	a.retiring = append(a.retiring, win)
-	if len(a.windows) == 0 {
+	if len(a.windows) == 0 && !a.keepOpen {
 		stopApplicationLoop()
 		return
 	}
