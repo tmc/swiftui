@@ -1,5 +1,7 @@
 [
+  "any_chart_symbol_shape.gen.go",
   "any_view.gen.go",
+  "basic_chart_symbol_shape.gen.go",
   "doc.gen.go",
   "functions.gen.go",
   "helpers.gen.go",

@@ -10,6 +10,7 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
+	"github.com/tmc/swiftgo/swiftexistential"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
 
@@ -108,4 +109,61 @@ func (l *Library) callBoundIndirectValue(bp *swiftgo.BoundPlan, self *swiftgo.Va
 		}
 		return err
 	})
+}
+
+func (l *Library) packExistential(val *swiftgo.Value, proto swiftruntime.Protocol) (*swiftexistential.Value, error) {
+	if val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	rt, err := l.lib.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	b, err := swiftexistential.NewBuilderForProtocol(rt, proto)
+	if err != nil {
+		return nil, err
+	}
+	var mv *swiftruntime.ManagedValue
+	err = val.Borrow(func(ptr unsafe.Pointer) error {
+		tmp, mvErr := swiftruntime.NewManagedValue(val.Type())
+		if mvErr != nil {
+			return mvErr
+		}
+		if cpErr := tmp.InitializeCopy(ptr); cpErr != nil {
+			tmp.Discard()
+			return cpErr
+		}
+		mv = tmp
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = mv.Destroy() }()
+	return b.Pack(mv, proto)
+}
+
+func (l *Library) packExistentialTake(val *swiftgo.Value, proto swiftruntime.Protocol) (*swiftruntime.ManagedValue, error) {
+	ex, err := l.packExistential(val, proto)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = ex.Destroy() }()
+	rt, err := l.lib.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	b, err := swiftexistential.NewBuilderForProtocol(rt, proto)
+	if err != nil {
+		return nil, err
+	}
+	mv, err := swiftruntime.NewManagedValue(b.Type())
+	if err != nil {
+		return nil, err
+	}
+	if err := mv.InitializeCopy(ex.Pointer()); err != nil {
+		mv.Discard()
+		return nil, err
+	}
+	return mv, nil
 }

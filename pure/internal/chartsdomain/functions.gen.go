@@ -12,6 +12,149 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 )
 
+var planChartSymbolScale = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewP6ChartsE16chartSymbolScale6domain5rangeQrqd___qd_0_tAD0G6DomainRd__AD0G5RangeRd_0_AD05ChartF5Shape11VisualValueRpd_0_r0_lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 7, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 0},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// ChartSymbolScale calls Swift method SwiftUICore.View.chartSymbolScale(domain:range:).
+func (l *Library) ChartSymbolScale[SwiftgenSelf View, Domain ScaleDomain, Range ScaleRange](receiver SwiftgenSelf, domain Domain, rangeArg Range) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planChartSymbolScale)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := domain.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	gval1 := rangeArg.SwiftValue()
+	if gval1 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := gval1.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := domain.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta2, err := rangeArg.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta2.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 7)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	hidden = append(hidden, genMeta2.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s6Charts11ScaleDomainMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	genProto2, err := l.Protocol("$s6Charts10ScaleRangeMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT2, err := genMeta2.WitnessTable(genProto2)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT2)
+	genProto3, err := l.Protocol("$s6Charts16ChartSymbolShapeMp")
+	if err != nil {
+		return nil, err
+	}
+	projectionRuntime, err := l.lib.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	projectedType, err := associatedMetadata(projectionRuntime, genMeta2, "$s6Charts10ScaleRangeMp", "$s6Charts10ScaleRangeTL", "$s11VisualValue6Charts10ScaleRangePTl")
+	if err != nil {
+		return nil, err
+	}
+	genWT3, err := projectedType.WitnessTable(genProto3)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT3)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewP6ChartsE16chartSymbolScale6domain5rangeQrqd___qd_0_tAD0G6DomainRd__AD0G5RangeRd_0_AD05ChartF5Shape11VisualValueRpd_0_r0_lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	runtime.KeepAlive(gval1)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planChartForegroundStyleScale = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewP6ChartsE25chartForegroundStyleScale6domain5range4typeQrqd___qd_0_AD0H4TypeVSgtAD0H6DomainRd__AD0H5RangeRd_0_AA05ShapeG011VisualValueRpd_0_r0_lF",
 	Self:           swiftcall.SelfPointer,

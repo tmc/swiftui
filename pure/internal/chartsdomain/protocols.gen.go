@@ -80,6 +80,17 @@ func (l *Library) ScaleRangeProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s6Charts10ScaleRangeMp")
 }
 
+// ChartSymbolShape is the Go constraint interface for Swift Charts.ChartSymbolShape conformers.
+type ChartSymbolShape interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// ChartSymbolShapeProtocol returns the Swift protocol descriptor for Charts.ChartSymbolShape.
+func (l *Library) ChartSymbolShapeProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s6Charts16ChartSymbolShapeMp")
+}
+
 // View is the Go constraint interface for Swift SwiftUICore.View conformers.
 type View interface {
 	SwiftValue() *swiftgo.Value

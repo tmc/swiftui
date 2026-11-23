@@ -45,8 +45,45 @@ public protocol ScaleRange {
   func _makeScaleRange() -> Charts._ScaleRangeOutputs<Self.VisualValue>
 }
 
+public protocol ChartSymbolShape : SwiftUICore.Shape {
+  var perceptualUnitRect: CoreFoundation.CGRect { get }
+}
+@frozen public struct AnyChartSymbolShape : Charts.ChartSymbolShape {
+  internal let storage: any Charts.ChartSymbolShape
+  nonisolated public init(_ content: any Charts.ChartSymbolShape)
+}
+public struct BasicChartSymbolShape : Charts.ChartSymbolShape {
+}
+extension Charts.ChartSymbolShape where Self == Charts.BasicChartSymbolShape {
+  public static var circle: Charts.BasicChartSymbolShape {
+    get
+  }
+  public static var square: Charts.BasicChartSymbolShape {
+    get
+  }
+  public static var triangle: Charts.BasicChartSymbolShape {
+    get
+  }
+  public static var diamond: Charts.BasicChartSymbolShape {
+    get
+  }
+  public static var pentagon: Charts.BasicChartSymbolShape {
+    get
+  }
+  public static var plus: Charts.BasicChartSymbolShape {
+    get
+  }
+  public static var cross: Charts.BasicChartSymbolShape {
+    get
+  }
+  public static var asterisk: Charts.BasicChartSymbolShape {
+    get
+  }
+}
+
 @available(macOS 13.0, *)
 extension SwiftUICore.View {
+  nonisolated public func chartSymbolScale<Domain, Range>(domain: Domain, range: Range) -> some SwiftUICore.View where Domain : Charts.ScaleDomain, Range : Charts.ScaleRange, Range.VisualValue : Charts.ChartSymbolShape
   nonisolated public func chartForegroundStyleScale<Domain, Range>(domain: Domain, range: Range, type: Charts.ScaleType? = nil) -> some SwiftUICore.View where Domain : Charts.ScaleDomain, Range : Charts.ScaleRange, Range.VisualValue : SwiftUICore.ShapeStyle
   nonisolated public func chartYScale<Domain>(domain: Domain, type: Charts.ScaleType? = nil) -> some SwiftUICore.View where Domain : Charts.ScaleDomain
 }

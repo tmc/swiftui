@@ -76,7 +76,8 @@ stage=$temp/bindings
     # Charts View extensions would widen the independent Charts catalogue.
     "$temp/charts-swiftgen-bin" gen -framework Charts -interface "$module_dir/testdata/charts-domain.swiftinterface" \
         -image /System/Library/Frameworks/Charts.framework/Charts -import SwiftUI \
-        -type ScaleType,SwiftUICore.AnyView -protocol SwiftUICore.View -pkg chartsdomain -out-dir "$stage"
+        -type ScaleType,SwiftUICore.AnyView,AnyChartSymbolShape,BasicChartSymbolShape \
+        -protocol SwiftUICore.View -protocol Charts.ChartSymbolShape -pkg chartsdomain -out-dir "$stage"
 )
 
 # Replace the checked-in files only after all packages generate.
