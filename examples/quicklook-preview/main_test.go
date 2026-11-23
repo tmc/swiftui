@@ -3,10 +3,28 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/ebitengine/purego"
 )
+
+func TestMain(m *testing.M) {
+	addr, err := purego.Dlsym(purego.RTLD_DEFAULT, "pthread_main_np")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	var onMain func() int32
+	purego.RegisterFunc(&onMain, addr)
+	if onMain() == 0 {
+		fmt.Fprintln(os.Stderr, "Quick Look startup is not on the AppKit main thread")
+		os.Exit(1)
+	}
+	os.Exit(m.Run())
+}
 
 func TestOpenDocument(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "Préview test.txt")

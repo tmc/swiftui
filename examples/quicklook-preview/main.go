@@ -24,8 +24,10 @@ type document struct {
 	path, name, kind, size, modified string
 }
 
+// Lock during initialization so AppKit runs on the process's first thread.
+func init() { runtime.LockOSThread() }
+
 func main() {
-	runtime.LockOSThread()
 	if err := run(os.Args[1:]); err != nil {
 		log.Fatal(err)
 	}
