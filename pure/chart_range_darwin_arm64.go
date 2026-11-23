@@ -3,8 +3,11 @@
 package pure
 
 import (
+	"errors"
 	"fmt"
+	"unsafe"
 
+	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/pure/internal/chartsbind"
 	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
 )
@@ -32,69 +35,176 @@ type CategoryWhisker struct {
 // whiskers and their points. It copies both inputs and preserves endpoint
 // order. The whisker caps use the benchmark chart dimensions.
 func CategoryIntervalChart(xLabel, yLabel string, ranges []CategoryRange, whiskers []CategoryWhisker) View {
-	ranges = append([]CategoryRange(nil), ranges...)
-	whiskers = append([]CategoryWhisker(nil), whiskers...)
+	return categoryIntervalChart(xLabel, yLabel, "", []CategoryIntervalSeries{{Ranges: ranges, Whiskers: whiskers}}, false)
+}
+
+// CategoryIntervalSeries holds one group of horizontal ranges and whiskers.
+type CategoryIntervalSeries struct {
+	Name     string
+	Ranges   []CategoryRange
+	Whiskers []CategoryWhisker
+}
+
+// GroupedCategoryIntervalChart positions the marks by series name using
+// the vertical axis and Charts' automatic span. It copies the series and their marks.
+func GroupedCategoryIntervalChart(xLabel, yLabel, seriesLabel string, series []CategoryIntervalSeries) View {
+	return categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true)
+}
+
+func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryIntervalSeries, grouped bool) View {
+	series := make([]CategoryIntervalSeries, 0, len(input))
+	for _, row := range input {
+		if len(row.Ranges)+len(row.Whiskers) != 0 {
+			series = append(series, CategoryIntervalSeries{
+				Name:     row.Name,
+				Ranges:   append([]CategoryRange(nil), row.Ranges...),
+				Whiskers: append([]CategoryWhisker(nil), row.Whiskers...),
+			})
+		}
+	}
 	return View{build: func(s *Scope) (swiftui.View, error) {
-		if len(ranges)+len(whiskers) == 0 {
+		if len(series) == 0 {
 			return Empty().Materialize(s)
 		}
-		for i, r := range ranges {
-			if !finiteChartCoordinate(r.Start) || !finiteChartCoordinate(r.End) {
-				return nil, fmt.Errorf("ui: category range %d: endpoints must be finite", i)
-			}
-		}
-		for i, w := range whiskers {
-			if !finiteChartCoordinate(w.Start) || !finiteChartCoordinate(w.End) || !finiteChartCoordinate(w.Point) {
-				return nil, fmt.Errorf("ui: category whisker %d: coordinates must be finite", i)
+		for _, row := range series {
+			if err := validateCategoryIntervals(row); err != nil {
+				return nil, err
 			}
 		}
 		c := chartsbind.Default()
 		if err := c.Err(); err != nil {
 			return nil, fmt.Errorf("ui: open Charts: %w", err)
 		}
-		marks := make([]chartsbind.ChartContent, 0, len(ranges)+4*len(whiskers))
-		if len(ranges) != 0 {
-			height, err := c.MarkDimension().Fixed(12)
+		var axis *chartsbind.Axis
+		if grouped {
+			var err error
+			axis, err = categorySeriesAxis(s, c)
 			if err != nil {
-				return nil, fmt.Errorf("ui: category range height: %w", err)
-			}
-			s.Track(height)
-			for _, r := range ranges {
-				start, end, category, err := categoryIntervalValues(s, c, xLabel, yLabel, r)
-				if err != nil {
-					return nil, err
-				}
-				mark, err := c.RectangleMark().NewXStartXEndYHeightPlottableValuePlottableValuePlottableValueMarkDimension(
-					start, end, category, height,
-				)
-				if err != nil {
-					return nil, fmt.Errorf("ui: create category range mark: %w", err)
-				}
-				s.Track(mark)
-				marks = append(marks, mark)
+				return nil, fmt.Errorf("ui: category interval grouping axis: %w", err)
 			}
 		}
-		if len(whiskers) != 0 {
-			capWidth, err := c.MarkDimension().Ratio(0.28)
+		var marks []chartsbind.ChartContent
+		for _, row := range series {
+			parts, err := categorySeriesMarks(s, c, xLabel, yLabel, row.Ranges, row.Whiskers)
 			if err != nil {
-				return nil, fmt.Errorf("ui: category whisker cap width: %w", err)
+				return nil, err
 			}
-			s.Track(capWidth)
-			capHeight, err := c.MarkDimension().Fixed(10)
-			if err != nil {
-				return nil, fmt.Errorf("ui: category whisker cap height: %w", err)
-			}
-			s.Track(capHeight)
-			for _, w := range whiskers {
-				parts, err := categoryWhiskerMarks(s, c, xLabel, yLabel, w, capWidth, capHeight)
-				if err != nil {
+			if axis != nil {
+				if err := positionCategorySeries(s, c, seriesLabel, row.Name, axis, parts); err != nil {
 					return nil, err
 				}
-				marks = append(marks, parts[:]...)
 			}
+			marks = append(marks, parts...)
 		}
 		return renderChartMarks(s, c, marks)
 	}}
+}
+
+func validateCategoryIntervals(row CategoryIntervalSeries) error {
+	for i, r := range row.Ranges {
+		if !finiteChartCoordinate(r.Start) || !finiteChartCoordinate(r.End) {
+			return fmt.Errorf("ui: category range %d: endpoints must be finite", i)
+		}
+	}
+	for i, w := range row.Whiskers {
+		if !finiteChartCoordinate(w.Start) || !finiteChartCoordinate(w.End) || !finiteChartCoordinate(w.Point) {
+			return fmt.Errorf("ui: category whisker %d: coordinates must be finite", i)
+		}
+	}
+	return nil
+}
+
+func categorySeriesAxis(s *Scope, c *chartsbind.Library) (*chartsbind.Axis, error) {
+	namespace := c.Axis()
+	typ, err := namespace.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if layout := typ.Layout(); layout.Size != 1 || !layout.Trivial {
+		return nil, fmt.Errorf("expected a trivial one-byte axis, got size %d", layout.Size)
+	}
+	// swiftuibind exposes the same frozen enum as a Go byte. Charts
+	// uses a value wrapper so its Optional<Axis> can copy the payload.
+	value, err := c.SwiftLibrary().NewValue(typ, func(dst unsafe.Pointer) error {
+		*(*uint8)(dst) = uint8(swiftui.AxisVertical)
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	axis, err := namespace.AdoptSwiftValue(value)
+	if err != nil {
+		_ = value.Close()
+		return nil, err
+	}
+	s.Track(axis)
+	return axis, nil
+}
+
+func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string, axis *chartsbind.Axis, marks []chartsbind.ChartContent) error {
+	group, err := chartCoordinate(s, c, label, name)
+	if err != nil {
+		return fmt.Errorf("ui: category interval series: %w", err)
+	}
+	span := c.MarkDimension().Automatic()
+	if span == nil {
+		return fmt.Errorf("ui: category interval group span: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
+	}
+	s.Track(span)
+	for i, mark := range marks {
+		positioned, err := c.Position(mark, group, axis, span)
+		if err != nil {
+			return fmt.Errorf("ui: position category interval mark: %w", err)
+		}
+		s.Track(positioned)
+		marks[i] = positioned
+	}
+	return nil
+}
+
+func categorySeriesMarks(s *Scope, c *chartsbind.Library, xLabel, yLabel string, ranges []CategoryRange, whiskers []CategoryWhisker) ([]chartsbind.ChartContent, error) {
+	marks := make([]chartsbind.ChartContent, 0, len(ranges)+4*len(whiskers))
+	if len(ranges) != 0 {
+		height, err := c.MarkDimension().Fixed(12)
+		if err != nil {
+			return nil, fmt.Errorf("ui: category range height: %w", err)
+		}
+		s.Track(height)
+		for _, r := range ranges {
+			start, end, category, err := categoryIntervalValues(s, c, xLabel, yLabel, r)
+			if err != nil {
+				return nil, err
+			}
+			mark, err := c.RectangleMark().NewXStartXEndYHeightPlottableValuePlottableValuePlottableValueMarkDimension(
+				start, end, category, height,
+			)
+			if err != nil {
+				return nil, fmt.Errorf("ui: create category range mark: %w", err)
+			}
+			s.Track(mark)
+			marks = append(marks, mark)
+		}
+	}
+	if len(whiskers) != 0 {
+		capWidth, err := c.MarkDimension().Ratio(0.28)
+		if err != nil {
+			return nil, fmt.Errorf("ui: category whisker cap width: %w", err)
+		}
+		s.Track(capWidth)
+		capHeight, err := c.MarkDimension().Fixed(10)
+		if err != nil {
+			return nil, fmt.Errorf("ui: category whisker cap height: %w", err)
+		}
+		s.Track(capHeight)
+		for _, w := range whiskers {
+			parts, err := categoryWhiskerMarks(s, c, xLabel, yLabel, w, capWidth, capHeight)
+			if err != nil {
+				return nil, err
+			}
+			marks = append(marks, parts[:]...)
+		}
+	}
+	return marks, nil
 }
 
 func categoryIntervalValues(s *Scope, c *chartsbind.Library, xLabel, yLabel string, r CategoryRange) (

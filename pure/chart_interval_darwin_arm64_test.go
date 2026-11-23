@@ -90,3 +90,55 @@ func TestCategoryIntervalChartRejectsNonFiniteWhiskers(t *testing.T) {
 		return nil
 	})
 }
+
+func TestGroupedCategoryIntervalChartCopiesSeriesAndPositionsMarks(t *testing.T) {
+	dir := t.TempDir()
+	runOnMain(t, func() error {
+		before := swiftclosure.EscapingContextsLive()
+		series := []ui.CategoryIntervalSeries{
+			{
+				Name:     "first",
+				Ranges:   []ui.CategoryRange{{Category: "shared", Start: -3.5, End: 1.5}},
+				Whiskers: []ui.CategoryWhisker{{Category: "shared", Start: -2, End: 5, Point: 1}},
+			},
+			{
+				Name:     "second",
+				Ranges:   []ui.CategoryRange{{Category: "shared", Start: -1.5, End: 3.5}},
+				Whiskers: []ui.CategoryWhisker{{Category: "shared", Start: 0, End: 7, Point: 3}},
+			},
+		}
+		render := func(name string, v ui.View) ([]byte, error) {
+			path := filepath.Join(dir, name+".png")
+			if err := ui.RenderPNG(path, v, 360, 240, 1); err != nil {
+				return nil, err
+			}
+			return os.ReadFile(path)
+		}
+		grouped := ui.GroupedCategoryIntervalChart("Time", "Benchmark", "Input", series)
+		first, err := render("grouped", grouped)
+		if err != nil {
+			return err
+		}
+		series[1].Name = series[0].Name
+		collapsed, err := render("collapsed", ui.GroupedCategoryIntervalChart("Time", "Benchmark", "Input", series))
+		if err != nil {
+			return err
+		}
+		if bytes.Equal(first, collapsed) {
+			return fmt.Errorf("collapsing both series into one left the layout unchanged")
+		}
+		series[1].Ranges[0].End = 9
+		series[1].Whiskers[0].Point = 6
+		copied, err := render("copied", grouped)
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(first, copied) {
+			return fmt.Errorf("mutating series data changed the captured chart")
+		}
+		if got := swiftclosure.EscapingContextsLive(); got != before {
+			return fmt.Errorf("live escaping contexts after grouped render = %d, want %d", got, before)
+		}
+		return nil
+	})
+}
