@@ -41,12 +41,12 @@ func TestChart3DSpec(t *testing.T) {
 }
 
 func TestSurfacePlotSpec(t *testing.T) {
-	surface := SurfacePlot("X", "Y", "Z", func(x, z float64) float64 { return x + z })
+	surface := SurfacePlotContent{spec: surfacePlotSpec{XLabel: "X", YLabel: "Y", ZLabel: "Z"}}
 	spec := Chart3D().Surface(surface).builder.toSpec()
 	if spec.Surface == nil {
 		t.Fatal("surface = nil")
 	}
-	if spec.Surface.CallbackID == 0 {
-		t.Fatal("surface callback id = 0")
+	if spec.Surface.XLabel != "X" || spec.Surface.YLabel != "Y" || spec.Surface.ZLabel != "Z" {
+		t.Fatalf("surface labels = %#v", spec.Surface)
 	}
 }

@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin && !swiftui_stock_only
 
 package charts3d
 
@@ -84,5 +84,18 @@ func TestBridgeLoadsOnUse(t *testing.T) {
 	}
 	if !os.IsNotExist(err) {
 		t.Fatal(err)
+	}
+}
+
+func TestSurfacePlotRegistersLegacyCallback(t *testing.T) {
+	surface := SurfacePlot("X", "Y", "Z", func(x, z float64) float64 { return x + z })
+	id := uintptr(surface.spec.CallbackID)
+	t.Cleanup(func() {
+		surfaceFuncMu.Lock()
+		delete(surfaceFuncMap, id)
+		surfaceFuncMu.Unlock()
+	})
+	if got := surfaceCallbackTrampoline(id, 2, 3); id == 0 || got != 5 {
+		t.Fatalf("legacy surface callback id = %d, result = %g", id, got)
 	}
 }

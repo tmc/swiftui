@@ -1,7 +1,6 @@
 package charts3d
 
 import (
-	"encoding/json"
 	"sync"
 
 	"github.com/tmc/swiftui"
@@ -316,23 +315,6 @@ func (b *chart3DBuilder) toSpec() chart3DSpec {
 		spec.Pose = &pose
 	}
 	return spec
-}
-
-func (c Chart3DView) build() swiftui.View {
-	if c.builder == nil {
-		return swiftui.ViewFromPointer(0)
-	}
-	c.builder.once.Do(func() {
-		ensureBridge()
-		ensureSurfaceCallback()
-		data, err := json.Marshal(c.builder.toSpec())
-		if err != nil || len(data) == 0 {
-			return
-		}
-		ptr := _CHBuildChart3D((*byte)(&data[0]), int32(len(data)))
-		c.builder.view = swiftui.ViewFromPointer(ptr)
-	})
-	return c.builder.view
 }
 
 func (c Chart3DView) Pointer() uintptr     { return c.build().Pointer() }
