@@ -4,6 +4,7 @@ package pure
 
 import (
 	"fmt"
+	"runtime"
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
@@ -209,20 +210,27 @@ func buildPresentation(s *Scope, base *swiftui.AnyView, binding *swiftgo.Value, 
 	if err != nil {
 		return nil, err
 	}
-	// Swift can call body after s.Close, so the escaping callback holds
-	// an independent VWT copy of the content until its ARC context dies.
-	copy, err := body.SwiftValue().Clone()
+	// The escaping callback owns a standalone copy of the content.
+	// The active library does not use automatic Value cleanup, and
+	// its scope may close while SwiftUI is still keeping the callback.
+	snapshot, err := swiftruntime.NewManagedValue(typ)
 	if err != nil {
 		return nil, err
 	}
-	initialized := false
+	transferred := false
 	defer func() {
-		if !initialized {
-			_ = copy.Close()
+		if !transferred {
+			_ = snapshot.Destroy()
 		}
 	}()
+	if err := body.SwiftValue().Borrow(snapshot.InitializeCopy); err != nil {
+		return nil, err
+	}
+	keeper := &presentationContent{snapshot}
 	build := func(dst unsafe.Pointer) error {
-		return copy.Borrow(func(src unsafe.Pointer) error { return typ.Copy(dst, src) })
+		err := typ.Copy(dst, keeper.value.Pointer())
+		runtime.KeepAlive(keeper)
+		return err
 	}
 	closure, err := swiftclosure.LendEscapingValueResultFunc(typ, build, build)
 	if err != nil {
@@ -262,10 +270,17 @@ func buildPresentation(s *Scope, base *swiftui.AnyView, binding *swiftgo.Value, 
 		return err
 	})
 	if err == nil {
-		initialized = true
+		runtime.AddCleanup(keeper, func(v *swiftruntime.ManagedValue) {
+			_ = v.Destroy()
+		}, snapshot)
+		transferred = true
 		closure.Detach()
 	}
 	return out, err
+}
+
+type presentationContent struct {
+	value *swiftruntime.ManagedValue
 }
 
 const popoverSymbol = "$s7SwiftUI4ViewPAAE11popoverCore11isPresented16attachmentAnchor10arrowEdges0F10Detachable7contentQrAA7BindingVySbG_AA017PopoverAttachmentI0OAA4EdgeO3SetVSgSbqd__yctAaBRd__lF"
