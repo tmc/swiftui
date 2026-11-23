@@ -6,8 +6,10 @@ package swiftui
 
 import (
 	"fmt"
+	"unsafe"
 
 	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
 
@@ -133,4 +135,111 @@ func (v *ClosedRange[Bound]) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
 	return v.val.Type(), nil
+}
+
+var planClosedRangeTypeNew = swiftcall.Plan{
+	Symbol:         "$sSN15uncheckedBoundsSNyxGx5lower_x5uppert_tcfC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// New calls Swift ClosedRange.init(uncheckedBounds:).
+func (t ClosedRangeType) New[Bound Comparable](lower Bound, upper Bound) (*ClosedRange[Bound], error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planClosedRangeTypeNew)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	gval0 := lower.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	gcopy0, err := gval0.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := gcopy0.Pointer()
+	if err != nil {
+		_ = gcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = gcopy0.Close()
+		} else {
+			gcopy0.Discard()
+		}
+	}()
+	gval1 := upper.SwiftValue()
+	if gval1 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	gcopy1, err := gval1.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr1, err := gcopy1.Pointer()
+	if err != nil {
+		_ = gcopy1.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = gcopy1.Close()
+		} else {
+			gcopy1.Discard()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+	}
+	genMeta0, err := lower.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$sSLMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	retType, err := t.lib.ClosedRange().SwiftType(genMeta0)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &ClosedRange[Bound]{lib: t.lib, val: retVal, typeArgs: [1]swiftruntime.Type{genMeta0}}, nil
+}
+
+// NewClosedRange calls Swift ClosedRange.init(uncheckedBounds:).
+func NewClosedRange[Bound Comparable](lower Bound, upper Bound) (*ClosedRange[Bound], error) {
+	return Default().ClosedRange().New[Bound](lower, upper)
 }

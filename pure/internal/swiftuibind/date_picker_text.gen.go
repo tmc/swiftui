@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
@@ -55,6 +56,26 @@ func (t DatePickerTextType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized DatePickerText value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t DatePickerTextType) AdoptSwiftValue(owned *swiftgo.Value) (*DatePickerText, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("DatePickerText: value has the wrong Swift type")
+	}
+	return &DatePickerText{lib: t.lib, val: owned}, nil
 }
 
 // DatePickerText holds a live Swift SwiftUI.DatePicker<SwiftUI.Text> value. Call Close when done to run its destroy witness.
@@ -433,4 +454,364 @@ func (t DatePickerTextType) NewSelectionIn[S StringProtocol](title S, selection 
 // NewDatePickerTextSelectionIn calls Swift SwiftUI.DatePicker<SwiftUI.Text>.init(_:selection:in:displayedComponents:).
 func NewDatePickerTextSelectionIn[S StringProtocol](title S, selection *BindingDate, rangeArg *ClosedRangeDate, displayedComponents *DatePickerComponents) (*DatePickerText, error) {
 	return Default().DatePickerText().NewSelectionIn[S](title, selection, rangeArg, displayedComponents)
+}
+
+var planDatePickerTextTypeNewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeFromDateDatePickerComponents = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI10DatePickerVA2A4TextVRszrlE_9selection2in19displayedComponentsACyAEGqd___AA7BindingVy10Foundation0C0VGs16PartialRangeFromVyANGAA0cdI0VtcSyRd__lufC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeFromDateDatePickerComponents calls Swift SwiftUI.DatePicker<SwiftUI.Text>.init(_:selection:in:displayedComponents:).
+func (t DatePickerTextType) NewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeFromDateDatePickerComponents[S StringProtocol](title S, selection *BindingDate, rangeArg *PartialRangeFromDate, displayedComponents *DatePickerComponents) (*DatePickerText, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planDatePickerTextTypeNewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeFromDateDatePickerComponents)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	gval0 := title.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	gcopy0, err := gval0.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := gcopy0.Pointer()
+	if err != nil {
+		_ = gcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = gcopy0.Close()
+		} else {
+			gcopy0.Discard()
+		}
+	}()
+	if selection == nil || selection.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := selection.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy1, err := selection.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr1, err := vcopy1.Pointer()
+	if err != nil {
+		_ = vcopy1.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy1.Close()
+		} else {
+			vcopy1.Discard()
+		}
+	}()
+	if rangeArg == nil || rangeArg.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := rangeArg.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy2, err := rangeArg.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr2, err := vcopy2.Pointer()
+	if err != nil {
+		_ = vcopy2.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy2.Close()
+		} else {
+			vcopy2.Discard()
+		}
+	}()
+	if displayedComponents == nil || displayedComponents.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := displayedComponents.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy3, err := displayedComponents.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr3, err := vcopy3.Pointer()
+	if err != nil {
+		_ = vcopy3.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy3.Close()
+		} else {
+			vcopy3.Discard()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(uintptr(vptr2)),
+		swiftcall.Int(uintptr(vptr3)),
+	}
+	genMeta0, err := title.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$sSyMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	retTypeAcc, err := t.lib.lib.Resolve("$s7SwiftUI10DatePickerVMa")
+	if err != nil {
+		return nil, err
+	}
+	retTypeRT, err := t.lib.lib.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs := make([]uintptr, 0, 2)
+	retTypeArg0, err := retTypeRT.TypeByMangledName("7SwiftUI4TextV")
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs = append(retTypeGenArgs, retTypeArg0.Pointer())
+	retTypeProto0, err := retTypeRT.ProtocolBySymbol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	retTypeWT0, err := retTypeArg0.WitnessTable(retTypeProto0)
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs = append(retTypeGenArgs, retTypeWT0)
+	retType, err := retTypeRT.InstantiateGeneric(retTypeAcc, retTypeGenArgs...)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &DatePickerText{lib: t.lib, val: retVal}, nil
+}
+
+// NewDatePickerTextSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeFromDateDatePickerComponents calls Swift SwiftUI.DatePicker<SwiftUI.Text>.init(_:selection:in:displayedComponents:).
+func NewDatePickerTextSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeFromDateDatePickerComponents[S StringProtocol](title S, selection *BindingDate, rangeArg *PartialRangeFromDate, displayedComponents *DatePickerComponents) (*DatePickerText, error) {
+	return Default().DatePickerText().NewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeFromDateDatePickerComponents[S](title, selection, rangeArg, displayedComponents)
+}
+
+var planDatePickerTextTypeNewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeThroughDateDatePickerComponents = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI10DatePickerVA2A4TextVRszrlE_9selection2in19displayedComponentsACyAEGqd___AA7BindingVy10Foundation0C0VGs19PartialRangeThroughVyANGAA0cdI0VtcSyRd__lufC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeThroughDateDatePickerComponents calls Swift SwiftUI.DatePicker<SwiftUI.Text>.init(_:selection:in:displayedComponents:).
+func (t DatePickerTextType) NewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeThroughDateDatePickerComponents[S StringProtocol](title S, selection *BindingDate, rangeArg *PartialRangeThroughDate, displayedComponents *DatePickerComponents) (*DatePickerText, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planDatePickerTextTypeNewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeThroughDateDatePickerComponents)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	gval0 := title.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	gcopy0, err := gval0.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := gcopy0.Pointer()
+	if err != nil {
+		_ = gcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = gcopy0.Close()
+		} else {
+			gcopy0.Discard()
+		}
+	}()
+	if selection == nil || selection.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := selection.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy1, err := selection.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr1, err := vcopy1.Pointer()
+	if err != nil {
+		_ = vcopy1.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy1.Close()
+		} else {
+			vcopy1.Discard()
+		}
+	}()
+	if rangeArg == nil || rangeArg.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := rangeArg.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy2, err := rangeArg.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr2, err := vcopy2.Pointer()
+	if err != nil {
+		_ = vcopy2.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy2.Close()
+		} else {
+			vcopy2.Discard()
+		}
+	}()
+	if displayedComponents == nil || displayedComponents.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := displayedComponents.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy3, err := displayedComponents.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr3, err := vcopy3.Pointer()
+	if err != nil {
+		_ = vcopy3.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy3.Close()
+		} else {
+			vcopy3.Discard()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(uintptr(vptr2)),
+		swiftcall.Int(uintptr(vptr3)),
+	}
+	genMeta0, err := title.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$sSyMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	retTypeAcc, err := t.lib.lib.Resolve("$s7SwiftUI10DatePickerVMa")
+	if err != nil {
+		return nil, err
+	}
+	retTypeRT, err := t.lib.lib.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs := make([]uintptr, 0, 2)
+	retTypeArg0, err := retTypeRT.TypeByMangledName("7SwiftUI4TextV")
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs = append(retTypeGenArgs, retTypeArg0.Pointer())
+	retTypeProto0, err := retTypeRT.ProtocolBySymbol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	retTypeWT0, err := retTypeArg0.WitnessTable(retTypeProto0)
+	if err != nil {
+		return nil, err
+	}
+	retTypeGenArgs = append(retTypeGenArgs, retTypeWT0)
+	retType, err := retTypeRT.InstantiateGeneric(retTypeAcc, retTypeGenArgs...)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &DatePickerText{lib: t.lib, val: retVal}, nil
+}
+
+// NewDatePickerTextSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeThroughDateDatePickerComponents calls Swift SwiftUI.DatePicker<SwiftUI.Text>.init(_:selection:in:displayedComponents:).
+func NewDatePickerTextSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeThroughDateDatePickerComponents[S StringProtocol](title S, selection *BindingDate, rangeArg *PartialRangeThroughDate, displayedComponents *DatePickerComponents) (*DatePickerText, error) {
+	return Default().DatePickerText().NewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeThroughDateDatePickerComponents[S](title, selection, rangeArg, displayedComponents)
 }

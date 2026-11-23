@@ -6,8 +6,10 @@ package swiftui
 
 import (
 	"fmt"
+	"runtime"
 
 	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
 
@@ -93,4 +95,48 @@ func (v *ViewDebugData) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
 	return v.val.Type(), nil
+}
+
+var planViewDebugDataEncode = swiftcall.Plan{
+	Symbol: "$s7SwiftUI10_ViewDebugO4DataV6encode2toys7Encoder_p_tKF",
+	Self:   swiftcall.SelfPointer,
+	Throws: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+}
+
+// Encode calls Swift method SwiftUICore._ViewDebug.Data.encode(to:).
+func (v *ViewDebugData) Encode(encoder Encoder) error {
+	if v == nil || v.val == nil {
+		return swiftgo.ErrClosed
+	}
+	if err := v.lib.ready(); err != nil {
+		return err
+	}
+	bp, err := v.lib.bind(planViewDebugDataEncode)
+	if err != nil {
+		return err
+	}
+	if encoder == nil {
+		return swiftgo.ErrClosed
+	}
+	exProto0, err := v.lib.EncoderProtocol()
+	if err != nil {
+		return err
+	}
+	exArg0, err := v.lib.packExistential(encoder.SwiftValue(), exProto0)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = exArg0.Destroy() }()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(exArg0.Pointer())),
+	}
+	_, err = bp.ExecuteOn(v.val, 0, args)
+	runtime.KeepAlive(exArg0)
+	if err != nil {
+		return err
+	}
+	return nil
 }

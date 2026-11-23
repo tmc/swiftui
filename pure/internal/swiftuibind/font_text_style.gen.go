@@ -291,3 +291,110 @@ func (v *FontTextStyle) HashValue() (int, error) {
 	}
 	return int(res.R1), nil
 }
+
+var planFontTextStyleEncode = swiftcall.Plan{
+	Symbol: "$s7SwiftUI4FontV9TextStyleOAAE6encode2toys7Encoder_p_tKF",
+	Self:   swiftcall.SelfPointer,
+	Throws: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+}
+
+// Encode calls Swift method Font.TextStyle.encode(to:).
+func (v *FontTextStyle) Encode(encoder Encoder) error {
+	if v == nil || v.val == nil {
+		return swiftgo.ErrClosed
+	}
+	if err := v.lib.ready(); err != nil {
+		return err
+	}
+	bp, err := v.lib.bind(planFontTextStyleEncode)
+	if err != nil {
+		return err
+	}
+	if encoder == nil {
+		return swiftgo.ErrClosed
+	}
+	exProto0, err := v.lib.EncoderProtocol()
+	if err != nil {
+		return err
+	}
+	exArg0, err := v.lib.packExistential(encoder.SwiftValue(), exProto0)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = exArg0.Destroy() }()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(exArg0.Pointer())),
+	}
+	_, err = bp.ExecuteOn(v.val, 0, args)
+	runtime.KeepAlive(exArg0)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+var planFontTextStyleTypeNewFrom = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4FontV9TextStyleOAAE4fromAEs7Decoder_p_tKcfC",
+	IndirectResult: true,
+	Throws:         true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewFrom calls Swift Font.TextStyle.init(from:).
+func (t FontTextStyleType) NewFrom(decoder Decoder) (*FontTextStyle, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planFontTextStyleTypeNewFrom)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	if decoder == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	exProto0, err := t.lib.DecoderProtocol()
+	if err != nil {
+		return nil, err
+	}
+	exMV0, err := t.lib.packExistentialTake(decoder.SwiftValue(), exProto0)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = exMV0.Destroy()
+		} else {
+			exMV0.Disown()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(exMV0.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontV9TextStyleOMa")
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args)
+		return callErr
+	})
+	runtime.KeepAlive(exMV0)
+	if err != nil {
+		return nil, err
+	}
+	return &FontTextStyle{lib: t.lib, val: retVal}, nil
+}
+
+// NewFontTextStyleFrom calls Swift Font.TextStyle.init(from:).
+func NewFontTextStyleFrom(decoder Decoder) (*FontTextStyle, error) {
+	return Default().FontTextStyle().NewFrom(decoder)
+}

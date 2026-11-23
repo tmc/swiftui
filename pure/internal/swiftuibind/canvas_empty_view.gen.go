@@ -60,6 +60,26 @@ func (t CanvasEmptyViewType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized CanvasEmptyView value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t CanvasEmptyViewType) AdoptSwiftValue(owned *swiftgo.Value) (*CanvasEmptyView, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("CanvasEmptyView: value has the wrong Swift type")
+	}
+	return &CanvasEmptyView{lib: t.lib, val: owned}, nil
+}
+
 // CanvasEmptyView holds a live Swift SwiftUI.Canvas<SwiftUI.EmptyView> value. Call Close when done to run its destroy witness.
 type CanvasEmptyView struct {
 	lib *Library

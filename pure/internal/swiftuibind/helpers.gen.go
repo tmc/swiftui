@@ -350,3 +350,28 @@ func (l *Library) packExistential(val *swiftgo.Value, proto swiftruntime.Protoco
 	defer func() { _ = mv.Destroy() }()
 	return b.Pack(mv, proto)
 }
+
+func (l *Library) packExistentialTake(val *swiftgo.Value, proto swiftruntime.Protocol) (*swiftruntime.ManagedValue, error) {
+	ex, err := l.packExistential(val, proto)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = ex.Destroy() }()
+	rt, err := l.lib.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	b, err := swiftexistential.NewBuilderForProtocol(rt, proto)
+	if err != nil {
+		return nil, err
+	}
+	mv, err := swiftruntime.NewManagedValue(b.Type())
+	if err != nil {
+		return nil, err
+	}
+	if err := mv.InitializeCopy(ex.Pointer()); err != nil {
+		mv.Discard()
+		return nil, err
+	}
+	return mv, nil
+}

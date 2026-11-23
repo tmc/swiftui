@@ -59,6 +59,26 @@ func (t SecureFieldTextType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
+// AdoptSwiftValue transfers ownership of an initialized SecureFieldText value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t SecureFieldTextType) AdoptSwiftValue(owned *swiftgo.Value) (*SecureFieldText, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("SecureFieldText: value has the wrong Swift type")
+	}
+	return &SecureFieldText{lib: t.lib, val: owned}, nil
+}
+
 // SecureFieldText holds a live Swift SwiftUI.SecureField<SwiftUI.Text> value. Call Close when done to run its destroy witness.
 type SecureFieldText struct {
 	lib *Library

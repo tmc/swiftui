@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
@@ -55,6 +56,26 @@ func (t ToggleTextType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized ToggleText value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t ToggleTextType) AdoptSwiftValue(owned *swiftgo.Value) (*ToggleText, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("ToggleText: value has the wrong Swift type")
+	}
+	return &ToggleText{lib: t.lib, val: owned}, nil
 }
 
 // ToggleText holds a live Swift SwiftUI.Toggle<SwiftUI.Text> value. Call Close when done to run its destroy witness.

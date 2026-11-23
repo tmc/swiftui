@@ -5,6 +5,8 @@
 package swiftui
 
 import (
+	"fmt"
+
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
@@ -52,6 +54,26 @@ func (t FormFormStyleConfigurationContentType) SwiftType() (swiftruntime.Type, e
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized FormFormStyleConfigurationContent value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t FormFormStyleConfigurationContentType) AdoptSwiftValue(owned *swiftgo.Value) (*FormFormStyleConfigurationContent, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("FormFormStyleConfigurationContent: value has the wrong Swift type")
+	}
+	return &FormFormStyleConfigurationContent{lib: t.lib, val: owned}, nil
 }
 
 // FormFormStyleConfigurationContent holds a live Swift SwiftUI.Form<SwiftUI.FormStyleConfiguration.Content> value. Call Close when done to run its destroy witness.

@@ -5,6 +5,7 @@
 package swiftui
 
 import (
+	"fmt"
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
@@ -55,6 +56,26 @@ func (t ColorPickerTextType) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, err
 	}
 	return typ, nil
+}
+
+// AdoptSwiftValue transfers ownership of an initialized ColorPickerText value.
+// On success, relinquish owned and close only the returned wrapper.
+// On error, owned remains the caller's responsibility.
+func (t ColorPickerTextType) AdoptSwiftValue(owned *swiftgo.Value) (*ColorPickerText, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	if _, err := owned.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	want, err := t.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if owned.Type().Pointer() != want.Pointer() {
+		return nil, fmt.Errorf("ColorPickerText: value has the wrong Swift type")
+	}
+	return &ColorPickerText{lib: t.lib, val: owned}, nil
 }
 
 // ColorPickerText holds a live Swift SwiftUI.ColorPicker<SwiftUI.Text> value. Call Close when done to run its destroy witness.

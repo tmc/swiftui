@@ -32668,6 +32668,56 @@ func (l *Library) CGPointGetDebugDescription(receiver CGPoint) (string, error) {
 	return decodeStringResult(res.R1, res.R2, true)
 }
 
+var planNewCGPointFrom = swiftcall.Plan{
+	Symbol: "$sSo7CGPointV12CoreGraphicsE4fromABs7Decoder_p_tKcfC",
+	Throws: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultFloat, Count: 2},
+}
+
+// NewCGPointFrom calls Swift CoreFoundation.CGPoint.init(from:).
+func (l *Library) NewCGPointFrom(decoder Decoder) (CGPoint, error) {
+	if err := l.ready(); err != nil {
+		return CGPoint{}, err
+	}
+	bp, err := l.bind(planNewCGPointFrom)
+	if err != nil {
+		return CGPoint{}, err
+	}
+	called := false
+	if decoder == nil {
+		return CGPoint{}, swiftgo.ErrClosed
+	}
+	exProto0, err := l.DecoderProtocol()
+	if err != nil {
+		return CGPoint{}, err
+	}
+	exMV0, err := l.packExistentialTake(decoder.SwiftValue(), exProto0)
+	if err != nil {
+		return CGPoint{}, err
+	}
+	defer func() {
+		if !called {
+			_ = exMV0.Destroy()
+		} else {
+			exMV0.Disown()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(exMV0.Pointer())),
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(exMV0)
+	if err != nil {
+		return CGPoint{}, err
+	}
+	return CGPoint{X: math.Float64frombits(uint64(res.F[0][0])), Y: math.Float64frombits(uint64(res.F[1][0]))}, nil
+}
+
 var planCGRectGetCustomMirror = swiftcall.Plan{
 	Symbol:         "$sSo6CGRectV12CoreGraphicsE12customMirrors0E0Vvg",
 	IndirectResult: true,
@@ -32725,6 +32775,111 @@ func (l *Library) CGRectGetDebugDescription(receiver CGRect) (string, error) {
 		return "", err
 	}
 	return decodeStringResult(res.R1, res.R2, true)
+}
+
+var planNewCGRectFrom = swiftcall.Plan{
+	Symbol: "$sSo6CGRectV12CoreGraphicsE4fromABs7Decoder_p_tKcfC",
+	Throws: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultFloat, Count: 4},
+}
+
+// NewCGRectFrom calls Swift CoreFoundation.CGRect.init(from:).
+func (l *Library) NewCGRectFrom(decoder Decoder) (CGRect, error) {
+	if err := l.ready(); err != nil {
+		return CGRect{}, err
+	}
+	bp, err := l.bind(planNewCGRectFrom)
+	if err != nil {
+		return CGRect{}, err
+	}
+	called := false
+	if decoder == nil {
+		return CGRect{}, swiftgo.ErrClosed
+	}
+	exProto0, err := l.DecoderProtocol()
+	if err != nil {
+		return CGRect{}, err
+	}
+	exMV0, err := l.packExistentialTake(decoder.SwiftValue(), exProto0)
+	if err != nil {
+		return CGRect{}, err
+	}
+	defer func() {
+		if !called {
+			_ = exMV0.Destroy()
+		} else {
+			exMV0.Disown()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(exMV0.Pointer())),
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(exMV0)
+	if err != nil {
+		return CGRect{}, err
+	}
+	return CGRect{OriginX: math.Float64frombits(uint64(res.F[0][0])), OriginY: math.Float64frombits(uint64(res.F[1][0])), SizeWidth: math.Float64frombits(uint64(res.F[2][0])), SizeHeight: math.Float64frombits(uint64(res.F[3][0]))}, nil
+}
+
+var planNewCGAffineTransformFrom = swiftcall.Plan{
+	Symbol:         "$sSo17CGAffineTransformV12CoreGraphicsE4fromABs7Decoder_p_tKcfC",
+	IndirectResult: true,
+	Throws:         true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewCGAffineTransformFrom calls Swift CoreFoundation.CGAffineTransform.init(from:).
+func (l *Library) NewCGAffineTransformFrom(decoder Decoder) (CGAffineTransform, error) {
+	if err := l.ready(); err != nil {
+		return CGAffineTransform{}, err
+	}
+	bp, err := l.bind(planNewCGAffineTransformFrom)
+	if err != nil {
+		return CGAffineTransform{}, err
+	}
+	called := false
+	if decoder == nil {
+		return CGAffineTransform{}, swiftgo.ErrClosed
+	}
+	exProto0, err := l.DecoderProtocol()
+	if err != nil {
+		return CGAffineTransform{}, err
+	}
+	exMV0, err := l.packExistentialTake(decoder.SwiftValue(), exProto0)
+	if err != nil {
+		return CGAffineTransform{}, err
+	}
+	defer func() {
+		if !called {
+			_ = exMV0.Destroy()
+		} else {
+			exMV0.Disown()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(exMV0.Pointer())),
+	}
+	var result CGAffineTransform
+	var resultPin runtime.Pinner
+	resultPin.Pin(&result)
+	defer resultPin.Unpin()
+	called = true
+	called = true
+	_, err = bp.Execute(0, uintptr(unsafe.Pointer(&result)), args)
+	runtime.KeepAlive(exMV0)
+	if err != nil {
+		return CGAffineTransform{}, err
+	}
+	return result, nil
 }
 
 var planCGAffineTransformEqual = swiftcall.Plan{
@@ -32819,6 +32974,56 @@ func (l *Library) CGSizeGetDebugDescription(receiver CGSize) (string, error) {
 		return "", err
 	}
 	return decodeStringResult(res.R1, res.R2, true)
+}
+
+var planNewCGSizeFrom = swiftcall.Plan{
+	Symbol: "$sSo6CGSizeV12CoreGraphicsE4fromABs7Decoder_p_tKcfC",
+	Throws: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultFloat, Count: 2},
+}
+
+// NewCGSizeFrom calls Swift CoreFoundation.CGSize.init(from:).
+func (l *Library) NewCGSizeFrom(decoder Decoder) (CGSize, error) {
+	if err := l.ready(); err != nil {
+		return CGSize{}, err
+	}
+	bp, err := l.bind(planNewCGSizeFrom)
+	if err != nil {
+		return CGSize{}, err
+	}
+	called := false
+	if decoder == nil {
+		return CGSize{}, swiftgo.ErrClosed
+	}
+	exProto0, err := l.DecoderProtocol()
+	if err != nil {
+		return CGSize{}, err
+	}
+	exMV0, err := l.packExistentialTake(decoder.SwiftValue(), exProto0)
+	if err != nil {
+		return CGSize{}, err
+	}
+	defer func() {
+		if !called {
+			_ = exMV0.Destroy()
+		} else {
+			exMV0.Disown()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(exMV0.Pointer())),
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(exMV0)
+	if err != nil {
+		return CGSize{}, err
+	}
+	return CGSize{Width: math.Float64frombits(uint64(res.F[0][0])), Height: math.Float64frombits(uint64(res.F[1][0]))}, nil
 }
 
 var planDisabled = swiftcall.Plan{
@@ -40275,6 +40480,156 @@ func (l *Library) LineLimit[SwiftgenSelf View](receiver SwiftgenSelf, number *in
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planLineLimitPartialRangeFromInt = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE9lineLimityQrs16PartialRangeFromVySiGF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// LineLimitPartialRangeFromInt calls Swift method SwiftUICore.View.lineLimit(_:).
+func (l *Library) LineLimitPartialRangeFromInt[SwiftgenSelf View](receiver SwiftgenSelf, limit *PartialRangeFromInt) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planLineLimitPartialRangeFromInt)
+	if err != nil {
+		return nil, err
+	}
+	if limit == nil || limit.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := limit.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(*(*uintptr)(vptr0)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE9lineLimityQrs16PartialRangeFromVySiGFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(limit.val)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planLineLimitPartialRangeThroughInt = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE9lineLimityQrs19PartialRangeThroughVySiGF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// LineLimitPartialRangeThroughInt calls Swift method SwiftUICore.View.lineLimit(_:).
+func (l *Library) LineLimitPartialRangeThroughInt[SwiftgenSelf View](receiver SwiftgenSelf, limit *PartialRangeThroughInt) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planLineLimitPartialRangeThroughInt)
+	if err != nil {
+		return nil, err
+	}
+	if limit == nil || limit.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := limit.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(*(*uintptr)(vptr0)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE9lineLimityQrs19PartialRangeThroughVySiGFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(limit.val)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planLineLimitClosedRangeInt = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE9lineLimityQrSNySiGF",
 	Self:           swiftcall.SelfPointer,
@@ -41510,6 +41865,56 @@ func (l *Library) UnitPointGetAnimatableData(receiver UnitPoint) (UnitPointAnima
 		return UnitPointAnimatableData{}, err
 	}
 	return UnitPointAnimatableData{First: math.Float64frombits(uint64(res.F[0][0])), Second: math.Float64frombits(uint64(res.F[1][0]))}, nil
+}
+
+var planNewUnitPointFrom = swiftcall.Plan{
+	Symbol: "$s7SwiftUI9UnitPointVAAE4fromACs7Decoder_p_tKcfC",
+	Throws: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultFloat, Count: 2},
+}
+
+// NewUnitPointFrom calls Swift UnitPoint.init(from:).
+func (l *Library) NewUnitPointFrom(decoder Decoder) (UnitPoint, error) {
+	if err := l.ready(); err != nil {
+		return UnitPoint{}, err
+	}
+	bp, err := l.bind(planNewUnitPointFrom)
+	if err != nil {
+		return UnitPoint{}, err
+	}
+	called := false
+	if decoder == nil {
+		return UnitPoint{}, swiftgo.ErrClosed
+	}
+	exProto0, err := l.DecoderProtocol()
+	if err != nil {
+		return UnitPoint{}, err
+	}
+	exMV0, err := l.packExistentialTake(decoder.SwiftValue(), exProto0)
+	if err != nil {
+		return UnitPoint{}, err
+	}
+	defer func() {
+		if !called {
+			_ = exMV0.Destroy()
+		} else {
+			exMV0.Disown()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(exMV0.Pointer())),
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(exMV0)
+	if err != nil {
+		return UnitPoint{}, err
+	}
+	return UnitPoint{X: math.Float64frombits(uint64(res.F[0][0])), Y: math.Float64frombits(uint64(res.F[1][0]))}, nil
 }
 
 var planLuminanceToAlpha = swiftcall.Plan{
@@ -45526,6 +45931,56 @@ func (l *Library) AngleGetHashValue(receiver Angle) (int, error) {
 		return 0, err
 	}
 	return int(res.R1), nil
+}
+
+var planNewAngleFrom = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5AngleVAAE4fromACs7Decoder_p_tKcfC",
+	Throws: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultFloat},
+}
+
+// NewAngleFrom calls Swift Angle.init(from:).
+func (l *Library) NewAngleFrom(decoder Decoder) (Angle, error) {
+	if err := l.ready(); err != nil {
+		return Angle{}, err
+	}
+	bp, err := l.bind(planNewAngleFrom)
+	if err != nil {
+		return Angle{}, err
+	}
+	called := false
+	if decoder == nil {
+		return Angle{}, swiftgo.ErrClosed
+	}
+	exProto0, err := l.DecoderProtocol()
+	if err != nil {
+		return Angle{}, err
+	}
+	exMV0, err := l.packExistentialTake(decoder.SwiftValue(), exProto0)
+	if err != nil {
+		return Angle{}, err
+	}
+	defer func() {
+		if !called {
+			_ = exMV0.Destroy()
+		} else {
+			exMV0.Disown()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(exMV0.Pointer())),
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(exMV0)
+	if err != nil {
+		return Angle{}, err
+	}
+	return Angle{Radians: math.Float64frombits(uint64(res.F[0][0]))}, nil
 }
 
 var planAngleGetAnimatableData = swiftcall.Plan{

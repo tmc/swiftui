@@ -80,6 +80,17 @@ func (l *Library) HashableProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$sSHMp")
 }
 
+// Comparable is the Go constraint interface for Swift Swift.Comparable conformers.
+type Comparable interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// ComparableProtocol returns the Swift protocol descriptor for Swift.Comparable.
+func (l *Library) ComparableProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$sSLMp")
+}
+
 // StringProtocol is the Go constraint interface for Swift Swift.StringProtocol conformers.
 type StringProtocol interface {
 	SwiftValue() *swiftgo.Value
@@ -729,17 +740,6 @@ func (l *Library) CustomAnimationProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s7SwiftUI15CustomAnimationMp")
 }
 
-// Comparable is the Go constraint interface for Swift Swift.Comparable conformers.
-type Comparable interface {
-	SwiftValue() *swiftgo.Value
-	SwiftType() (swiftruntime.Type, error)
-}
-
-// ComparableProtocol returns the Swift protocol descriptor for Swift.Comparable.
-func (l *Library) ComparableProtocol() (swiftruntime.Protocol, error) {
-	return l.Protocol("$sSLMp")
-}
-
 // DropDelegate is the Go constraint interface for Swift SwiftUI.DropDelegate conformers.
 type DropDelegate interface {
 	SwiftValue() *swiftgo.Value
@@ -749,4 +749,26 @@ type DropDelegate interface {
 // DropDelegateProtocol returns the Swift protocol descriptor for SwiftUI.DropDelegate.
 func (l *Library) DropDelegateProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s7SwiftUI12DropDelegateMp")
+}
+
+// Encoder is the Go constraint interface for Swift Swift.Encoder conformers.
+type Encoder interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// EncoderProtocol returns the Swift protocol descriptor for Swift.Encoder.
+func (l *Library) EncoderProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$ss7EncoderMp")
+}
+
+// Decoder is the Go constraint interface for Swift Swift.Decoder conformers.
+type Decoder interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// DecoderProtocol returns the Swift protocol descriptor for Swift.Decoder.
+func (l *Library) DecoderProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$ss7DecoderMp")
 }

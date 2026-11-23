@@ -23,5 +23,26 @@
     "goName": "New",
     "symbol": "$s7SwiftUI5ImageVyAC21DeveloperToolsSupport0C8ResourceVcfC",
     "scope": "ImageType"
+  },
+  {
+    "declarationID": "f2d37c30c3e94ad6b406992e0f742e8a8e87abea5024b62a5cfea988c6c11a35",
+    "declaration": "SwiftUI.DatePicker<SwiftUI.Text>.init(_:selection:in:displayedComponents:)",
+    "goName": "NewSelectionIn",
+    "symbol": "$s7SwiftUI10DatePickerVA2A4TextVRszrlE_9selection2in19displayedComponentsACyAEGqd___AA7BindingVy10Foundation0C0VGSNyANGAA0cdI0VtcSyRd__lufC",
+    "scope": "DatePickerTextType"
+  },
+  {
+    "declarationID": "e031fa83837f9a77ba69334054b3a901b15d2e3561986b08554303f99d8816a6",
+    "declaration": "SwiftUI.DatePicker<SwiftUI.Text>.init(_:selection:in:displayedComponents:)",
+    "goName": "NewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeFromDateDatePickerComponents",
+    "symbol": "$s7SwiftUI10DatePickerVA2A4TextVRszrlE_9selection2in19displayedComponentsACyAEGqd___AA7BindingVy10Foundation0C0VGs16PartialRangeFromVyANGAA0cdI0VtcSyRd__lufC",
+    "scope": "DatePickerTextType"
+  },
+  {
+    "declarationID": "9fbf198f95359923714c4ba89277653bd58a3c6932ea71f17e58a78683c355c4",
+    "declaration": "SwiftUI.DatePicker<SwiftUI.Text>.init(_:selection:in:displayedComponents:)",
+    "goName": "NewSelectionInDisplayedComponentsGenericParamBindingDatePartialRangeThroughDateDatePickerComponents",
+    "symbol": "$s7SwiftUI10DatePickerVA2A4TextVRszrlE_9selection2in19displayedComponentsACyAEGqd___AA7BindingVy10Foundation0C0VGs19PartialRangeThroughVyANGAA0cdI0VtcSyRd__lufC",
+    "scope": "DatePickerTextType"
   }
 ]

@@ -703,3 +703,74 @@ func (v *ColorResolved) Blue() float32 {
 	}
 	return math.Float32frombits(uint32(res.F[0][0]))
 }
+
+var planColorResolvedTypeNewFrom = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ColorV8ResolvedV4fromAEs7Decoder_p_tKcfC",
+	Throws: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultFloat, Count: 4},
+}
+
+// NewFrom calls Swift Color.Resolved.init(from:).
+func (t ColorResolvedType) NewFrom(decoder Decoder) (*ColorResolved, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planColorResolvedTypeNewFrom)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	if decoder == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	exProto0, err := t.lib.DecoderProtocol()
+	if err != nil {
+		return nil, err
+	}
+	exMV0, err := t.lib.packExistentialTake(decoder.SwiftValue(), exProto0)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = exMV0.Destroy()
+		} else {
+			exMV0.Disown()
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(exMV0.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ColorV8ResolvedVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(exMV0)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize != 16 {
+		return nil, fmt.Errorf("direct floating-point value size %d does not match 16 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uint32{uint32(res.F[0][0]), uint32(res.F[1][0]), uint32(res.F[2][0]), uint32(res.F[3][0])}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &ColorResolved{lib: t.lib, val: retVal}, nil
+}
+
+// NewColorResolvedFrom calls Swift Color.Resolved.init(from:).
+func NewColorResolvedFrom(decoder Decoder) (*ColorResolved, error) {
+	return Default().ColorResolved().NewFrom(decoder)
+}
