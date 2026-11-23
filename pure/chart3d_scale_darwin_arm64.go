@@ -42,12 +42,12 @@ type Chart3DNumericDomain struct{ Lower, Upper float64 }
 
 // ChartXScale applies a scale to the x axis. A nil domain leaves it implicit.
 func (v View) ChartXScale(domain *Chart3DNumericDomain, scale Chart3DScaleType) View {
-	return v.chart3DScale("X", domain, scale)
+	return v.chart3DScale("X", numericChart3DDomain(domain), scale)
 }
 
 // ChartYScale applies a scale to the y axis. A nil domain leaves it implicit.
 func (v View) ChartYScale(domain *Chart3DNumericDomain, scale Chart3DScaleType) View {
-	return v.chart3DScale("Y", domain, scale)
+	return v.chart3DScale("Y", numericChart3DDomain(domain), scale)
 }
 
 // ChartZScale applies a scale to the z axis when a domain is supplied.
@@ -55,14 +55,19 @@ func (v View) ChartZScale(domain *Chart3DNumericDomain, scale Chart3DScaleType) 
 	if domain == nil {
 		return v
 	}
-	return v.chart3DScale("Z", domain, scale)
+	return v.chart3DScale("Z", numericChart3DDomain(domain), scale)
 }
 
-func (v View) chart3DScale(axis string, domain *Chart3DNumericDomain, scale Chart3DScaleType) View {
-	var bounds Chart3DNumericDomain
-	if domain != nil {
-		bounds = *domain
+type chart3DDomain func(*swiftgo.Library) (*swiftgo.Value, uintptr, error)
+
+func numericChart3DDomain(domain *Chart3DNumericDomain) chart3DDomain {
+	if domain == nil {
+		return nil
 	}
+	return (*domain).materialize
+}
+
+func (v View) chart3DScale(axis string, domain chart3DDomain, scale Chart3DScaleType) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		charts := chartsbind.Default()
 		if err := charts.Err(); err != nil {
@@ -92,7 +97,7 @@ func (v View) chart3DScale(axis string, domain *Chart3DNumericDomain, scale Char
 				return invoke([]swiftcall.Arg{optionArg})
 			})
 		}
-		rangeValue, witness, err := bounds.materialize(lib)
+		rangeValue, witness, err := domain(lib)
 		if err != nil {
 			return nil, err
 		}
@@ -149,15 +154,23 @@ func (d Chart3DNumericDomain) materialize(lib *swiftgo.Library) (*swiftgo.Value,
 	if math.IsNaN(d.Lower) || math.IsNaN(d.Upper) || math.IsInf(d.Lower, 0) || math.IsInf(d.Upper, 0) || d.Lower > d.Upper {
 		return nil, 0, fmt.Errorf("ui: invalid chart domain [%g, %g]", d.Lower, d.Upper)
 	}
-	typ, err := lib.TypeByMangledName("SNySdG")
+	return materializeChart3DScaleDomain(lib, "SNySdG", d.Lower, d.Upper)
+}
+
+// Both Swift ClosedRange constructors return the endpoints in declaration
+// order. Check the live field offsets before initializing the Swift buffer.
+func materializeChart3DScaleDomain[T int | float64](lib *swiftgo.Library, name string, lower, upper T) (*swiftgo.Value, uintptr, error) {
+	typ, err := lib.TypeByMangledName(name)
 	if err != nil {
 		return nil, 0, err
 	}
-	// The Swift range constructor stores two ordered Double words at
-	// offsets 0 and 8. Check live metadata before writing those words.
+	fields, err := typ.FieldOffsets()
+	if err != nil {
+		return nil, 0, err
+	}
 	layout := typ.Layout()
-	if layout.Size != 16 || layout.Alignment != 8 || !layout.Trivial {
-		return nil, 0, fmt.Errorf("ui: unexpected ClosedRange<Double> layout: %+v", layout)
+	if layout.Size != 16 || layout.Alignment != 8 || !layout.Trivial || len(fields) != 2 || fields[0] != 0 || fields[1] != 8 {
+		return nil, 0, fmt.Errorf("ui: unexpected %s layout: %+v", typ.Name(), layout)
 	}
 	proto, err := chartsbind.Default().Protocol("$s6Charts11ScaleDomainMp")
 	if err != nil {
@@ -168,7 +181,7 @@ func (d Chart3DNumericDomain) materialize(lib *swiftgo.Library) (*swiftgo.Value,
 		return nil, 0, err
 	}
 	value, err := lib.NewValue(typ, func(dst unsafe.Pointer) error {
-		*(*[2]float64)(dst) = [2]float64{d.Lower, d.Upper}
+		*(*[2]T)(dst) = [2]T{lower, upper}
 		return nil
 	})
 	return value, witness, err

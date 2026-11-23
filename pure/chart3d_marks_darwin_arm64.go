@@ -15,15 +15,22 @@ import (
 
 // Chart3DValue is a labeled numeric coordinate or extent.
 type Chart3DValue struct {
-	Label string
-	Value float64
-	upper *float64
+	Label   string
+	Value   float64
+	upper   *float64
+	integer *int
 }
 
 // Chart3DRange creates an extent from lower to upper. Chart3D requires
 // both limits to be finite and lower to be less than upper.
 func Chart3DRange(label string, lower, upper float64) Chart3DValue {
 	return Chart3DValue{Label: label, Value: lower, upper: &upper}
+}
+
+// Chart3DIntegerValue makes a Swift Int coordinate. It is supported for the
+// x coordinate of PointMark3D, with Double y and z coordinates.
+func Chart3DIntegerValue(label string, value int) Chart3DValue {
+	return Chart3DValue{Label: label, integer: &value}
 }
 
 // Chart3DMark describes a native three-dimensional point, rectangle or rule.
@@ -95,6 +102,9 @@ func (m Chart3DMark) materialize(s *Scope, charts *chartsbind.Library) (swiftVal
 	}
 	extents := 0
 	for i, coordinate := range m.coordinates {
+		if coordinate.integer != nil && (m.kind != pointMark3D || i != 0) {
+			return swiftValue{}, fmt.Errorf("Int coordinate requires the x axis of a Chart3D point")
+		}
 		if !finiteChartCoordinate(coordinate.Value) {
 			return swiftValue{}, fmt.Errorf("coordinate %d must be finite", i+1)
 		}
@@ -121,22 +131,24 @@ func (m Chart3DMark) materialize(s *Scope, charts *chartsbind.Library) (swiftVal
 	if err != nil {
 		return swiftValue{}, err
 	}
-	double, err := lib.TypeByMangledName("Sd")
-	if err != nil {
-		return swiftValue{}, err
-	}
 	protocol, err := charts.Protocol("$s6Charts9PlottableMp")
 	if err != nil {
 		return swiftValue{}, err
 	}
-	witness, err := double.WitnessTable(protocol)
-	if err != nil {
-		return swiftValue{}, err
-	}
+	var hidden [6]uintptr
 	var args [3]swiftcall.Arg
 	var copies [3]*swiftgo.Value
 	for i, p := range m.coordinates {
-		coord, err := chart3DCoordinate(s, charts, p)
+		coord, name, err := chart3DCoordinate(s, charts, p)
+		if err != nil {
+			return swiftValue{}, err
+		}
+		typ, err := lib.TypeByMangledName(name)
+		if err != nil {
+			return swiftValue{}, err
+		}
+		hidden[i] = typ.Pointer()
+		hidden[i+3], err = typ.WitnessTable(protocol)
 		if err != nil {
 			return swiftValue{}, err
 		}
@@ -153,8 +165,7 @@ func (m Chart3DMark) materialize(s *Scope, charts *chartsbind.Library) (swiftVal
 		args[i] = swiftcall.Int(uintptr(ptr))
 	}
 	out, err := lib.NewValue(typ, func(dst unsafe.Pointer) error {
-		t := double.Pointer()
-		_, err := call.Execute(0, uintptr(dst), args[:], t, t, t, witness, witness, witness)
+		_, err := call.Execute(0, uintptr(dst), args[:], hidden[:]...)
 		if err == nil {
 			for _, copy := range copies {
 				copy.Discard()
@@ -169,7 +180,19 @@ func finiteChartCoordinate(value float64) bool {
 	return !math.IsNaN(value) && !math.IsInf(value, 0)
 }
 
-func chart3DCoordinate(s *Scope, charts *chartsbind.Library, coordinate Chart3DValue) (*swiftgo.Value, error) {
+func chart3DCoordinate(s *Scope, charts *chartsbind.Library, coordinate Chart3DValue) (*swiftgo.Value, string, error) {
+	if coordinate.integer != nil {
+		coord, err := chartCoordinate(s, charts, coordinate.Label, *coordinate.integer)
+		if err != nil {
+			return nil, "", err
+		}
+		return coord.SwiftValue(), "Si", nil
+	}
+	value, err := chart3DDoubleCoordinate(s, charts, coordinate)
+	return value, "Sd", err
+}
+
+func chart3DDoubleCoordinate(s *Scope, charts *chartsbind.Library, coordinate Chart3DValue) (*swiftgo.Value, error) {
 	if coordinate.upper == nil {
 		coord, err := chartCoordinate(s, charts, coordinate.Label, coordinate.Value)
 		if err != nil {
