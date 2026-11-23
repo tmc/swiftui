@@ -1,5 +1,6 @@
 [
   "any_chart_content.gen.go",
+  "bar_mark.gen.go",
   "chart.gen.go",
   "chart3_d.gen.go",
   "chart3_d_content_inputs.gen.go",
@@ -10,9 +11,12 @@
   "helpers.gen.go",
   "library.gen.go",
   "line_mark.gen.go",
+  "mark_dimension.gen.go",
+  "mark_stacking_method.gen.go",
   "never.gen.go",
   "plottable_value.gen.go",
   "point_mark.gen.go",
   "protocols.gen.go",
+  "rule_mark.gen.go",
   "surface_plot.gen.go"
 ]

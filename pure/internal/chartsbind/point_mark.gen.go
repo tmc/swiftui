@@ -6,6 +6,7 @@ package chartsbind
 
 import (
 	"fmt"
+	"math"
 	"runtime"
 	"unsafe"
 
@@ -283,6 +284,208 @@ func (t PointMarkType) NewXY[X Plottable, Y Plottable](x *PlottableValue[X], y *
 // NewPointMarkXY calls Swift PointMark.init(x:y:).
 func NewPointMarkXY[X Plottable, Y Plottable](x *PlottableValue[X], y *PlottableValue[Y]) (*PointMark, error) {
 	return Default().PointMark().NewXY[X, Y](x, y)
+}
+
+var planPointMarkTypeNewXYPlottableValueOptionalFloat64 = swiftcall.Plan{
+	Symbol:         "$s6Charts9PointMarkV1x1yAcA14PlottableValueVyxG_12CoreGraphics7CGFloatVSgtcAA0D0RzlufC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Count: 2},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewXYPlottableValueOptionalFloat64 calls Swift PointMark.init(x:y:).
+func (t PointMarkType) NewXYPlottableValueOptionalFloat64[X Plottable](x *PlottableValue[X], y *float64) (*PointMark, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planPointMarkTypeNewXYPlottableValueOptionalFloat64)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	if x == nil || x.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := x.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy0, err := x.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := vcopy0.Pointer()
+	if err != nil {
+		_ = vcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy0.Close()
+		} else {
+			vcopy0.Discard()
+		}
+	}()
+	optScalar1 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if y != nil {
+		optScalar1.Lo = uintptr(math.Float64bits(*y))
+		optScalar1.Hi = 0
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		optScalar1,
+	}
+	genMeta0 := x.typeArgs[0]
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$s6Charts9PlottableMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	if x.typeArgs[0].Pointer() != genMeta0.Pointer() {
+		return nil, fmt.Errorf("swiftgen: applied argument type parameter differs from the call metadata")
+	}
+	appliedType0, err := t.lib.PlottableValue().SwiftType(genMeta0)
+	if err != nil {
+		return nil, err
+	}
+	if x.val.Type().Pointer() != appliedType0.Pointer() {
+		return nil, fmt.Errorf("swiftgen: applied argument concrete metadata differs from the call metadata")
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s6Charts9PointMarkVMa")
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &PointMark{lib: t.lib, val: retVal}, nil
+}
+
+// NewPointMarkXYPlottableValueOptionalFloat64 calls Swift PointMark.init(x:y:).
+func NewPointMarkXYPlottableValueOptionalFloat64[X Plottable](x *PlottableValue[X], y *float64) (*PointMark, error) {
+	return Default().PointMark().NewXYPlottableValueOptionalFloat64[X](x, y)
+}
+
+var planPointMarkTypeNewXYOptionalFloat64PlottableValue = swiftcall.Plan{
+	Symbol:         "$s6Charts9PointMarkV1x1yAC12CoreGraphics7CGFloatVSg_AA14PlottableValueVyxGtcAA0G0RzlufC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewXYOptionalFloat64PlottableValue calls Swift PointMark.init(x:y:).
+func (t PointMarkType) NewXYOptionalFloat64PlottableValue[Y Plottable](x *float64, y *PlottableValue[Y]) (*PointMark, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planPointMarkTypeNewXYOptionalFloat64PlottableValue)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	optScalar0 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if x != nil {
+		optScalar0.Lo = uintptr(math.Float64bits(*x))
+		optScalar0.Hi = 0
+	}
+	if y == nil || y.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := y.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy1, err := y.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr1, err := vcopy1.Pointer()
+	if err != nil {
+		_ = vcopy1.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy1.Close()
+		} else {
+			vcopy1.Discard()
+		}
+	}()
+	args := []swiftcall.Arg{
+		optScalar0,
+		swiftcall.Int(uintptr(vptr1)),
+	}
+	genMeta0 := y.typeArgs[0]
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$s6Charts9PlottableMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	if y.typeArgs[0].Pointer() != genMeta0.Pointer() {
+		return nil, fmt.Errorf("swiftgen: applied argument type parameter differs from the call metadata")
+	}
+	appliedType1, err := t.lib.PlottableValue().SwiftType(genMeta0)
+	if err != nil {
+		return nil, err
+	}
+	if y.val.Type().Pointer() != appliedType1.Pointer() {
+		return nil, fmt.Errorf("swiftgen: applied argument concrete metadata differs from the call metadata")
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s6Charts9PointMarkVMa")
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &PointMark{lib: t.lib, val: retVal}, nil
+}
+
+// NewPointMarkXYOptionalFloat64PlottableValue calls Swift PointMark.init(x:y:).
+func NewPointMarkXYOptionalFloat64PlottableValue[Y Plottable](x *float64, y *PlottableValue[Y]) (*PointMark, error) {
+	return Default().PointMark().NewXYOptionalFloat64PlottableValue[Y](x, y)
 }
 
 var planPointMarkTypeLayoutChartContent = swiftcall.Plan{

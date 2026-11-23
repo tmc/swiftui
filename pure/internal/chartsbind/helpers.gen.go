@@ -13,7 +13,42 @@ import (
 	"github.com/tmc/swiftgo/swiftclosure"
 	"github.com/tmc/swiftgo/swiftexistential"
 	"github.com/tmc/swiftgo/swiftruntime"
+	"github.com/tmc/swiftgo/swiftstring"
 )
+
+func (l *Library) callDirectValue(plan swiftcall.Plan, accessor string, self uintptr, args []swiftcall.Arg, maxBytes uintptr) (*swiftgo.Value, error) {
+	bp, err := l.bind(plan)
+	if err != nil {
+		return nil, err
+	}
+	return l.callValueResult(accessor, maxBytes, func(result uintptr) (swiftcall.Result, error) {
+		return bp.Execute(self, result, args)
+	})
+}
+
+func (l *Library) callValueResult(accessor string, directBytes uintptr, execute func(uintptr) (swiftcall.Result, error)) (*swiftgo.Value, error) {
+	typ, err := l.lib.TypeByAccessor(accessor)
+	if err != nil {
+		return nil, err
+	}
+	size := typ.Layout().Size
+	if directBytes != 0 && size > directBytes {
+		return nil, fmt.Errorf("direct value size %d exceeds %d register bytes", size, directBytes)
+	}
+	return l.lib.NewValue(typ, func(dst unsafe.Pointer) error {
+		if directBytes == 0 {
+			_, err := execute(uintptr(dst))
+			return err
+		}
+		res, err := execute(0)
+		if err != nil {
+			return err
+		}
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), size), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), size))
+		return nil
+	})
+}
 
 // ValueBuilder supplies a synchronous Swift closure's indirect result.
 // Fallback provides the Swift type and the value returned when Build is nil
@@ -63,6 +98,17 @@ func lendValueBuilder[T SwiftValue](builder ValueBuilder[T]) (*swiftclosure.Esca
 		return nil, nil, err
 	}
 	return closure, fallback, nil
+}
+
+func decodeStringResult(r1, r2 uintptr, release bool) (string, error) {
+	sret := swiftstring.String{CountAndFlags: uint64(r1), Object: r2}
+	text, err := sret.GoString()
+	if release {
+		if relErr := sret.Release(); err == nil && relErr != nil {
+			return "", relErr
+		}
+	}
+	return text, err
 }
 
 func (l *Library) callBoundIndirectValue(bp *swiftgo.BoundPlan, self *swiftgo.Value, retType swiftruntime.Type, args []swiftcall.Arg, hidden ...uintptr) (*swiftgo.Value, error) {
