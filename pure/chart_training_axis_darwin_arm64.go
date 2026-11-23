@@ -20,10 +20,12 @@ const (
 	chartCategoryTicks
 	chartAutomaticGrid
 	chartRoundedGrid
+	chartExplicitX
+	chartExplicitY
 )
 
 func (style chartAxisStyle) xAxis() bool {
-	return style == chartDateTicks || style == chartCategoryTicks
+	return style == chartDateTicks || style == chartCategoryTicks || style == chartExplicitX
 }
 
 // ChartXHourMinuteAxis uses native calendar minute ticks and Foundation
@@ -47,21 +49,30 @@ func (v View) ChartYDashedGridStride(step int) View {
 	return v.chartTrainingAxis(chartRoundedGrid, step)
 }
 
+type chartAxisBuilder = chartsaxis.BorrowedValueBuilder[*chartsaxis.AxisValue, swiftValue]
+type chartAxisMarks = chartsaxis.AxisMarks[swiftValue]
+
 func (v View) chartTrainingAxis(style chartAxisStyle, count int) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return v.chartStyledAxis(style, func(_ *Scope, c *chartsaxis.Library, preset *chartsaxis.AxisMarkPreset, position *chartsaxis.AxisMarkPosition, builder chartAxisBuilder) (*chartAxisMarks, error) {
 		if count <= 0 {
 			return nil, fmt.Errorf("ui: chart axis count must be positive")
 		}
-		c := chartsaxis.Default()
-		if err := c.Err(); err != nil {
-			return nil, err
-		}
-		lib := c.SwiftLibrary()
 		values, err := trainingAxisValues(c, style, count)
 		if err != nil {
 			return nil, err
 		}
 		defer values.Close()
+		return c.AxisMarks().NewPresetPositionValuesContent(preset, position, values, builder)
+	})
+}
+
+func (v View) chartStyledAxis(style chartAxisStyle, makeMarks func(*Scope, *chartsaxis.Library, *chartsaxis.AxisMarkPreset, *chartsaxis.AxisMarkPosition, chartAxisBuilder) (*chartAxisMarks, error)) View {
+	return View{build: func(s *Scope) (swiftui.View, error) {
+		c := chartsaxis.Default()
+		if err := c.Err(); err != nil {
+			return nil, err
+		}
+		lib := c.SwiftLibrary()
 		preset := c.AxisMarkPreset().Automatic()
 		position := c.AxisMarkPosition().Automatic()
 		defer preset.Close()
@@ -74,8 +85,7 @@ func (v View) chartTrainingAxis(style chartAxisStyle, count int) View {
 			return nil, err
 		}
 		defer pack.Close()
-		marks, err := c.AxisMarks().NewPresetPositionValuesContent(preset, position, values,
-			chartsaxis.BorrowedValueBuilder[*chartsaxis.AxisValue, swiftValue]{Fallback: swiftValue{pack.SwiftValue()}})
+		marks, err := makeMarks(s, c, preset, position, chartAxisBuilder{Fallback: swiftValue{pack.SwiftValue()}})
 		if err != nil {
 			return nil, fmt.Errorf("ui: build chart axis: %w", err)
 		}
@@ -199,7 +209,11 @@ func trainingAxisTick(c *chartstrainingaxis.Library, style chartAxisStyle) (*cha
 	if style.xAxis() {
 		makeLength = c.AxisTickLength().LabelExtendPastBy
 	}
-	length, err := makeLength(2)
+	extend := 2.0
+	if style == chartExplicitY {
+		extend = 3
+	}
+	length, err := makeLength(extend)
 	if err != nil {
 		return nil, err
 	}

@@ -278,6 +278,184 @@ func NewAxisMarksPresetPositionValuesContent[Content AxisMark](preset *AxisMarkP
 	return Default().AxisMarks().NewPresetPositionValuesContent[Content](preset, position, values, content)
 }
 
+var planAxisMarksTypeNewPresetPositionValuesContentAxisMarkPresetAxisMarkPositionGenericArrayClosure = swiftcall.Plan{
+	Symbol:         "$s6Charts9AxisMarksV6preset8position6values7contentACyxGAA0B10MarkPresetV_AA0bH8PositionVSayqd__GxAA0B5ValueVctcAA9PlottableRd__lufC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 7, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 0},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewPresetPositionValuesContentAxisMarkPresetAxisMarkPositionGenericArrayClosure calls Swift AxisMarks.init(preset:position:values:content:).
+func (t AxisMarksType) NewPresetPositionValuesContentAxisMarkPresetAxisMarkPositionGenericArrayClosure[Content AxisMark, Value Plottable](preset *AxisMarkPreset, position *AxisMarkPosition, values SwiftArray[Value], content BorrowedValueBuilder[*AxisValue, Content]) (*AxisMarks[Content], error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planAxisMarksTypeNewPresetPositionValuesContentAxisMarkPresetAxisMarkPositionGenericArrayClosure)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	var lentClosures []*swiftclosure.Escaping
+	defer func() {
+		for _, c := range lentClosures {
+			if called {
+				c.Detach()
+			} else {
+				c.Close()
+			}
+		}
+	}()
+	if preset == nil || preset.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := preset.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy0, err := preset.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := vcopy0.Pointer()
+	if err != nil {
+		_ = vcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy0.Close()
+		} else {
+			vcopy0.Discard()
+		}
+	}()
+	if position == nil || position.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := position.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy1, err := position.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr1, err := vcopy1.Pointer()
+	if err != nil {
+		_ = vcopy1.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy1.Close()
+		} else {
+			vcopy1.Discard()
+		}
+	}()
+	genArray2, err := buildSwiftArray(t.lib.lib, values)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = genArray2.Release()
+		}
+	}()
+	builderArgType3, err := t.lib.lib.TypeByAccessor("$s6Charts9AxisValueVMa")
+	if err != nil {
+		return nil, err
+	}
+	carg3, carg3FallbackType, err := lendBorrowedValueBuilder(content, func(src unsafe.Pointer) (*AxisValue, error) {
+		arg, err := t.lib.lib.NewValue(builderArgType3, func(dst unsafe.Pointer) error { return builderArgType3.Copy(dst, src) })
+		if err != nil {
+			return nil, err
+		}
+		return &AxisValue{lib: t.lib, val: arg}, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	lentClosures = append(lentClosures, carg3)
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(genArray2.Word()),
+		{Lo: carg3.Function(), Hi: carg3.Context(), Kind: swiftcall.KindInt},
+	}
+	genMeta0, err := content.Fallback.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1 := values.ElementType
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := t.lib.Protocol("$s6Charts8AxisMarkMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := t.lib.Protocol("$s6Charts9PlottableMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	if values.ElementType.Pointer() != genMeta1.Pointer() {
+		return nil, fmt.Errorf("array element metadata differs from its generic argument")
+	}
+	if carg3FallbackType.Pointer() != genMeta0.Pointer() {
+		return nil, fmt.Errorf("swiftgen: builder metadata differs from the generic argument")
+	}
+	closureRT, err := t.lib.lib.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	retType, err := t.lib.AxisMarks().SwiftType(genMeta0)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		args[3].Hi = carg3.RetainContext()
+		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		if callErr != nil {
+			closureRT.Release(args[3].Hi)
+		}
+		called = callErr == nil
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &AxisMarks[Content]{lib: t.lib, val: retVal, typeArgs: [1]swiftruntime.Type{genMeta0}}, nil
+}
+
+// NewAxisMarksPresetPositionValuesContentAxisMarkPresetAxisMarkPositionGenericArrayClosure calls Swift AxisMarks.init(preset:position:values:content:).
+func NewAxisMarksPresetPositionValuesContentAxisMarkPresetAxisMarkPositionGenericArrayClosure[Content AxisMark, Value Plottable](preset *AxisMarkPreset, position *AxisMarkPosition, values SwiftArray[Value], content BorrowedValueBuilder[*AxisValue, Content]) (*AxisMarks[Content], error) {
+	return Default().AxisMarks().NewPresetPositionValuesContentAxisMarkPresetAxisMarkPositionGenericArrayClosure[Content, Value](preset, position, values, content)
+}
+
 var planAxisMarksTypeNewPresetPositionValuesContentAxisMarkPresetAxisMarkPositionAxisMarkValuesClosure = swiftcall.Plan{
 	Symbol:         "$s6Charts9AxisMarksV6preset8position6values7contentACyxGAA0B10MarkPresetV_AA0bH8PositionVAA0bH6ValuesVxyctcfC",
 	IndirectResult: true,
@@ -432,4 +610,165 @@ func (t AxisMarksType) NewPresetPositionValuesContentAxisMarkPresetAxisMarkPosit
 // NewAxisMarksPresetPositionValuesContentAxisMarkPresetAxisMarkPositionAxisMarkValuesClosure calls Swift AxisMarks.init(preset:position:values:content:).
 func NewAxisMarksPresetPositionValuesContentAxisMarkPresetAxisMarkPositionAxisMarkValuesClosure[Content AxisMark](preset *AxisMarkPreset, position *AxisMarkPosition, values *AxisMarkValues, content EscapingValueBuilder[Content]) (*AxisMarks[Content], error) {
 	return Default().AxisMarks().NewPresetPositionValuesContentAxisMarkPresetAxisMarkPositionAxisMarkValuesClosure[Content](preset, position, values, content)
+}
+
+var planAxisMarksTypeNewPresetPositionValuesContent2 = swiftcall.Plan{
+	Symbol:         "$s6Charts9AxisMarksV6preset8position6values7contentACyxGAA0B10MarkPresetV_AA0bH8PositionVSayqd__GxyctcAA9PlottableRd__lufC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 7, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 0},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewPresetPositionValuesContent2 calls Swift AxisMarks.init(preset:position:values:content:).
+func (t AxisMarksType) NewPresetPositionValuesContent2[Content AxisMark, Value Plottable](preset *AxisMarkPreset, position *AxisMarkPosition, values SwiftArray[Value], content EscapingValueBuilder[Content]) (*AxisMarks[Content], error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planAxisMarksTypeNewPresetPositionValuesContent2)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	var lentClosures []*swiftclosure.Escaping
+	defer func() {
+		for _, c := range lentClosures {
+			if called {
+				c.Detach()
+			} else {
+				c.Close()
+			}
+		}
+	}()
+	if preset == nil || preset.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := preset.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy0, err := preset.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := vcopy0.Pointer()
+	if err != nil {
+		_ = vcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy0.Close()
+		} else {
+			vcopy0.Discard()
+		}
+	}()
+	if position == nil || position.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := position.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy1, err := position.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr1, err := vcopy1.Pointer()
+	if err != nil {
+		_ = vcopy1.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy1.Close()
+		} else {
+			vcopy1.Discard()
+		}
+	}()
+	genArray2, err := buildSwiftArray(t.lib.lib, values)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = genArray2.Release()
+		}
+	}()
+	carg3, carg3FallbackType, err := lendEscapingValueBuilder(content)
+	if err != nil {
+		return nil, err
+	}
+	lentClosures = append(lentClosures, carg3)
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(genArray2.Word()),
+		{Lo: carg3.Function(), Hi: carg3.Context(), Kind: swiftcall.KindInt},
+	}
+	genMeta0, err := content.Fallback.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1 := values.ElementType
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := t.lib.Protocol("$s6Charts8AxisMarkMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := t.lib.Protocol("$s6Charts9PlottableMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	if values.ElementType.Pointer() != genMeta1.Pointer() {
+		return nil, fmt.Errorf("array element metadata differs from its generic argument")
+	}
+	if carg3FallbackType.Pointer() != genMeta0.Pointer() {
+		return nil, fmt.Errorf("swiftgen: builder metadata differs from the generic argument")
+	}
+	retType, err := t.lib.AxisMarks().SwiftType(genMeta0)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		args[3].Hi = carg3.RetainContext()
+		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		called = callErr == nil
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &AxisMarks[Content]{lib: t.lib, val: retVal, typeArgs: [1]swiftruntime.Type{genMeta0}}, nil
+}
+
+// NewAxisMarksPresetPositionValuesContent2 calls Swift AxisMarks.init(preset:position:values:content:).
+func NewAxisMarksPresetPositionValuesContent2[Content AxisMark, Value Plottable](preset *AxisMarkPreset, position *AxisMarkPosition, values SwiftArray[Value], content EscapingValueBuilder[Content]) (*AxisMarks[Content], error) {
+	return Default().AxisMarks().NewPresetPositionValuesContent2[Content, Value](preset, position, values, content)
 }

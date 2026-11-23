@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-swiftgen_commit=59da85121d077ecbbdd3dddfc461cc35406997ce
+swiftgen_commit=e58d040639f32997a9ac58dcbc5d052c8561c12d
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"

@@ -38,13 +38,22 @@ func (v View) BackgroundRoundedRect(color Color, radius float64) View {
 // SecondaryForegroundStyle applies the environment's secondary foreground
 // style. This follows the current foreground hierarchy.
 func (v View) SecondaryForegroundStyle() View {
+	return v.hierarchicalForegroundStyle(chartssector.HierarchicalShapeStyleType.Secondary)
+}
+
+// TertiaryForegroundStyle applies the environment's tertiary foreground style.
+func (v View) TertiaryForegroundStyle() View {
+	return v.hierarchicalForegroundStyle(chartssector.HierarchicalShapeStyleType.Tertiary)
+}
+
+func (v View) hierarchicalForegroundStyle(makeStyle func(chartssector.HierarchicalShapeStyleType) *chartssector.HierarchicalShapeStyle) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		root, err := v.Materialize(s)
 		if err != nil {
 			return nil, err
 		}
 		c := chartssector.Default()
-		style := c.HierarchicalShapeStyle().Secondary()
+		style := makeStyle(c.HierarchicalShapeStyle())
 		if style == nil {
 			return nil, errors.Join(c.Err(), swiftgo.ErrClosed)
 		}

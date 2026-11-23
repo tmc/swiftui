@@ -10,11 +10,63 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftgo/swiftarray"
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftclosure"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftgo/swiftstring"
 )
+
+func associatedMetadata(rt *swiftruntime.Runtime, typ swiftruntime.Type, protoName, baseName, memberName string) (swiftruntime.Type, error) {
+	pt, err := rt.ProtocolBySymbol(protoName)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	wt, err := typ.WitnessTable(pt)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	base, err := rt.Symbol(baseName)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	member, err := rt.Symbol(memberName)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	fn, err := rt.Symbol("swift_getAssociatedTypeWitness")
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	words := []swiftcall.Arg{swiftcall.Int(0), swiftcall.Int(wt), swiftcall.Int(typ.Pointer()), swiftcall.Int(base), swiftcall.Int(member)}
+	result, err := swiftcall.Invoke(fn, 0, 0, words)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	if result.R1 == 0 || result.R2 != 0 {
+		return swiftruntime.Type{}, fmt.Errorf("incomplete associated type metadata")
+	}
+	return rt.TypeFromPointer(result.R1)
+}
+
+func associatedWitnessWord(rt *swiftruntime.Runtime, name string, args ...uintptr) (uintptr, error) {
+	fn, err := rt.Symbol(name)
+	if err != nil {
+		return 0, err
+	}
+	words := make([]swiftcall.Arg, len(args))
+	for i, arg := range args {
+		words[i] = swiftcall.Int(arg)
+	}
+	result, err := swiftcall.Invoke(fn, 0, 0, words)
+	if err != nil {
+		return 0, err
+	}
+	if result.R1 == 0 {
+		return 0, fmt.Errorf("missing associated metadata witness")
+	}
+	return result.R1, nil
+}
 
 func (l *Library) callDirectValue(plan swiftcall.Plan, accessor string, self uintptr, args []swiftcall.Arg, maxBytes uintptr) (*swiftgo.Value, error) {
 	bp, err := l.bind(plan)
@@ -261,6 +313,77 @@ func lendValueBuilder[T SwiftValue](builder ValueBuilder[T]) (*swiftclosure.Esca
 // Optional results return nil for Swift Optional.none. Close a present value.
 type SwiftMetatype[T SwiftValue] struct {
 	Type swiftruntime.Type
+}
+
+// SwiftArray supplies elements and explicit Swift element metadata to a generic
+// Array argument. Elements stay owned by the caller. Nil Elements is empty.
+type SwiftArray[T SwiftValue] struct {
+	ElementType swiftruntime.Type
+	Elements    []T
+}
+
+func buildSwiftArray[T SwiftValue](lib *swiftgo.Library, array SwiftArray[T]) (swiftarray.Value, error) {
+	typ := array.ElementType
+	if !typ.Valid() {
+		return swiftarray.Value{}, fmt.Errorf("invalid Swift array element metadata")
+	}
+	rt, err := lib.Runtime()
+	if err != nil {
+		return swiftarray.Value{}, err
+	}
+	mangled := typ.MangledName()
+	resolved, err := rt.TypeByMangledName(mangled)
+	if err != nil {
+		return swiftarray.Value{}, err
+	}
+	if resolved.Pointer() != typ.Pointer() {
+		return swiftarray.Value{}, fmt.Errorf("Swift array element metadata differs from runtime lookup")
+	}
+	builder, err := lib.ArrayBuilder(mangled)
+	if err != nil {
+		return swiftarray.Value{}, err
+	}
+	layout := typ.Layout()
+	if len(array.Elements) != 0 && (!layout.BitwiseTakable || layout.Size == 0 || layout.Stride != builder.Stride()) {
+		return swiftarray.Value{}, fmt.Errorf("Swift array element %s cannot be moved into array storage", typ.Name())
+	}
+
+	// Build requires every slot to be initialized. Prepare fallible element
+	// copies before allocating the array, then move each prepared copy.
+	copies := make([]*swiftruntime.ManagedValue, 0, len(array.Elements))
+	defer func() {
+		for _, copy := range copies {
+			_ = copy.Destroy()
+		}
+	}()
+	for i, element := range array.Elements {
+		if any(element) == nil {
+			return swiftarray.Value{}, fmt.Errorf("Swift array element %d: %w", i, swiftgo.ErrClosed)
+		}
+		value := element.SwiftValue()
+		actual := value.Type()
+		if !actual.Valid() {
+			return swiftarray.Value{}, fmt.Errorf("Swift array element %d: %w", i, swiftgo.ErrClosed)
+		}
+		if actual.Pointer() != typ.Pointer() {
+			return swiftarray.Value{}, fmt.Errorf("Swift array element %d has different metadata", i)
+		}
+		copy, err := swiftruntime.NewManagedValue(typ)
+		if err != nil {
+			return swiftarray.Value{}, fmt.Errorf("Swift array element %d: %w", i, err)
+		}
+		copies = append(copies, copy)
+		if err := value.Borrow(copy.InitializeCopy); err != nil {
+			return swiftarray.Value{}, fmt.Errorf("Swift array element %d: %w", i, err)
+		}
+	}
+	return builder.Build(len(copies), func(dst unsafe.Pointer) {
+		for i, value := range copies {
+			target := unsafe.Add(dst, uintptr(i)*layout.Stride)
+			copy(unsafe.Slice((*byte)(target), layout.Size), unsafe.Slice((*byte)(value.Pointer()), layout.Size))
+			value.Disown()
+		}
+	})
 }
 
 func decodeStringResult(r1, r2 uintptr, release bool) (string, error) {

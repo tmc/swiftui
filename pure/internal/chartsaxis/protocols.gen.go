@@ -91,6 +91,17 @@ func (l *Library) PlottableProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s6Charts9PlottableMp")
 }
 
+// FormatStyle is the Go constraint interface for Swift Foundation.FormatStyle conformers.
+type FormatStyle interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// FormatStyleProtocol returns the Swift protocol descriptor for Foundation.FormatStyle.
+func (l *Library) FormatStyleProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s10Foundation11FormatStyleMp")
+}
+
 // BinaryFloatingPoint is the Go constraint interface for Swift Swift.BinaryFloatingPoint conformers.
 type BinaryFloatingPoint interface {
 	SwiftValue() *swiftgo.Value
@@ -102,17 +113,6 @@ func (l *Library) BinaryFloatingPointProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$sSBMp")
 }
 
-// AxisContent is the Go constraint interface for Swift Charts.AxisContent conformers.
-type AxisContent interface {
-	SwiftValue() *swiftgo.Value
-	SwiftType() (swiftruntime.Type, error)
-}
-
-// AxisContentProtocol returns the Swift protocol descriptor for Charts.AxisContent.
-func (l *Library) AxisContentProtocol() (swiftruntime.Protocol, error) {
-	return l.Protocol("$s6Charts11AxisContentMp")
-}
-
 // StringProtocol is the Go constraint interface for Swift Swift.StringProtocol conformers.
 type StringProtocol interface {
 	SwiftValue() *swiftgo.Value
@@ -122,6 +122,17 @@ type StringProtocol interface {
 // StringProtocolProtocol returns the Swift protocol descriptor for Swift.StringProtocol.
 func (l *Library) StringProtocolProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$sSyMp")
+}
+
+// AxisContent is the Go constraint interface for Swift Charts.AxisContent conformers.
+type AxisContent interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// AxisContentProtocol returns the Swift protocol descriptor for Charts.AxisContent.
+func (l *Library) AxisContentProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s6Charts11AxisContentMp")
 }
 
 // TextVariantPreference is the Go constraint interface for Swift SwiftUICore.TextVariantPreference conformers.

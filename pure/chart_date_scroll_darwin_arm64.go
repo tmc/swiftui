@@ -4,6 +4,8 @@ package pure
 
 import (
 	"fmt"
+
+	"github.com/tmc/swiftgo"
 	"time"
 
 	"github.com/tmc/swiftui/pure/internal/chartstraining"
@@ -67,6 +69,20 @@ func (v View) ChartHorizontalDateScroll(start time.Time, interval time.Duration)
 
 // ChartYScalePadding applies a numeric Y domain with native plot padding.
 func (v View) ChartYScalePadding(domain Chart3DNumericDomain, lower, upper float64) View {
+	return v.chartYScalePadding(domain.materialize, lower, upper)
+}
+
+// ChartYIntegerScalePadding applies an integral Y domain with native plot padding.
+func (v View) ChartYIntegerScalePadding(minimum, maximum int, lower, upper float64) View {
+	return v.chartYScalePadding(func(lib *swiftgo.Library) (*swiftgo.Value, uintptr, error) {
+		if minimum > maximum {
+			return nil, 0, fmt.Errorf("ui: reversed integer chart domain [%d, %d]", minimum, maximum)
+		}
+		return materializeChart3DScaleDomain(lib, "SNySiG", minimum, maximum)
+	}, lower, upper)
+}
+
+func (v View) chartYScalePadding(domain chart3DDomain, lower, upper float64) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		if !finiteChartCoordinate(lower) || !finiteChartCoordinate(upper) {
 			return nil, fmt.Errorf("ui: chart Y padding must be finite")
@@ -76,7 +92,7 @@ func (v View) ChartYScalePadding(domain Chart3DNumericDomain, lower, upper float
 			return nil, err
 		}
 		lib := c.SwiftLibrary()
-		values, _, err := domain.materialize(lib)
+		values, _, err := domain(lib)
 		if err != nil {
 			return nil, err
 		}
