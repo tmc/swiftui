@@ -1,5 +1,4 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && (amd64 || legacy)
 
 // Command markdown-editor demonstrates a split-pane text editor with live preview.
 //
@@ -16,7 +15,6 @@ package main
 import (
 	"log"
 	"runtime"
-	"strings"
 
 	"github.com/tmc/swiftui"
 )
@@ -24,7 +22,7 @@ import (
 func init() { runtime.LockOSThread() }
 
 func main() {
-	content := swiftui.NewStringState("# Welcome\n\nThis is a **markdown** editor.\n\n- Item one\n- Item two\n\n# Another Section\n\nWrite here and press Refresh to preview.")
+	content := swiftui.NewStringState(initialText)
 	version := swiftui.NewIntState(0)
 	if err := swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
 		Title:  "Markdown Editor",
@@ -61,21 +59,19 @@ func main() {
 }
 
 func renderPreview(text string) swiftui.View {
-	lines := strings.Split(text, "\n")
 	var views []swiftui.Viewable
-	for _, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		switch {
-		case strings.HasPrefix(trimmed, "# "):
-			views = append(views, swiftui.Text(strings.TrimPrefix(trimmed, "# ")).
+	for _, line := range previewLines(text) {
+		switch line.kind {
+		case heading:
+			views = append(views, swiftui.Text(line.text).
 				Font(swiftui.FontTitle).
 				FontWeight(swiftui.WeightBold))
-		case strings.HasPrefix(trimmed, "- "):
-			views = append(views, swiftui.Label(strings.TrimPrefix(trimmed, "- "), "circle.fill"))
-		case trimmed == "":
+		case listItem:
+			views = append(views, swiftui.Label(line.text, "circle.fill"))
+		case blank:
 			views = append(views, swiftui.Spacer().Frame(0, 8))
 		default:
-			views = append(views, swiftui.Text(trimmed).Font(swiftui.FontBody))
+			views = append(views, swiftui.Text(line.text).Font(swiftui.FontBody))
 		}
 	}
 	return swiftui.ScrollView(
