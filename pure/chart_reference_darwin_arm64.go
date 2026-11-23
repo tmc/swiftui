@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/tmc/swiftui/pure/internal/chartsbind"
+	"github.com/tmc/swiftui/pure/internal/chartssector"
 )
 
 // ChartVerticalReference describes a native full-height reference rule.
@@ -18,16 +19,92 @@ type ChartVerticalReference struct {
 	AccessibilityHidden bool
 }
 
+// ChartIntervalAccessibility describes the label and value of one interval
+// range or center point. Index addresses the selected array within Series.
+type ChartIntervalAccessibility struct {
+	Series, Index int
+	Target        ChartAnnotationTarget
+	Label, Value  string
+}
+
 // ChartIntervalOptions configures marks without altering the series scales.
 // Nil opacities preserve the native defaults. Whisker options apply to the
 // interval and caps. PointArea is measured in square points and defaults to
-// Charts' native size when nil.
+// Charts' native size when nil. WhiskerColors fixes whisker colors instead of
+// registering their foreground style as a series. AutomaticPositionAxis
+// leaves selection of the grouping axis to Charts.
 type ChartIntervalOptions struct {
 	Annotations                                []ChartIntervalAnnotation
+	Accessibility                              []ChartIntervalAccessibility
 	Reference                                  *ChartVerticalReference
 	RangeOpacity, WhiskerOpacity, PointOpacity *float64
 	PointArea                                  *float64
 	HideWhiskersFromAccessibility              bool
+	RangeCornerRadius                          float64
+	WhiskerColors                              []ChartSeriesColor
+	AutomaticPositionAxis                      bool
+}
+
+func planIntervalAccessibility(series []CategoryIntervalSeries, specs []ChartIntervalAccessibility) (map[[2]int]ChartIntervalAccessibility, error) {
+	if len(specs) == 0 {
+		return nil, nil
+	}
+	plan := make(map[[2]int]ChartIntervalAccessibility, len(specs))
+	for i, spec := range specs {
+		if spec.Series < 0 || spec.Series >= len(series) {
+			return nil, fmt.Errorf("ui: chart accessibility %d: series %d out of range", i, spec.Series)
+		}
+		row := series[spec.Series]
+		index, count := spec.Index, len(row.Ranges)
+		switch spec.Target {
+		case ChartAnnotationRange:
+		case ChartAnnotationWhiskerPoint:
+			index, count = len(row.Ranges)+4*spec.Index+3, len(row.Whiskers)
+		default:
+			return nil, fmt.Errorf("ui: chart accessibility %d: unknown target %d", i, spec.Target)
+		}
+		if spec.Index < 0 || spec.Index >= count {
+			return nil, fmt.Errorf("ui: chart accessibility %d: mark index %d out of range", i, spec.Index)
+		}
+		key := [2]int{spec.Series, index}
+		if _, ok := plan[key]; ok {
+			return nil, fmt.Errorf("ui: chart accessibility %d: duplicate mark", i)
+		}
+		plan[key] = spec
+	}
+	return plan, nil
+}
+
+func applyIntervalAccessibility(s *Scope, c *chartsbind.Library, mark chartsbind.ChartContent, spec ChartIntervalAccessibility) (chartsbind.ChartContent, error) {
+	for _, entry := range [...]struct {
+		text  string
+		apply func(chartsbind.ChartContent, *chartsbind.Text) (*chartsbind.SwiftOpaqueValue, error)
+	}{
+		{spec.Label, c.AccessibilityLabel[chartsbind.ChartContent]},
+		{spec.Value, c.AccessibilityValue[chartsbind.ChartContent]},
+	} {
+		raw := s.lib.Text().NewVerbatim(entry.text)
+		if raw == nil {
+			return nil, s.valueError()
+		}
+		s.Track(raw)
+		owned, err := copyChartValue(c.SwiftLibrary(), raw.SwiftValue())
+		if err != nil {
+			return nil, err
+		}
+		s.Track(owned)
+		text, err := c.Text().AdoptSwiftValue(owned)
+		if err != nil {
+			return nil, err
+		}
+		result, err := entry.apply(mark, text)
+		if err != nil {
+			return nil, err
+		}
+		s.Track(result)
+		mark = result
+	}
+	return mark, nil
 }
 
 func styleIntervalMarks(s *Scope, c *chartsbind.Library, marks []chartsbind.ChartContent, ranges int, opts ChartIntervalOptions) error {
@@ -54,6 +131,14 @@ func styleIntervalMarks(s *Scope, c *chartsbind.Library, marks []chartsbind.Char
 			}
 			s.Track(out)
 			mark = out
+		}
+		if i < ranges && opts.RangeCornerRadius != 0 {
+			out, err := roundedSectorMark(chartssector.Default(), c, mark, opts.RangeCornerRadius)
+			if err != nil {
+				return fmt.Errorf("ui: interval corner radius: %w", err)
+			}
+			s.Track(out)
+			mark = swiftValue{out}
 		}
 		if whiskerPart && opts.HideWhiskersFromAccessibility {
 			out, err := c.AccessibilityHidden(mark, true)

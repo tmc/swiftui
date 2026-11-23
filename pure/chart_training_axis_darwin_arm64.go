@@ -29,6 +29,7 @@ const (
 	chartRoundedGridLabels
 	chartUnroundedGridLabels
 	chartAutomaticXLabels
+	chartAutomaticYLabels
 	chartExplicitNumericGridY
 	chartExplicitNumericGridLabelsY
 )
@@ -119,7 +120,7 @@ func (v View) chartStyledAxis(style chartAxisStyle, makeMarks func(*Scope, *char
 }
 
 func trainingAxisValues(c *chartsaxis.Library, style chartAxisStyle, count int) (*chartsaxis.AxisMarkValues, error) {
-	if style == chartCategoryTicks || style == chartAutomaticXLabels {
+	if style == chartCategoryTicks || style == chartAutomaticXLabels || style == chartAutomaticYLabels {
 		values := c.AxisMarkValues().Automatic()
 		if values == nil {
 			return nil, chartAxisError(c)
@@ -171,7 +172,7 @@ func trainingAxisMark(c *chartsaxis.Library, style chartAxisStyle) (swiftValue, 
 	if err != nil {
 		return swiftValue{}, err
 	}
-	if style == chartExplicitXLabels || style == chartAutomaticXLabels {
+	if style == chartExplicitXLabels || style == chartAutomaticXLabels || style == chartAutomaticYLabels {
 		return swiftValue{rawLabel}, nil
 	}
 	defer rawLabel.Close()

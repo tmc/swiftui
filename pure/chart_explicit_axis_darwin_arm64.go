@@ -53,6 +53,11 @@ func (v View) ChartXCategoryAxisLabels() View {
 	return v.chartTrainingAxis(chartAutomaticXLabels, 1)
 }
 
+// ChartYCategoryAxisLabels draws native categorical labels without ticks or grid.
+func (v View) ChartYCategoryAxisLabels() View {
+	return v.chartTrainingAxis(chartAutomaticYLabels, 1)
+}
+
 // ChartYNumberGridValues uses explicitly positioned numeric labels, ticks and grid lines.
 func (v View) ChartYNumberGridValues(values []float64) View {
 	return chartExplicitAxis(v, chartExplicitNumericGridY, "Sd", values)

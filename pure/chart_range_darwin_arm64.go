@@ -54,6 +54,11 @@ func GroupedCategoryIntervalChart(xLabel, yLabel, seriesLabel string, series []C
 
 func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryIntervalSeries, grouped, colored, symbolized bool, opts ChartIntervalOptions) View {
 	annotationPlan, annotationErr := planIntervalAnnotations(input, opts.Annotations)
+	accessibility, accessibilityErr := planIntervalAccessibility(input, opts.Accessibility)
+	fixedWhiskerColors := make(map[string]Color, len(opts.WhiskerColors))
+	for _, scale := range opts.WhiskerColors {
+		fixedWhiskerColors[scale.Name] = scale.Color
+	}
 	if opts.Reference != nil {
 		ref := *opts.Reference
 		ref.Dash = slices.Clone(ref.Dash)
@@ -79,6 +84,9 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 		if annotationErr != nil {
 			return nil, annotationErr
 		}
+		if accessibilityErr != nil {
+			return nil, accessibilityErr
+		}
 		if !hasMarks && opts.Reference == nil {
 			return Empty().Materialize(s)
 		}
@@ -92,7 +100,7 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 			return nil, fmt.Errorf("ui: open Charts: %w", err)
 		}
 		var axis *chartsbind.Axis
-		if grouped {
+		if grouped && !opts.AutomaticPositionAxis {
 			var err error
 			axis, err = categorySeriesAxis(s, c)
 			if err != nil {
@@ -108,13 +116,23 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 			if err != nil {
 				return nil, err
 			}
-			if axis != nil {
-				if err := positionCategorySeries(s, c, seriesLabel, row.Name, axis, parts, colored, symbolized); err != nil {
+			if grouped {
+				fixed, hasFixed := fixedWhiskerColors[row.Name]
+				if err := positionCategorySeries(s, c, seriesLabel, row.Name, axis, parts, len(row.Ranges), colored, symbolized, fixed, hasFixed); err != nil {
 					return nil, err
 				}
 			}
 			if err := styleIntervalMarks(s, c, parts, len(row.Ranges), opts); err != nil {
 				return nil, err
+			}
+			for index, part := range parts {
+				if spec, ok := accessibility[[2]int{i, index}]; ok {
+					result, err := applyIntervalAccessibility(s, c, part, spec)
+					if err != nil {
+						return nil, fmt.Errorf("ui: series %d mark %d accessibility: %w", i, index, err)
+					}
+					parts[index] = result
+				}
 			}
 			for _, a := range annotationPlan[i] {
 				result, err := annotateIntervalMark(s, c, parts[a.mark], a.annotation)
@@ -177,7 +195,7 @@ func categorySeriesAxis(s *Scope, c *chartsbind.Library) (*chartsbind.Axis, erro
 	return axis, nil
 }
 
-func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string, axis *chartsbind.Axis, marks []chartsbind.ChartContent, colored, symbolized bool) error {
+func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string, axis *chartsbind.Axis, marks []chartsbind.ChartContent, ranges int, colored, symbolized bool, fixed Color, hasFixed bool) error {
 	group, err := chartCoordinate(s, c, label, name)
 	if err != nil {
 		return fmt.Errorf("ui: category interval series: %w", err)
@@ -187,17 +205,34 @@ func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string,
 		return fmt.Errorf("ui: category interval group span: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
 	}
 	s.Track(span)
+	var fixedValue *swiftgo.Value
+	if hasFixed {
+		color, err := fixed.materialize(s)
+		if err != nil {
+			return err
+		}
+		fixedValue, err = copyChartValue(c.SwiftLibrary(), color.SwiftValue())
+		if err != nil {
+			return err
+		}
+		defer fixedValue.Close()
+	}
 	for i, mark := range marks {
 		out, err := c.Position(mark, group, axis, span)
 		if err != nil {
 			return fmt.Errorf("ui: position category interval mark: %w", err)
 		}
 		s.Track(out)
-		if colored {
+		previous := out
+		if fixedValue != nil && i >= ranges && (i-ranges)%4 != 3 {
+			out, err = c.ForegroundStyle(out, swiftValue{fixedValue})
+		} else if colored {
 			out, err = c.ForegroundStyleBy(out, group)
-			if err != nil {
-				return fmt.Errorf("ui: color category interval mark: %w", err)
-			}
+		}
+		if err != nil {
+			return fmt.Errorf("ui: color category interval mark: %w", err)
+		}
+		if out != previous {
 			s.Track(out)
 		}
 		if _, point := mark.(*chartsbind.PointMark); symbolized && point {
