@@ -24,7 +24,7 @@ func ExerciseNativeTable() error {
 	defer c.close()
 	table, scroll := c.table, c.scroll
 	rows := [][]string{{"z", "1"}, {"a\x00🌱"}, {"z", "3"}}
-	columns := []nativeTableColumn{{"Run", 160}, {"Score", 80}}
+	columns := []NativeTableColumnSpec{{"Run", 160}, {"Score", 80}}
 	c.update(rows, columns)
 	if scroll.Send(sel("documentView")) != table || !objc.Send[bool](scroll, sel("hasVerticalScroller")) ||
 		!objc.Send[bool](scroll, sel("hasHorizontalScroller")) ||
@@ -116,7 +116,7 @@ func ExerciseNativeTable() error {
 		objc.Send[int](table, sel("selectedRow")) != 0 {
 		return fmt.Errorf("column reuse, positive width reset, or positional selection failed")
 	}
-	c.update([][]string{{"new"}}, []nativeTableColumn{{"Renamed", 0}, {"Second", 60}})
+	c.update([][]string{{"new"}}, []NativeTableColumnSpec{{"Renamed", 0}, {"Second", 60}})
 	if count := objc.Send[int](table, sel("numberOfColumns")); count != 2 ||
 		first != getColumn(0) || objc.Send[float64](first, sel("width")) != 160 ||
 		objc.Send[string](first.Send(sel("title")), sel("UTF8String")) != "Renamed" {
@@ -147,8 +147,8 @@ func ExerciseNativeTableLifetime() error {
 				return err
 			}
 			defer other.close()
-			c.update([][]string{{"left"}}, []nativeTableColumn{{"A", 100}})
-			other.update([][]string{{"one"}, {"two"}}, []nativeTableColumn{{"B", 100}})
+			c.update([][]string{{"left"}}, []NativeTableColumnSpec{{"A", 100}})
+			other.update([][]string{{"one"}, {"two"}}, []NativeTableColumnSpec{{"B", 100}})
 			delegate := c.delegate.Send(sel("retain"))
 			defer delegate.Send(sel("release"))
 			table := c.table.Send(sel("retain"))

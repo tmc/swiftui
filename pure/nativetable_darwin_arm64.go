@@ -11,11 +11,116 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
 )
 
-type nativeTableColumn struct {
-	title string
-	width float64
+// NativeTableColumnSpec describes a string column in a native table.
+type NativeTableColumnSpec struct {
+	Title string
+	Width float64
+}
+
+// NativeTableColumn constructs a native table column. A nonpositive width
+// leaves the AppKit column width unchanged.
+func NativeTableColumn(title string, width float64) NativeTableColumnSpec {
+	return NativeTableColumnSpec{Title: title, Width: width}
+}
+
+type nativeTableData struct {
+	rows    [][]string
+	columns []NativeTableColumnSpec
+}
+
+// NativeTableView is a native AppKit table embedded in SwiftUI. Unmount the
+// view before calling Close. Except SetData, use its methods on the macOS main
+// thread.
+type NativeTableView struct {
+	native    *NativeView
+	data      *State[nativeTableData]
+	selection *State[int]
+}
+
+// NewNativeTable constructs a table with string rows. Selection and sort
+// column are one-based, and zero denotes none. The table reports sort intent
+// through sortColumn and sortAscending. Call SetData to supply reordered rows.
+// Use NewNativeTable on the macOS main thread.
+func NewNativeTable(selection, sortColumn *State[int], sortAscending *State[bool], rows [][]string, columns ...NativeTableColumnSpec) (*NativeTableView, error) {
+	if selection == nil || sortColumn == nil || sortAscending == nil {
+		return nil, fmt.Errorf("pure: native table requires selection and sort state")
+	}
+	t := &NativeTableView{
+		data: NewStateFunc(snapshotNativeTableData(rows, columns), nil), selection: selection,
+	}
+	mounts := make(map[objc.ID]*nativeTableController)
+	native, err := NewNativeView(NativeViewCallbacks[objc.ID]{
+		Make: func() (objc.ID, error) {
+			c, err := newNativeTableController(selection, sortColumn, sortAscending)
+			if err != nil {
+				return 0, err
+			}
+			mounts[c.scroll] = c
+			return c.scroll.Send(objc.RegisterName("retain")), nil
+		},
+		Update: func(scroll objc.ID) error {
+			c := mounts[scroll]
+			if c == nil {
+				return fmt.Errorf("pure: native table update has no mounted controller")
+			}
+			data := t.data.Get()
+			c.apply(data)
+			return nil
+		},
+		Dismantle: func(scroll objc.ID) {
+			if c := mounts[scroll]; c != nil {
+				delete(mounts, scroll)
+				c.close()
+			}
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	t.native = native
+	return t, nil
+}
+
+// SetData snapshots rows and columns in supplied order and marks mounted hosts
+// dirty. It may be called from any goroutine.
+func (t *NativeTableView) SetData(rows [][]string, columns ...NativeTableColumnSpec) {
+	t.data.Set(snapshotNativeTableData(rows, columns))
+}
+
+func snapshotNativeTableData(rows [][]string, columns []NativeTableColumnSpec) nativeTableData {
+	data := nativeTableData{
+		rows: make([][]string, len(rows)), columns: append([]NativeTableColumnSpec(nil), columns...),
+	}
+	for i, row := range rows {
+		data.rows[i] = append([]string(nil), row...)
+	}
+	return data
+}
+
+func (t *NativeTableView) view() View {
+	native := t.native.view()
+	return View{build: func(s *Scope) (swiftui.View, error) {
+		// Observe both inputs in the host's tracked render pass. AppKit
+		// may defer its update until after that pass finishes.
+		t.data.Get()
+		t.selection.Get()
+		return native.Materialize(s)
+	}}
+}
+
+// Err returns the first native lifecycle error.
+func (t *NativeTableView) Err() error { return t.native.Err() }
+
+// Close releases lifecycle callbacks after SwiftUI has unmounted the table.
+// Closing a mounted table returns an error and can be retried.
+func (t *NativeTableView) Close() error {
+	if t == nil {
+		return nil
+	}
+	return t.native.Close()
 }
 
 // nativeTableController owns one table and its delegate. Construction, use,
@@ -82,14 +187,16 @@ func newNativeTableController(selection, sortColumn *State[int], sortAscending *
 
 // update replaces the snapshot. Native sort actions publish intent through
 // the states. The caller controls row order and supplies any reordered rows.
-func (c *nativeTableController) update(rows [][]string, columns []nativeTableColumn) {
+func (c *nativeTableController) update(rows [][]string, columns []NativeTableColumnSpec) {
+	c.apply(snapshotNativeTableData(rows, columns))
+}
+
+func (c *nativeTableController) apply(data nativeTableData) {
 	if c.table == 0 {
 		return
 	}
-	c.rows = make([][]string, len(rows))
-	for i, row := range rows {
-		c.rows[i] = append([]string(nil), row...)
-	}
+	c.rows = data.rows
+	columns := data.columns
 	sel := objc.RegisterName
 	tableColumns := c.table.Send(sel("tableColumns"))
 	count := objc.Send[uint](tableColumns, sel("count"))
@@ -109,9 +216,9 @@ func (c *nativeTableController) update(rows [][]string, columns []nativeTableCol
 			column.Send(sel("release"))
 		}
 		column.Send(sel("setIdentifier:"), identifier)
-		column.Send(sel("setTitle:"), nativeTableString(spec.title))
-		if spec.width > 0 {
-			column.Send(sel("setWidth:"), spec.width)
+		column.Send(sel("setTitle:"), nativeTableString(spec.Title))
+		if spec.Width > 0 {
+			column.Send(sel("setWidth:"), spec.Width)
 		}
 		prototype := objc.ID(objc.GetClass("NSSortDescriptor")).Send(sel("sortDescriptorWithKey:ascending:"), identifier, true)
 		column.Send(sel("setSortDescriptorPrototype:"), prototype)
