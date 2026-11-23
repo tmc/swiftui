@@ -1,0 +1,14 @@
+[
+  "alignment.gen.go",
+  "background_modifier.gen.go",
+  "circle.gen.go",
+  "doc.gen.go",
+  "empty_view.gen.go",
+  "exact_stroke_border.gen.go",
+  "functions.gen.go",
+  "helpers.gen.go",
+  "library.gen.go",
+  "modified_content.gen.go",
+  "protocols.gen.go",
+  "stroke_style.gen.go"
+]

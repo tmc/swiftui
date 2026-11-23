@@ -1,0 +1,326 @@
+{
+  "package": "bordercompose",
+  "image": "/System/Library/Frameworks/SwiftUICore.framework/SwiftUICore",
+  "target": "arm64-apple-macos15.0",
+  "minimumMacOS": "15.0",
+  "imports": [
+    "SwiftUI"
+  ],
+  "protocols": [
+    {
+      "goName": "InsettableShape",
+      "swiftName": "SwiftUICore.InsettableShape",
+      "descriptorSymbol": "$s7SwiftUI15InsettableShapeMp"
+    },
+    {
+      "goName": "View",
+      "swiftName": "SwiftUICore.View",
+      "descriptorSymbol": "$s7SwiftUI4ViewMp"
+    }
+  ],
+  "ops": [
+    {
+      "goName": "StrokeBorder",
+      "symbol": "$s7SwiftUI15InsettableShapePAAE12strokeBorder9lineWidth11antialiasedQr12CoreGraphics7CGFloatV_SbtF",
+      "client": "public func p<Content: InsettableShape>(_ shape: Content, _ width: CGFloat, _ antialiased: Bool) -> some View {\n    let member = shape.strokeBorder(lineWidth:antialiased:)\n    return member(width, antialiased)\n}",
+      "genericParams": [
+        {
+          "name": "Content",
+          "constraints": [
+            {
+              "protocol": "InsettableShape"
+            }
+          ]
+        }
+      ],
+      "genericSelf": {
+        "name": "shape",
+        "type": {
+          "kind": "generic_param",
+          "genericParam": "Content"
+        }
+      },
+      "params": [
+        {
+          "name": "width",
+          "type": {
+            "kind": "float64"
+          }
+        },
+        {
+          "name": "antialiased",
+          "type": {
+            "kind": "bool"
+          }
+        }
+      ],
+      "result": {
+        "kind": "opaque"
+      },
+      "opaqueDescriptor": "$s7SwiftUI15InsettableShapePAAE12strokeBorder9lineWidth11antialiasedQr12CoreGraphics7CGFloatV_SbtFQOMQ"
+    },
+    {
+      "goName": "New",
+      "staticOwner": "Circle",
+      "symbol": "$s7SwiftUI6CircleVACycfC",
+      "client": "public func p() -> Circle { Circle() }",
+      "params": [],
+      "result": {
+        "kind": "value",
+        "value": "Circle"
+      }
+    },
+    {
+      "goName": "New",
+      "staticOwner": "EmptyView",
+      "symbol": "$s7SwiftUI9EmptyViewVACycfC",
+      "client": "public func p() -> EmptyView { EmptyView() }",
+      "params": [],
+      "result": {
+        "kind": "value",
+        "value": "EmptyView"
+      }
+    },
+    {
+      "goName": "Center",
+      "staticOwner": "Alignment",
+      "symbol": "$s7SwiftUI9AlignmentV6centerACvgZ",
+      "client": "public func p() -> Alignment { Alignment.center }",
+      "params": [],
+      "result": {
+        "kind": "value",
+        "value": "Alignment"
+      }
+    },
+    {
+      "goName": "New",
+      "staticOwner": "StrokeStyle",
+      "symbol": "$s7SwiftUI11StrokeStyleV9lineWidth0E3Cap0E4Join10miterLimit4dash0K5PhaseAC12CoreGraphics7CGFloatV_So06CGLineG0VSo0pH0VALSayALGALtcfC",
+      "client": "public func p(_ width: CGFloat, _ cap: CGLineCap, _ join: CGLineJoin, _ limit: CGFloat, _ dash: [CGFloat], _ phase: CGFloat) -> StrokeStyle { StrokeStyle(lineWidth: width, lineCap: cap, lineJoin: join, miterLimit: limit, dash: dash, dashPhase: phase) }",
+      "params": [
+        {
+          "name": "width",
+          "type": {
+            "kind": "float64"
+          }
+        },
+        {
+          "name": "cap",
+          "type": {
+            "kind": "int32"
+          }
+        },
+        {
+          "name": "join",
+          "type": {
+            "kind": "int32"
+          }
+        },
+        {
+          "name": "limit",
+          "type": {
+            "kind": "float64"
+          }
+        },
+        {
+          "name": "dash",
+          "type": {
+            "kind": "array",
+            "elem": {
+              "kind": "float64"
+            }
+          }
+        },
+        {
+          "name": "phase",
+          "type": {
+            "kind": "float64"
+          }
+        }
+      ],
+      "result": {
+        "kind": "value",
+        "value": "StrokeStyle"
+      }
+    },
+    {
+      "goName": "New",
+      "staticOwner": "BackgroundModifier",
+      "symbol": "$s7SwiftUI19_BackgroundModifierV10background9alignmentACyxGx_AA9AlignmentVtcfC",
+      "client": "public func p<Background: View>(_ background: Background, _ alignment: Alignment) -> _BackgroundModifier<Background> { _BackgroundModifier(background: background, alignment: alignment) }",
+      "params": [
+        {
+          "name": "background",
+          "type": {
+            "kind": "generic_param",
+            "genericParam": "Background"
+          }
+        },
+        {
+          "name": "alignment",
+          "type": {
+            "kind": "value",
+            "value": "Alignment"
+          }
+        }
+      ],
+      "result": {
+        "kind": "value",
+        "value": "BackgroundModifier",
+        "typeArgs": [
+          "Background"
+        ]
+      },
+      "genericParams": [
+        {
+          "name": "Background",
+          "constraints": [
+            {
+              "protocol": "View"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "goName": "New",
+      "staticOwner": "ModifiedContent",
+      "symbol": "$s7SwiftUI15ModifiedContentV7content8modifierACyxq_Gx_q_tcfC",
+      "client": "public func p<Content, Modifier>(_ content: Content, _ modifier: Modifier) -> ModifiedContent<Content,Modifier> { ModifiedContent(content: content, modifier: modifier) }",
+      "params": [
+        {
+          "name": "content",
+          "type": {
+            "kind": "generic_param",
+            "genericParam": "Content"
+          }
+        },
+        {
+          "name": "modifier",
+          "type": {
+            "kind": "generic_param",
+            "genericParam": "Modifier"
+          }
+        }
+      ],
+      "result": {
+        "kind": "value",
+        "value": "ModifiedContent",
+        "typeArgs": [
+          "Content",
+          "Modifier"
+        ]
+      },
+      "genericParams": [
+        {
+          "name": "Content"
+        },
+        {
+          "name": "Modifier"
+        }
+      ]
+    },
+    {
+      "goName": "StrokeBorderStyle",
+      "symbol": "$s7SwiftUI15InsettableShapePAAE12strokeBorder5style11antialiasedQrAA11StrokeStyleV_SbtF",
+      "opaqueDescriptor": "$s7SwiftUI15InsettableShapePAAE12strokeBorder5style11antialiasedQrAA11StrokeStyleV_SbtFQOMQ",
+      "client": "public func p<Content: InsettableShape>(_ shape: Content, _ style: StrokeStyle, _ antialiased: Bool) -> some View { let member = shape.strokeBorder(style:antialiased:); return member(style, antialiased) }",
+      "genericParams": [
+        {
+          "name": "Content",
+          "constraints": [
+            {
+              "protocol": "InsettableShape"
+            }
+          ]
+        }
+      ],
+      "genericSelf": {
+        "name": "shape",
+        "type": {
+          "kind": "generic_param",
+          "genericParam": "Content"
+        }
+      },
+      "params": [
+        {
+          "name": "style",
+          "type": {
+            "kind": "value",
+            "value": "StrokeStyle"
+          }
+        },
+        {
+          "name": "antialiased",
+          "type": {
+            "kind": "bool"
+          }
+        }
+      ],
+      "result": {
+        "kind": "opaque"
+      }
+    }
+  ],
+  "values": [
+    {
+      "goName": "Circle",
+      "swiftName": "SwiftUICore.Circle",
+      "metadataSymbol": "$s7SwiftUI6CircleVMa"
+    },
+    {
+      "goName": "EmptyView",
+      "swiftName": "SwiftUICore.EmptyView",
+      "metadataSymbol": "$s7SwiftUI9EmptyViewVMa"
+    },
+    {
+      "goName": "Alignment",
+      "swiftName": "SwiftUICore.Alignment",
+      "metadataSymbol": "$s7SwiftUI9AlignmentVMa"
+    },
+    {
+      "goName": "StrokeStyle",
+      "swiftName": "SwiftUICore.StrokeStyle",
+      "metadataSymbol": "$s7SwiftUI11StrokeStyleVMa"
+    },
+    {
+      "goName": "BackgroundModifier",
+      "swiftName": "SwiftUICore._BackgroundModifier",
+      "metadataSymbol": "$s7SwiftUI19_BackgroundModifierVMa",
+      "typeParams": [
+        {
+          "name": "Background",
+          "constraints": [
+            {
+              "protocol": "View"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "goName": "ModifiedContent",
+      "swiftName": "SwiftUICore.ModifiedContent",
+      "metadataSymbol": "$s7SwiftUI15ModifiedContentVMa",
+      "typeParams": [
+        {
+          "name": "Content"
+        },
+        {
+          "name": "Modifier"
+        }
+      ]
+    },
+    {
+      "goName": "ExactStrokeBorder",
+      "swiftName": "SwiftUICore.StrokeBorderShapeView<SwiftUICore.Circle, SwiftUICore.ForegroundStyle, SwiftUICore.EmptyView>",
+      "mangledName": "7SwiftUI21StrokeBorderShapeViewVyAA6CircleVAA15ForegroundStyleVAA05EmptyF0VG"
+    }
+  ],
+  "aggregateCopies": [
+    {
+      "value": "ExactStrokeBorder",
+      "client": "public func __swiftgen_aggregate_copy(_ width: CGFloat, _ antialiased: Bool) -> StrokeBorderShapeView<Circle, ForegroundStyle, EmptyView> {\n    Circle().strokeBorder(lineWidth: width, antialiased: antialiased)\n}"
+    }
+  ]
+}

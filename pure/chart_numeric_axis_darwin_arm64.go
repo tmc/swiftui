@@ -17,9 +17,22 @@ import (
 // monospaced digits. Nonnumeric values display a blank label. The formatter
 // runs during Swift Charts layout on the main thread.
 func (v View) ChartXNumericAxis(format func(float64) string) View {
+	return v.chartNumericAxis(format, 0, false)
+}
+
+// ChartYFormattedGridStride draws dashed grid lines and formatted labels at
+// unrounded numeric strides. The formatter runs on the main thread.
+func (v View) ChartYFormattedGridStride(step int, format func(float64) string) View {
+	return v.chartNumericAxis(format, step, true)
+}
+
+func (v View) chartNumericAxis(format func(float64) string, step int, y bool) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		if format == nil {
 			return nil, fmt.Errorf("ui: numeric chart axis: nil formatter")
+		}
+		if y && step <= 0 {
+			return nil, fmt.Errorf("ui: numeric chart axis stride must be positive")
 		}
 		c := chartsaxis.Default()
 		if err := c.Err(); err != nil {
@@ -45,14 +58,24 @@ func (v View) ChartXNumericAxis(format func(float64) string) View {
 		defer root.Close()
 		preset := c.AxisMarkPreset().Automatic()
 		position := c.AxisMarkPosition().Automatic()
-		values := c.AxisMarkValues().Automatic()
+		var values *chartsaxis.AxisMarkValues
+		if y {
+			values, err = trainingAxisStride(c, step, false)
+			if err != nil {
+				_ = preset.Close()
+				_ = position.Close()
+				return nil, err
+			}
+		} else {
+			values = c.AxisMarkValues().Automatic()
+		}
 		defer preset.Close()
 		defer position.Close()
 		defer values.Close()
 		if preset == nil || position == nil || values == nil {
 			return nil, fmt.Errorf("ui: numeric chart axis defaults: %w", chartAxisError(c))
 		}
-		fallback, err := chartNumericAxisMark(c, "")
+		fallback, err := chartNumericAxisMark(c, "", y)
 		if err != nil {
 			return nil, err
 		}
@@ -66,16 +89,20 @@ func (v View) ChartXNumericAxis(format func(float64) string) View {
 						return swiftValue{}, err
 					}
 					if !ok {
-						return chartNumericAxisMark(c, "")
+						return chartNumericAxisMark(c, "", y)
 					}
-					return chartNumericAxisMark(c, format(n))
+					return chartNumericAxisMark(c, format(n), y)
 				},
 			})
 		if err != nil {
 			return nil, fmt.Errorf("ui: build numeric chart axis: %w", err)
 		}
 		defer marks.Close()
-		out, err := c.ChartXAxis(swiftValue{root}, chartsaxis.ValueBuilder[*chartsaxis.AxisMarks[swiftValue]]{Fallback: marks})
+		apply := c.ChartXAxis[swiftValue, *chartAxisMarks]
+		if y {
+			apply = c.ChartYAxis[swiftValue, *chartAxisMarks]
+		}
+		out, err := apply(swiftValue{root}, chartsaxis.ValueBuilder[*chartAxisMarks]{Fallback: marks})
 		if err != nil {
 			return nil, fmt.Errorf("ui: set numeric chart axis: %w", err)
 		}
@@ -116,7 +143,7 @@ func chartNumericAxisValue(axis *chartsaxis.AxisValue, double, integer swiftrunt
 	return float64(n), err == nil, err
 }
 
-func chartNumericAxisMark(c *chartsaxis.Library, text string) (swiftValue, error) {
+func chartNumericAxisMark(c *chartsaxis.Library, text string, dashed bool) (swiftValue, error) {
 	raw := c.Text().NewVerbatim(text)
 	if raw == nil {
 		return swiftValue{}, fmt.Errorf("ui: numeric chart axis text: %w", chartAxisError(c))
@@ -129,9 +156,20 @@ func chartNumericAxisMark(c *chartsaxis.Library, text string) (swiftValue, error
 	defer mono.Close()
 	collision := c.AxisValueLabelCollisionResolution().Automatic()
 	orientation := c.AxisValueLabelOrientation().Automatic()
-	grid := c.AxisGridLine().New()
 	defer collision.Close()
 	defer orientation.Close()
+	var grid *chartsaxis.AxisGridLine
+	if dashed {
+		stroke := c.StrokeStyle().NewLineWidthLineCapLineJoinMiterLimitDashDashPhase(1, 0, 0, 10, []float64{3, 5}, 0)
+		if stroke == nil {
+			return swiftValue{}, chartAxisError(c)
+		}
+		defer stroke.Close()
+		center := false
+		grid = c.AxisGridLine().NewCenteredStroke(&center, stroke)
+	} else {
+		grid = c.AxisGridLine().New()
+	}
 	defer grid.Close()
 	if collision == nil || orientation == nil || grid == nil {
 		return swiftValue{}, fmt.Errorf("ui: numeric chart axis mark defaults: %w", chartAxisError(c))

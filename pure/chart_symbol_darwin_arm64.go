@@ -65,6 +65,14 @@ func GroupedCategoryIntervalChartWithOptions(xLabel, yLabel, seriesLabel string,
 	return chart
 }
 
+// ChartSeriesSymbols applies the ordered native symbol scale.
+func (v View) ChartSeriesSymbols(symbols []ChartSeriesSymbol) View {
+	if len(symbols) == 0 {
+		return v
+	}
+	return withChartSeriesSymbols(v, symbols)
+}
+
 func withChartSeriesSymbols(chart View, symbols []ChartSeriesSymbol) View {
 	symbols = slices.Clone(symbols)
 	names := make([]string, len(symbols))
