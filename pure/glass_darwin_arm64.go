@@ -91,22 +91,55 @@ const (
 	GlassEffectTransitionMaterialize
 )
 
+// GlassShape identifies the shape of a Liquid Glass effect.
+type GlassShape int32
+
+const (
+	GlassShapeDefault GlassShape = iota - 1
+	GlassShapeRoundedRectangle
+	GlassShapeCapsule
+	GlassShapeCircle
+)
+
 // GlassEffect applies regular Liquid Glass using SwiftUI's default shape.
 func (v View) GlassEffect() View { return v.GlassEffectWith(GlassRegular()) }
 
 // GlassEffectWith applies g using SwiftUI's default glass effect shape.
 func (v View) GlassEffectWith(g Glass) View {
+	return v.GlassEffectIn(g, GlassShapeDefault, 0)
+}
+
+// GlassEffectShape applies regular Liquid Glass using the specified shape.
+func (v View) GlassEffectShape(shape GlassShape, cornerRadius float64) View {
+	return v.GlassEffectIn(GlassRegular(), shape, cornerRadius)
+}
+
+// GlassEffectIn applies g using shape. Only a rounded rectangle uses cornerRadius.
+func (v View) GlassEffectIn(g Glass, shape GlassShape, cornerRadius float64) View {
 	return glassView(v, "GlassEffect", func(s *Scope, base *swiftui.AnyView) (swiftui.View, error) {
 		value, err := g.materialize(s)
 		if err != nil {
 			return nil, err
 		}
-		shape := s.lib.DefaultGlassEffectShape().New()
-		if shape == nil {
+		var resolved interface {
+			swiftui.ShapeProtocol
+			Close() error
+		}
+		switch shape {
+		case GlassShapeRoundedRectangle:
+			resolved = s.lib.RoundedRectangle().NewCornerRadius(cornerRadius, swiftui.RoundedCornerStyleContinuous)
+		case GlassShapeCapsule:
+			resolved = s.lib.Capsule().NewStyle(swiftui.RoundedCornerStyleContinuous)
+		case GlassShapeCircle:
+			resolved = s.lib.Circle().New()
+		default:
+			resolved = s.lib.DefaultGlassEffectShape().New()
+		}
+		if resolved.SwiftValue() == nil {
 			return nil, s.valueError()
 		}
-		s.Track(shape)
-		out, err := s.lib.GlassEffect(base, value, shape)
+		s.Track(resolved)
+		out, err := s.lib.GlassEffect(base, value, resolved)
 		if err != nil {
 			return nil, err
 		}

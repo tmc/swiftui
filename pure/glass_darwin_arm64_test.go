@@ -19,6 +19,9 @@ func TestGlassHosted(t *testing.T) {
 		view ui.View
 	}{
 		{"regular", text.GlassEffect()},
+		{"rounded rectangle", text.GlassEffectShape(ui.GlassShapeRoundedRectangle, 13)},
+		{"capsule", text.GlassEffectIn(styled, ui.GlassShapeCapsule, 0)},
+		{"circle", text.GlassEffectIn(styled, ui.GlassShapeCircle, 0)},
 		{"clear tint interactive", text.GlassEffectWith(styled)},
 		{"identity inactive", text.GlassEffectWith(ui.GlassIdentity().Interactive(false))},
 		{"identity transition", text.GlassEffect().GlassEffectTransition(ui.GlassEffectTransitionIdentity)},
