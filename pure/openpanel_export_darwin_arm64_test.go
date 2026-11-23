@@ -164,3 +164,18 @@ func ExerciseFilePanelDispatch() error {
 		return fmt.Errorf("off-main panel did not return")
 	}
 }
+
+// ExerciseFilePanelPathLifetime copies native URL paths with the same
+// conversion and autorelease scope used by OpenPanel.
+func ExerciseFilePanelPathLifetime(paths []string) ([]string, error) {
+	var result []string
+	err := runFilePanel(func() {
+		urls := objc.ID(objc.GetClass("NSMutableArray")).Send(objc.RegisterName("array"))
+		for _, path := range paths {
+			url := objc.ID(objc.GetClass("NSURL")).Send(objc.RegisterName("fileURLWithPath:"), panelString(path))
+			urls.Send(objc.RegisterName("addObject:"), url)
+		}
+		result = panelPaths(urls)
+	})
+	return result, err
+}
