@@ -50,7 +50,7 @@ func PointChart(xLabel string, x float64, yLabel string, y float64) View {
 	}}
 }
 
-func chartCoordinate(s *Scope, charts *chartsbind.Library, label string, coordinate float64) (*chartsbind.PlottableValue[swiftValue], error) {
+func chartCoordinate[N int | float64](s *Scope, charts *chartsbind.Library, label string, coordinate N) (*chartsbind.PlottableValue[swiftValue], error) {
 	labelValue, err := boxSwiftString(s, label)
 	if err != nil {
 		return nil, err

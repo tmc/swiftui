@@ -1,0 +1,113 @@
+{
+  "args": [
+    {
+      "Align": 8,
+      "Cleanup": "",
+      "Count": 1,
+      "InOut": false,
+      "Kind": 0,
+      "Ownership": "take",
+      "Reg": 0,
+      "Stack": -1,
+      "StackByte": 0,
+      "Width": 8
+    },
+    {
+      "Align": 8,
+      "Cleanup": "",
+      "Count": 1,
+      "InOut": false,
+      "Kind": 0,
+      "Ownership": "take",
+      "Reg": 1,
+      "Stack": -1,
+      "StackByte": 0,
+      "Width": 8
+    },
+    {
+      "Align": 8,
+      "Cleanup": "",
+      "Count": 2,
+      "InOut": false,
+      "Kind": 0,
+      "Ownership": "take",
+      "Reg": 2,
+      "Stack": -1,
+      "StackByte": 0,
+      "Width": 8
+    }
+  ],
+  "hidden": [
+    {
+      "Align": 8,
+      "Cleanup": "",
+      "Count": 1,
+      "InOut": false,
+      "Kind": 0,
+      "Ownership": "",
+      "Reg": 4,
+      "Stack": -1,
+      "StackByte": 0,
+      "Width": 8
+    },
+    {
+      "Align": 8,
+      "Cleanup": "",
+      "Count": 1,
+      "InOut": false,
+      "Kind": 0,
+      "Ownership": "",
+      "Reg": 5,
+      "Stack": -1,
+      "StackByte": 0,
+      "Width": 8
+    },
+    {
+      "Align": 8,
+      "Cleanup": "",
+      "Count": 1,
+      "InOut": false,
+      "Kind": 0,
+      "Ownership": "",
+      "Reg": 6,
+      "Stack": -1,
+      "StackByte": 0,
+      "Width": 8
+    },
+    {
+      "Align": 8,
+      "Cleanup": "",
+      "Count": 1,
+      "InOut": false,
+      "Kind": 0,
+      "Ownership": "",
+      "Reg": 7,
+      "Stack": -1,
+      "StackByte": 0,
+      "Width": 8
+    },
+    {
+      "Align": 8,
+      "Cleanup": "",
+      "Count": 1,
+      "InOut": false,
+      "Kind": 0,
+      "Ownership": "",
+      "Reg": -1,
+      "Stack": 0,
+      "StackByte": 0,
+      "Width": 8
+    }
+  ],
+  "indirectResult": true,
+  "result": {
+    "Cleanup": "destroy",
+    "Count": 0,
+    "Kind": 0,
+    "Ownership": "take",
+    "Reg": 0
+  },
+  "self": 0,
+  "symbol": "$s7SwiftUI7ForEachV6ChartsAD12ChartContentR0_rlE_2id7contentACyxq_q0_Gx_s7KeyPathCy7ElementQzq_Gq0_ALctcfC",
+  "throws": false
+}
