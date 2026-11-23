@@ -113,6 +113,17 @@ func (l *Library) IdentifiableProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$ss12IdentifiableMp")
 }
 
+// ScrollTargetBehaviorProtocol is the Go constraint interface for Swift ScrollTargetBehavior conformers.
+type ScrollTargetBehaviorProtocol interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// ScrollTargetBehaviorProtocolProtocol returns the Swift protocol descriptor for ScrollTargetBehavior.
+func (l *Library) ScrollTargetBehaviorProtocolProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7SwiftUI20ScrollTargetBehaviorMp")
+}
+
 // TextSelectability is the Go constraint interface for Swift SwiftUICore.TextSelectability conformers.
 type TextSelectability interface {
 	SwiftValue() *swiftgo.Value
@@ -155,6 +166,17 @@ type MenuStyle interface {
 // MenuStyleProtocol returns the Swift protocol descriptor for SwiftUI.MenuStyle.
 func (l *Library) MenuStyleProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s7SwiftUI9MenuStyleMp")
+}
+
+// TextEditorStyle is the Go constraint interface for Swift TextEditorStyle conformers.
+type TextEditorStyle interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// TextEditorStyleProtocol returns the Swift protocol descriptor for TextEditorStyle.
+func (l *Library) TextEditorStyleProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7SwiftUI15TextEditorStyleMp")
 }
 
 // ToggleStyle is the Go constraint interface for Swift SwiftUI.ToggleStyle conformers.
@@ -234,6 +256,17 @@ func (l *Library) PrimitiveButtonStyleProtocol() (swiftruntime.Protocol, error) 
 	return l.Protocol("$s7SwiftUI20PrimitiveButtonStyleMp")
 }
 
+// NavigationTransition is the Go constraint interface for Swift NavigationTransition conformers.
+type NavigationTransition interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// NavigationTransitionProtocol returns the Swift protocol descriptor for NavigationTransition.
+func (l *Library) NavigationTransitionProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7SwiftUI20NavigationTransitionMp")
+}
+
 // NavigationViewStyle is the Go constraint interface for Swift SwiftUI.NavigationViewStyle conformers.
 type NavigationViewStyle interface {
 	SwiftValue() *swiftgo.Value
@@ -278,6 +311,17 @@ func (l *Library) TextFieldStyleProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s7SwiftUI14TextFieldStyleMp")
 }
 
+// PresentationSizing is the Go constraint interface for Swift PresentationSizing conformers.
+type PresentationSizing interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// PresentationSizingProtocol returns the Swift protocol descriptor for PresentationSizing.
+func (l *Library) PresentationSizingProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7SwiftUI18PresentationSizingMp")
+}
+
 // ProgressViewStyle is the Go constraint interface for Swift SwiftUI.ProgressViewStyle conformers.
 type ProgressViewStyle interface {
 	SwiftValue() *swiftgo.Value
@@ -300,6 +344,17 @@ func (l *Library) PreviewContextProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s7SwiftUI14PreviewContextMp")
 }
 
+// EquatableProtocol is the Go constraint interface for Swift Equatable conformers.
+type EquatableProtocol interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// EquatableProtocolProtocol returns the Swift protocol descriptor for Equatable.
+func (l *Library) EquatableProtocolProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$sSQMp")
+}
+
 // PickerStyle is the Go constraint interface for Swift SwiftUI.PickerStyle conformers.
 type PickerStyle interface {
 	SwiftValue() *swiftgo.Value
@@ -309,6 +364,28 @@ type PickerStyle interface {
 // PickerStyleProtocol returns the Swift protocol descriptor for SwiftUI.PickerStyle.
 func (l *Library) PickerStyleProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s7SwiftUI11PickerStyleMp")
+}
+
+// StringProtocolProtocol is the Go constraint interface for Swift StringProtocol conformers.
+type StringProtocolProtocol interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// StringProtocolProtocolProtocol returns the Swift protocol descriptor for StringProtocol.
+func (l *Library) StringProtocolProtocolProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$sSyMp")
+}
+
+// HashableProtocol is the Go constraint interface for Swift Hashable conformers.
+type HashableProtocol interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// HashableProtocolProtocol returns the Swift protocol descriptor for Hashable.
+func (l *Library) HashableProtocolProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$sSHMp")
 }
 
 // FormStyle is the Go constraint interface for Swift SwiftUI.FormStyle conformers.
@@ -399,6 +476,17 @@ func (l *Library) ControlGroupStyleProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s7SwiftUI17ControlGroupStyleMp")
 }
 
+// NSGestureRecognizerRepresentable is the Go constraint interface for Swift NSGestureRecognizerRepresentable conformers.
+type NSGestureRecognizerRepresentable interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// NSGestureRecognizerRepresentableProtocol returns the Swift protocol descriptor for NSGestureRecognizerRepresentable.
+func (l *Library) NSGestureRecognizerRepresentableProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7SwiftUI32NSGestureRecognizerRepresentableMp")
+}
+
 // GroupBoxStyle is the Go constraint interface for Swift SwiftUI.GroupBoxStyle conformers.
 type GroupBoxStyle interface {
 	SwiftValue() *swiftgo.Value
@@ -476,6 +564,17 @@ func (l *Library) TextVariantPreferenceProtocol() (swiftruntime.Protocol, error)
 	return l.Protocol("$s7SwiftUI21TextVariantPreferenceMp")
 }
 
+// ShapeProtocol is the Go constraint interface for Swift Shape conformers.
+type ShapeProtocol interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// ShapeProtocolProtocol returns the Swift protocol descriptor for Shape.
+func (l *Library) ShapeProtocolProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7SwiftUI5ShapeMp")
+}
+
 // VectorArithmetic is the Go constraint interface for Swift SwiftUICore.VectorArithmetic conformers.
 type VectorArithmetic interface {
 	SwiftValue() *swiftgo.Value
@@ -518,6 +617,17 @@ type TextAttribute interface {
 // TextAttributeProtocol returns the Swift protocol descriptor for SwiftUICore.TextAttribute.
 func (l *Library) TextAttributeProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s7SwiftUI13TextAttributeMp")
+}
+
+// RoundedRectangularShape is the Go constraint interface for Swift RoundedRectangularShape conformers.
+type RoundedRectangularShape interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// RoundedRectangularShapeProtocol returns the Swift protocol descriptor for RoundedRectangularShape.
+func (l *Library) RoundedRectangularShapeProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7SwiftUI23RoundedRectangularShapeMp")
 }
 
 // InsettableShape is the Go constraint interface for Swift SwiftUICore.InsettableShape conformers.

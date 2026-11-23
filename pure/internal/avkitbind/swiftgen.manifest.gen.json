@@ -1,0 +1,10 @@
+[
+  "av_player.gen.go",
+  "doc.gen.go",
+  "empty_view.gen.go",
+  "helpers.gen.go",
+  "library.gen.go",
+  "protocols.gen.go",
+  "video_player.gen.go",
+  "video_player_empty_view.gen.go"
+]

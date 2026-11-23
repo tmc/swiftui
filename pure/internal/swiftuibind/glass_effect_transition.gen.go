@@ -6,20 +6,21 @@ package swiftui
 
 import (
 	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
 
-// GlassEffectTransitionType provides static members and constructors for Swift SwiftUICore.GlassEffectTransition.
+// GlassEffectTransitionType provides static members and constructors for Swift SwiftUI.GlassEffectTransition.
 type GlassEffectTransitionType struct {
 	lib *Library
 }
 
-// GlassEffectTransition returns the static namespace for Swift SwiftUICore.GlassEffectTransition.
+// GlassEffectTransition returns the static namespace for Swift SwiftUI.GlassEffectTransition.
 func (l *Library) GlassEffectTransition() GlassEffectTransitionType {
 	return GlassEffectTransitionType{lib: l}
 }
 
-// SwiftType resolves the Swift runtime type metadata for SwiftUICore.GlassEffectTransition.
+// SwiftType resolves the Swift runtime type metadata for SwiftUI.GlassEffectTransition.
 func (t GlassEffectTransitionType) SwiftType() (swiftruntime.Type, error) {
 	if err := t.lib.ready(); err != nil {
 		return swiftruntime.Type{}, err
@@ -31,13 +32,13 @@ func (t GlassEffectTransitionType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
-// GlassEffectTransition holds a live Swift SwiftUICore.GlassEffectTransition value. Call Close when done to run its destroy witness.
+// GlassEffectTransition holds a live Swift SwiftUI.GlassEffectTransition value. Call Close when done to run its destroy witness.
 type GlassEffectTransition struct {
 	lib *Library
 	val *swiftgo.Value
 }
 
-// Close destroys the underlying Swift SwiftUICore.GlassEffectTransition value and releases its pinned storage.
+// Close destroys the underlying Swift SwiftUI.GlassEffectTransition value and releases its pinned storage.
 // Close is idempotent and safe to call on a nil or zero GlassEffectTransition.
 func (v *GlassEffectTransition) Close() error {
 	if v == nil {
@@ -49,7 +50,7 @@ func (v *GlassEffectTransition) Close() error {
 	return v.val.Close()
 }
 
-// String formats the underlying Swift SwiftUICore.GlassEffectTransition value via CustomStringConvertible.
+// String formats the underlying Swift SwiftUI.GlassEffectTransition value via CustomStringConvertible.
 func (v *GlassEffectTransition) String() string {
 	if v == nil || v.val == nil {
 		return ""
@@ -65,10 +66,73 @@ func (v *GlassEffectTransition) SwiftValue() *swiftgo.Value {
 	return v.val
 }
 
-// SwiftType returns the Swift runtime type metadata for SwiftUICore.GlassEffectTransition.
+// SwiftType returns the Swift runtime type metadata for SwiftUI.GlassEffectTransition.
 func (v *GlassEffectTransition) SwiftType() (swiftruntime.Type, error) {
 	if v == nil || v.val == nil {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
 	return v.val.Type(), nil
+}
+
+var planGlassEffectTransitionTypeMatchedGeometry = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI21GlassEffectTransitionV15matchedGeometryACvgZ",
+	IndirectResult: true,
+	Result:         swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// MatchedGeometry reads Swift property GlassEffectTransition.matchedGeometry.
+func (t GlassEffectTransitionType) MatchedGeometry() *GlassEffectTransition {
+	res, err := t.lib.callIndirectValue(planGlassEffectTransitionTypeMatchedGeometry, "$s7SwiftUI21GlassEffectTransitionVMa", 0, nil)
+	if err != nil {
+		t.lib.recordError(err)
+		return nil
+	}
+	return &GlassEffectTransition{lib: t.lib, val: res}
+}
+
+// GlassEffectTransitionMatchedGeometry reads Swift property GlassEffectTransition.matchedGeometry.
+func GlassEffectTransitionMatchedGeometry() *GlassEffectTransition {
+	return Default().GlassEffectTransition().MatchedGeometry()
+}
+
+var planGlassEffectTransitionTypeMaterialize = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI21GlassEffectTransitionV11materializeACvgZ",
+	IndirectResult: true,
+	Result:         swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// Materialize reads Swift property GlassEffectTransition.materialize.
+func (t GlassEffectTransitionType) Materialize() *GlassEffectTransition {
+	res, err := t.lib.callIndirectValue(planGlassEffectTransitionTypeMaterialize, "$s7SwiftUI21GlassEffectTransitionVMa", 0, nil)
+	if err != nil {
+		t.lib.recordError(err)
+		return nil
+	}
+	return &GlassEffectTransition{lib: t.lib, val: res}
+}
+
+// GlassEffectTransitionMaterialize reads Swift property GlassEffectTransition.materialize.
+func GlassEffectTransitionMaterialize() *GlassEffectTransition {
+	return Default().GlassEffectTransition().Materialize()
+}
+
+var planGlassEffectTransitionTypeIdentity = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI21GlassEffectTransitionV8identityACvgZ",
+	IndirectResult: true,
+	Result:         swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// Identity reads Swift property GlassEffectTransition.identity.
+func (t GlassEffectTransitionType) Identity() *GlassEffectTransition {
+	res, err := t.lib.callIndirectValue(planGlassEffectTransitionTypeIdentity, "$s7SwiftUI21GlassEffectTransitionVMa", 0, nil)
+	if err != nil {
+		t.lib.recordError(err)
+		return nil
+	}
+	return &GlassEffectTransition{lib: t.lib, val: res}
+}
+
+// GlassEffectTransitionIdentity reads Swift property GlassEffectTransition.identity.
+func GlassEffectTransitionIdentity() *GlassEffectTransition {
+	return Default().GlassEffectTransition().Identity()
 }

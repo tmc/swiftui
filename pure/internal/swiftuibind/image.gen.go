@@ -517,6 +517,625 @@ func ImageMainNamedBundle() uintptr {
 	return Default().Image().MainNamedBundle()
 }
 
+var planImageTypeNewBundle = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV_6bundleACSS_So8NSBundleCSgtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewBundle calls Swift Image.init(_:bundle:).
+func (t ImageType) NewBundle(name string, bundle *Bundle) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewBundle(name, bundle)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewBundle(name string, bundle *Bundle) (*Image, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewBundle)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optElemType1, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if bundle != nil {
+		if bundle.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal1 = bundle.val
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg1.Destroy()
+		} else {
+			optarg1.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 1)
+	}
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		swiftcall.Int(*(*uintptr)(optarg1.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageBundle calls Swift Image.init(_:bundle:).
+func NewImageBundle(name string, bundle *Bundle) *Image {
+	return Default().Image().NewBundle(name, bundle)
+}
+
+var planImageTypeNewStringBundle = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV_6bundleACSS_So8NSBundleCSgtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewStringBundle calls Swift Image.init(_:bundle:) with defaults.
+func (t ImageType) NewStringBundle(name string) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewStringBundle(name)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewStringBundle(name string) (*Image, error) {
+	var _swiftDefault1 *Bundle = nil
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewStringBundle)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optElemType1, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if _swiftDefault1 != nil {
+		if _swiftDefault1.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal1 = _swiftDefault1.val
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg1.Destroy()
+		} else {
+			optarg1.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 1)
+	}
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		swiftcall.Int(*(*uintptr)(optarg1.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageStringBundle calls Swift Image.init(_:bundle:) with defaults.
+func NewImageStringBundle(name string) *Image {
+	return Default().Image().NewStringBundle(name)
+}
+
+var planImageTypeNewBundleLabel = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV_6bundle5labelACSS_So8NSBundleCSgAA4TextVtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1, Count: 4, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewBundleLabel calls Swift Image.init(_:bundle:label:).
+func (t ImageType) NewBundleLabel(name string, bundle *Bundle, label *Text) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewBundleLabel(name, bundle, label)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewBundleLabel(name string, bundle *Bundle, label *Text) (*Image, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewBundleLabel)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optElemType1, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if bundle != nil {
+		if bundle.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal1 = bundle.val
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg1.Destroy()
+		} else {
+			optarg1.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 1)
+	}
+	if label == nil || label.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := label.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy2, err := label.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr2, err := vcopy2.Pointer()
+	if err != nil {
+		_ = vcopy2.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy2.Close()
+		} else {
+			vcopy2.Discard()
+		}
+	}()
+	var vwords2 [4]uintptr
+	copy(unsafe.Slice((*byte)(unsafe.Pointer(&vwords2[0])), 32), unsafe.Slice((*byte)(vptr2), min(label.val.Type().Layout().Size, 32)))
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		swiftcall.Int(*(*uintptr)(optarg1.Pointer())),
+		{Lo: vwords2[0], Hi: vwords2[1], W3: vwords2[2], W4: vwords2[3], Kind: swiftcall.KindInt},
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageBundleLabel calls Swift Image.init(_:bundle:label:).
+func NewImageBundleLabel(name string, bundle *Bundle, label *Text) *Image {
+	return Default().Image().NewBundleLabel(name, bundle, label)
+}
+
+var planImageTypeNewLabel = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV_6bundle5labelACSS_So8NSBundleCSgAA4TextVtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1, Count: 4, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewLabel calls Swift Image.init(_:bundle:label:) with defaults.
+func (t ImageType) NewLabel(name string, label *Text) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewLabel(name, label)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewLabel(name string, label *Text) (*Image, error) {
+	var _swiftDefault1 *Bundle = nil
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewLabel)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optElemType1, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if _swiftDefault1 != nil {
+		if _swiftDefault1.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal1 = _swiftDefault1.val
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg1.Destroy()
+		} else {
+			optarg1.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 1)
+	}
+	if label == nil || label.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := label.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy2, err := label.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr2, err := vcopy2.Pointer()
+	if err != nil {
+		_ = vcopy2.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy2.Close()
+		} else {
+			vcopy2.Discard()
+		}
+	}()
+	var vwords2 [4]uintptr
+	copy(unsafe.Slice((*byte)(unsafe.Pointer(&vwords2[0])), 32), unsafe.Slice((*byte)(vptr2), min(label.val.Type().Layout().Size, 32)))
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		swiftcall.Int(*(*uintptr)(optarg1.Pointer())),
+		{Lo: vwords2[0], Hi: vwords2[1], W3: vwords2[2], W4: vwords2[3], Kind: swiftcall.KindInt},
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageLabel calls Swift Image.init(_:bundle:label:) with defaults.
+func NewImageLabel(name string, label *Text) *Image {
+	return Default().Image().NewLabel(name, label)
+}
+
+var planImageTypeNewDecorativeBundle = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV10decorative6bundleACSS_So8NSBundleCSgtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewDecorativeBundle calls Swift Image.init(decorative:bundle:).
+func (t ImageType) NewDecorativeBundle(name string, bundle *Bundle) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewDecorativeBundle(name, bundle)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewDecorativeBundle(name string, bundle *Bundle) (*Image, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewDecorativeBundle)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optElemType1, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if bundle != nil {
+		if bundle.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal1 = bundle.val
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg1.Destroy()
+		} else {
+			optarg1.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 1)
+	}
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		swiftcall.Int(*(*uintptr)(optarg1.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageDecorativeBundle calls Swift Image.init(decorative:bundle:).
+func NewImageDecorativeBundle(name string, bundle *Bundle) *Image {
+	return Default().Image().NewDecorativeBundle(name, bundle)
+}
+
+var planImageTypeNewDecorative = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV10decorative6bundleACSS_So8NSBundleCSgtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewDecorative calls Swift Image.init(decorative:bundle:) with defaults.
+func (t ImageType) NewDecorative(name string) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewDecorative(name)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewDecorative(name string) (*Image, error) {
+	var _swiftDefault1 *Bundle = nil
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewDecorative)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optElemType1, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if _swiftDefault1 != nil {
+		if _swiftDefault1.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal1 = _swiftDefault1.val
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg1.Destroy()
+		} else {
+			optarg1.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 1)
+	}
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		swiftcall.Int(*(*uintptr)(optarg1.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageDecorative calls Swift Image.init(decorative:bundle:) with defaults.
+func NewImageDecorative(name string) *Image {
+	return Default().Image().NewDecorative(name)
+}
+
 var planImageTypeNewSystemName = swiftcall.Plan{
 	Symbol: "$s7SwiftUI5ImageV10systemNameACSS_tcfC",
 	Args: []swiftcall.ArgSpec{
@@ -793,6 +1412,412 @@ func (t ImageType) swiftgenCallNewInternalSystemNameVariableValue(systemName str
 // NewImageInternalSystemNameVariableValue calls Swift Image.init(_internalSystemName:variableValue:).
 func NewImageInternalSystemNameVariableValue(systemName string, variableValue *float64) *Image {
 	return Default().Image().NewInternalSystemNameVariableValue(systemName, variableValue)
+}
+
+var planImageTypeNewVariableValueBundle = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV_13variableValue6bundleACSS_SdSgSo8NSBundleCSgtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewVariableValueBundle calls Swift Image.init(_:variableValue:bundle:).
+func (t ImageType) NewVariableValueBundle(name string, variableValue *float64, bundle *Bundle) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewVariableValueBundle(name, variableValue, bundle)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewVariableValueBundle(name string, variableValue *float64, bundle *Bundle) (*Image, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewVariableValueBundle)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optScalar1 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if variableValue != nil {
+		optScalar1.Lo = uintptr(math.Float64bits(*variableValue))
+		optScalar1.Hi = 0
+	}
+	optElemType2, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal2 *swiftgo.Value
+	if bundle != nil {
+		if bundle.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal2 = bundle.val
+	}
+	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, optVal2)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg2.Destroy()
+		} else {
+			optarg2.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg2)
+	if optarg2.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 2)
+	}
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		optScalar1,
+		swiftcall.Int(*(*uintptr)(optarg2.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageVariableValueBundle calls Swift Image.init(_:variableValue:bundle:).
+func NewImageVariableValueBundle(name string, variableValue *float64, bundle *Bundle) *Image {
+	return Default().Image().NewVariableValueBundle(name, variableValue, bundle)
+}
+
+var planImageTypeNewVariableValue = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV_13variableValue6bundleACSS_SdSgSo8NSBundleCSgtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewVariableValue calls Swift Image.init(_:variableValue:bundle:) with defaults.
+func (t ImageType) NewVariableValue(name string, variableValue *float64) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewVariableValue(name, variableValue)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewVariableValue(name string, variableValue *float64) (*Image, error) {
+	var _swiftDefault2 *Bundle = nil
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewVariableValue)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optScalar1 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if variableValue != nil {
+		optScalar1.Lo = uintptr(math.Float64bits(*variableValue))
+		optScalar1.Hi = 0
+	}
+	optElemType2, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal2 *swiftgo.Value
+	if _swiftDefault2 != nil {
+		if _swiftDefault2.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal2 = _swiftDefault2.val
+	}
+	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, optVal2)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg2.Destroy()
+		} else {
+			optarg2.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg2)
+	if optarg2.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 2)
+	}
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		optScalar1,
+		swiftcall.Int(*(*uintptr)(optarg2.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageVariableValue calls Swift Image.init(_:variableValue:bundle:) with defaults.
+func NewImageVariableValue(name string, variableValue *float64) *Image {
+	return Default().Image().NewVariableValue(name, variableValue)
+}
+
+var planImageTypeNewDecorativeVariableValueBundle = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV10decorative13variableValue6bundleACSS_SdSgSo8NSBundleCSgtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewDecorativeVariableValueBundle calls Swift Image.init(decorative:variableValue:bundle:).
+func (t ImageType) NewDecorativeVariableValueBundle(name string, variableValue *float64, bundle *Bundle) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewDecorativeVariableValueBundle(name, variableValue, bundle)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewDecorativeVariableValueBundle(name string, variableValue *float64, bundle *Bundle) (*Image, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewDecorativeVariableValueBundle)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optScalar1 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if variableValue != nil {
+		optScalar1.Lo = uintptr(math.Float64bits(*variableValue))
+		optScalar1.Hi = 0
+	}
+	optElemType2, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal2 *swiftgo.Value
+	if bundle != nil {
+		if bundle.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal2 = bundle.val
+	}
+	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, optVal2)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg2.Destroy()
+		} else {
+			optarg2.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg2)
+	if optarg2.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 2)
+	}
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		optScalar1,
+		swiftcall.Int(*(*uintptr)(optarg2.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageDecorativeVariableValueBundle calls Swift Image.init(decorative:variableValue:bundle:).
+func NewImageDecorativeVariableValueBundle(name string, variableValue *float64, bundle *Bundle) *Image {
+	return Default().Image().NewDecorativeVariableValueBundle(name, variableValue, bundle)
+}
+
+var planImageTypeNewDecorativeVariableValue = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ImageV10decorative13variableValue6bundleACSS_SdSgSo8NSBundleCSgtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewDecorativeVariableValue calls Swift Image.init(decorative:variableValue:bundle:) with defaults.
+func (t ImageType) NewDecorativeVariableValue(name string, variableValue *float64) *Image {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewDecorativeVariableValue(name, variableValue)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ImageType) swiftgenCallNewDecorativeVariableValue(name string, variableValue *float64) (*Image, error) {
+	var _swiftDefault2 *Bundle = nil
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planImageTypeNewDecorativeVariableValue)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optScalar1 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if variableValue != nil {
+		optScalar1.Lo = uintptr(math.Float64bits(*variableValue))
+		optScalar1.Hi = 0
+	}
+	optElemType2, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal2 *swiftgo.Value
+	if _swiftDefault2 != nil {
+		if _swiftDefault2.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal2 = _swiftDefault2.val
+	}
+	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, optVal2)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg2.Destroy()
+		} else {
+			optarg2.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg2)
+	if optarg2.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 2)
+	}
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		optScalar1,
+		swiftcall.Int(*(*uintptr)(optarg2.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ImageVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Image{lib: t.lib, val: retVal}, nil
+}
+
+// NewImageDecorativeVariableValue calls Swift Image.init(decorative:variableValue:bundle:) with defaults.
+func NewImageDecorativeVariableValue(name string, variableValue *float64) *Image {
+	return Default().Image().NewDecorativeVariableValue(name, variableValue)
 }
 
 var planImageTypeNew = swiftcall.Plan{

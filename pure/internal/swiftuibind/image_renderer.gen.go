@@ -376,7 +376,7 @@ var planImageRendererSetColorMode = swiftcall.Plan{
 }
 
 // SetColorMode writes Swift property ImageRenderer.colorMode. Call on the macOS main thread.
-func (v *ImageRenderer[Content]) SetColorMode(newValue *ColorRenderingMode) error {
+func (v *ImageRenderer[Content]) SetColorMode(newValue ColorRenderingMode) error {
 	if v == nil || v.val == nil {
 		return swiftgo.ErrClosed
 	}
@@ -388,30 +388,31 @@ func (v *ImageRenderer[Content]) SetColorMode(newValue *ColorRenderingMode) erro
 		return err
 	}
 	called := false
-	if newValue == nil || newValue.val == nil {
-		return swiftgo.ErrClosed
-	}
-	if _, err := newValue.val.PointerFor(v.lib.lib); err != nil {
-		return err
-	}
-	vcopy0, err := newValue.val.Clone()
+	enumArg0, err := v.lib.enumTagColorRenderingMode(newValue)
 	if err != nil {
 		return err
 	}
-	vptr0, err := vcopy0.Pointer()
+	enumType0, err := v.lib.lib.TypeByAccessor("$s7SwiftUI18ColorRenderingModeOMa")
 	if err != nil {
-		_ = vcopy0.Close()
+		return err
+	}
+	enumValue0, err := swiftruntime.NewManagedValue(enumType0)
+	if err != nil {
+		return err
+	}
+	if err := enumValue0.InjectEnumTag(enumArg0); err != nil {
+		enumValue0.Discard()
 		return err
 	}
 	defer func() {
-		if !called {
-			_ = vcopy0.Close()
+		if called {
+			enumValue0.Discard()
 		} else {
-			vcopy0.Discard()
+			_ = enumValue0.Destroy()
 		}
 	}()
 	args := []swiftcall.Arg{
-		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(enumValue0.Pointer())),
 	}
 	if !v.typeArgs[0].Valid() {
 		return swiftgo.ErrClosed
@@ -438,27 +439,27 @@ var planImageRendererColorMode = swiftcall.Plan{
 }
 
 // ColorMode reads Swift property ImageRenderer.colorMode. Call on the macOS main thread.
-func (v *ImageRenderer[Content]) ColorMode() (*ColorRenderingMode, error) {
+func (v *ImageRenderer[Content]) ColorMode() (ColorRenderingMode, error) {
 	if v == nil || v.val == nil {
-		return nil, swiftgo.ErrClosed
+		return 0, swiftgo.ErrClosed
 	}
 	if err := v.lib.ready(); err != nil {
-		return nil, err
+		return 0, err
 	}
 	bp, err := v.lib.bind(planImageRendererColorMode)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 	if !v.typeArgs[0].Valid() {
-		return nil, swiftgo.ErrClosed
+		return 0, swiftgo.ErrClosed
 	}
 	selfPtr, err := v.val.PointerFor(v.lib.lib)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 	retType, err := v.lib.lib.TypeByAccessor("$s7SwiftUI18ColorRenderingModeOMa")
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
 	retVal, err := v.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
 		_, callErr := bp.Execute(*(*uintptr)(selfPtr), uintptr(dst), nil)
@@ -466,9 +467,29 @@ func (v *ImageRenderer[Content]) ColorMode() (*ColorRenderingMode, error) {
 	})
 	runtime.KeepAlive(v.val)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
-	return &ColorRenderingMode{lib: v.lib, val: retVal}, nil
+	defer retVal.Close()
+	var enumTag uint32
+	err = retVal.Borrow(func(ptr unsafe.Pointer) error {
+		var tagErr error
+		enumTag, tagErr = retType.EnumTag(ptr)
+		return tagErr
+	})
+	if err != nil {
+		return 0, err
+	}
+	for enumIndex := range 3 {
+		enumCase := ColorRenderingMode(enumIndex)
+		tag, err := v.lib.enumTagColorRenderingMode(enumCase)
+		if err != nil {
+			return 0, err
+		}
+		if enumTag == tag {
+			return enumCase, nil
+		}
+	}
+	return 0, fmt.Errorf("unknown Swift enum tag %d", enumTag)
 }
 
 var planImageRendererAllowedDynamicRange = swiftcall.Plan{

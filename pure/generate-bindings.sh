@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-swiftgen_commit=0943a3af4b89655a7f4edfe62c4d7d7906a5dc2a
+swiftgen_commit=354b6dbf29e9b51e1de5c2b09ed62376923fe6bd
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
@@ -29,23 +29,47 @@ tar -xf "$temp/swiftgen.tar" -C "$temp/swiftgen"
 ln -s "$runtime" "$temp/swiftgo"
 
 upstream=examples/frameworks/swiftui
-# Extend the pinned example's scope while preserving its name map and compiler flags.
-recipe=$temp/swiftgen/$upstream/generate.go
-sed '/^\/\/go:generate /s/ -type \([^ ]*\) / -type \1,ImageRenderer /' "$recipe" > "$temp/generate.go"
-grep -q ',ImageRenderer ' "$temp/generate.go"
-mv "$temp/generate.go" "$recipe"
+recipe=$(sed -n 's|^//go:generate go run ../../../cmd/swiftgen gen ||p' "$temp/swiftgen/$upstream/generate.go")
+test -n "$recipe"
+read -r -a swiftui_args <<< "$recipe"
+
+# Combine the pinned example names with reservations for its new overloads.
+sed '$d' "$temp/swiftgen/$upstream/names.json" > "$temp/names.json"
+printf ',\n' >> "$temp/names.json"
+sed '1d' "$module_dir/swiftui-name-reservations.json" >> "$temp/names.json"
+
+extra_types=ImageRenderer,Glass,GlassEffectTransition,DefaultGlassEffectShape,GlassEffectContainer,GlassButtonStyle,GlassProminentButtonStyle
+extra_types+=,Canvas,GraphicsContext,GraphicsContext.Shading,GraphicsContext.ClipOptions,ColorRenderingMode,FillStyle
+sdk_path=$(xcrun --sdk macosx --show-sdk-path)
+avkit_interface=$sdk_path/System/Library/Frameworks/_AVKit_SwiftUI.framework/Modules/_AVKit_SwiftUI.swiftmodule/arm64e-apple-macos.swiftinterface
+stage=$temp/bindings
+
 (
     cd "$temp/swiftgen"
-    rm -f "$upstream"/*.gen.go "$upstream"/*.gen.json
-    go generate "./$upstream"
+    go build -o "$temp/swiftgen-bin" ./cmd/swiftgen
+    "$temp/swiftgen-bin" gen "${swiftui_args[@]}" -type "$extra_types" \
+        -protocol SwiftUI.PrimitiveButtonStyle -name-map "$temp/names.json" -out-dir "$stage"
+    "$temp/swiftgen-bin" gen -framework AVKit -interface "$avkit_interface" \
+        -import SwiftUI -import AVFoundation -type VideoPlayer -macos 26.0 -pkg avkit -out-dir "$stage"
+    "$temp/swiftgen-bin" gen -framework Charts -type Chart,PointMark,PlottableValue \
+        -pkg chartsbind -out-dir "$stage"
 )
 
-# Generation completes in scratch before replacing the downstream snapshot.
-stage=$temp/swiftgen/$upstream
-test -f "$stage/image_renderer.gen.go"
-test -f "$stage/swiftgen.manifest.gen.json"
+# Replace the checked-in files only after all three packages generate.
+test -f "$stage/swiftui/image_renderer.gen.go"
+test -f "$stage/avkit/video_player.gen.go"
+test -f "$stage/chartsbind/chart.gen.go"
+for package in swiftui avkit chartsbind; do
+    test -f "$stage/$package/swiftgen.manifest.gen.json"
+done
 
-dest=$module_dir/internal/swiftuibind
-mkdir -p "$dest"
-rm -f "$dest"/*.gen.go "$dest"/*.gen.json
-cp "$stage/"*.gen.go "$stage/"*.gen.json "$dest/"
+install_bindings() {
+    local source=$stage/$1 dest=$module_dir/internal/$2
+    mkdir -p "$dest"
+    rm -f "$dest"/*.gen.go "$dest"/*.gen.json
+    cp "$source/"*.gen.go "$source/"*.gen.json "$dest/"
+}
+
+install_bindings swiftui swiftuibind
+install_bindings avkit avkitbind
+install_bindings chartsbind chartsbind

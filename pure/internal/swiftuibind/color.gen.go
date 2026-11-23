@@ -13,6 +13,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
+	"github.com/tmc/swiftgo/swiftstring"
 )
 
 // ColorType provides static members and constructors for Swift SwiftUI.Color.
@@ -1952,6 +1953,195 @@ func (v *Color) HashValue() (int, error) {
 		return 0, err
 	}
 	return int(res.R1), nil
+}
+
+var planColorTypeNewBundle = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ColorV_6bundleACSS_So8NSBundleCSgtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewBundle calls Swift Color.init(_:bundle:).
+func (t ColorType) NewBundle(name string, bundle *Bundle) *Color {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewBundle(name, bundle)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ColorType) swiftgenCallNewBundle(name string, bundle *Bundle) (*Color, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planColorTypeNewBundle)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optElemType1, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if bundle != nil {
+		if bundle.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal1 = bundle.val
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg1.Destroy()
+		} else {
+			optarg1.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 1)
+	}
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		swiftcall.Int(*(*uintptr)(optarg1.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ColorVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Color{lib: t.lib, val: retVal}, nil
+}
+
+// NewColorBundle calls Swift Color.init(_:bundle:).
+func NewColorBundle(name string, bundle *Bundle) *Color {
+	return Default().Color().NewBundle(name, bundle)
+}
+
+var planColorTypeNewStringBundle = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ColorV_6bundleACSS_So8NSBundleCSgtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewStringBundle calls Swift Color.init(_:bundle:) with defaults.
+func (t ColorType) NewStringBundle(name string) *Color {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewStringBundle(name)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ColorType) swiftgenCallNewStringBundle(name string) (*Color, error) {
+	var _swiftDefault1 *Bundle = nil
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planColorTypeNewStringBundle)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	sarg0, err := swiftstring.FromUTF8(name)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = sarg0.Release()
+		}
+	}()
+	optElemType1, err := t.lib.lib.TypeByMangledName("So8NSBundleC")
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if _swiftDefault1 != nil {
+		if _swiftDefault1.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal1 = _swiftDefault1.val
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = optarg1.Destroy()
+		} else {
+			optarg1.Disown()
+		}
+	}()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 8 {
+		return nil, fmt.Errorf("optional argument %d does not fit one word", 1)
+	}
+	args := []swiftcall.Arg{
+		{Lo: uintptr(sarg0.CountAndFlags), Hi: sarg0.Object, Kind: swiftcall.KindInt},
+		swiftcall.Int(*(*uintptr)(optarg1.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ColorVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Color{lib: t.lib, val: retVal}, nil
+}
+
+// NewColorStringBundle calls Swift Color.init(_:bundle:) with defaults.
+func NewColorStringBundle(name string) *Color {
+	return Default().Color().NewStringBundle(name)
 }
 
 var planColorTypeMainNamedBundle = swiftcall.Plan{

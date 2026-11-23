@@ -2741,6 +2741,101 @@ func (l *Library) AlternatingRowBackgrounds[SwiftgenSelf View](receiver Swiftgen
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planScrollTargetBehavior = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE20scrollTargetBehavioryQrqd__AA06ScrolleF0Rd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// ScrollTargetBehavior calls Swift method SwiftUICore.View.scrollTargetBehavior(_:).
+func (l *Library) ScrollTargetBehavior[SwiftgenSelf View, SwiftgenOpaque0 ScrollTargetBehaviorProtocol](receiver SwiftgenSelf, behavior SwiftgenOpaque0) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planScrollTargetBehavior)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := behavior.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := behavior.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s7SwiftUI20ScrollTargetBehaviorMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE20scrollTargetBehavioryQrqd__AA06ScrolleF0Rd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planScrollTargetLayout = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE18scrollTargetLayout9isEnabledQrSb_tF",
 	Self:           swiftcall.SelfPointer,
@@ -5805,6 +5900,101 @@ func (l *Library) FlipsForRightToLeftLayoutDirection[SwiftgenSelf View](receiver
 		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
 		return callErr
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planTextEditorStyle = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE15textEditorStyleyQrqd__AA04TexteF0Rd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// TextEditorStyle calls Swift method SwiftUICore.View.textEditorStyle(_:).
+func (l *Library) TextEditorStyle[SwiftgenSelf View, SwiftgenOpaque0 TextEditorStyle](receiver SwiftgenSelf, style SwiftgenOpaque0) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planTextEditorStyle)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := style.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := style.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s7SwiftUI15TextEditorStyleMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE15textEditorStyleyQrqd__AA04TexteF0Rd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
 	if err != nil {
 		return nil, err
 	}
@@ -11206,6 +11396,101 @@ func (l *Library) SubmitLabelSubmitLabel[SwiftgenSelf View](receiver SwiftgenSel
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planNavigationTransition = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE20navigationTransitionyQrqd__AA010NavigationE0Rd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NavigationTransition calls Swift method SwiftUICore.View.navigationTransition(_:).
+func (l *Library) NavigationTransition[SwiftgenSelf View, SwiftgenOpaque0 NavigationTransition](receiver SwiftgenSelf, style SwiftgenOpaque0) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planNavigationTransition)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := style.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := style.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s7SwiftUI20NavigationTransitionMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE20navigationTransitionyQrqd__AA010NavigationE0Rd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planTabBarMinimizeBehaviorTabBarMinimizeBehavior = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE22tabBarMinimizeBehavioryQrAA03TabefG0VF",
 	Self:           swiftcall.SelfPointer,
@@ -13018,6 +13303,101 @@ func (l *Library) ScrollContentBackground[SwiftgenSelf View](receiver SwiftgenSe
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planPresentationSizing = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE18presentationSizingyQrqd__AA012PresentationE0Rd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// PresentationSizing calls Swift method SwiftUICore.View.presentationSizing(_:).
+func (l *Library) PresentationSizing[SwiftgenSelf View, SwiftgenOpaque0 PresentationSizing](receiver SwiftgenSelf, sizing SwiftgenOpaque0) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planPresentationSizing)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := sizing.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := sizing.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s7SwiftUI18PresentationSizingMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE18presentationSizingyQrqd__AA012PresentationE0Rd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planTabViewSearchActivation = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE03tabC16SearchActivationyQrAA03TabeF0VF",
 	Self:           swiftcall.SelfPointer,
@@ -14530,6 +14910,101 @@ func (l *Library) ScrollEdgeEffectHidden[SwiftgenSelf View](receiver SwiftgenSel
 		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
 		return callErr
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planScrollIndicatorsFlashTrigger = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE21scrollIndicatorsFlash7triggerQrqd___tSQRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// ScrollIndicatorsFlashTrigger calls Swift method SwiftUICore.View.scrollIndicatorsFlash(trigger:).
+func (l *Library) ScrollIndicatorsFlashTrigger[SwiftgenSelf View, SwiftgenOpaque0 EquatableProtocol](receiver SwiftgenSelf, value SwiftgenOpaque0) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planScrollIndicatorsFlashTrigger)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := value.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := value.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$sSQMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE21scrollIndicatorsFlash7triggerQrqd___tSQRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
 	if err != nil {
 		return nil, err
 	}
@@ -16829,6 +17304,107 @@ func (l *Library) AccessibilityScrollStatusDefaultLocalizedStringKeyBool[Swiftge
 	return &ModifiedContent[SwiftgenSelf, *AccessibilityAttachmentModifier]{lib: l, val: retVal, typeArgs: [2]swiftruntime.Type{genMeta0, fixedResultType1}}, nil
 }
 
+var planAccessibilityScrollStatusIsEnabledGenericParamBool = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE25accessibilityScrollStatus_9isEnabledAA15ModifiedContentVyxAA31AccessibilityAttachmentModifierVGqd___SbtSyRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 1, Stack: -1},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// AccessibilityScrollStatusIsEnabledGenericParamBool calls Swift method SwiftUICore.View.accessibilityScrollStatus(_:isEnabled:).
+func (l *Library) AccessibilityScrollStatusIsEnabledGenericParamBool[SwiftgenSelf View, SwiftgenOpaque0 StringProtocolProtocol](receiver SwiftgenSelf, status SwiftgenOpaque0, isEnabled bool) (*ModifiedContent[SwiftgenSelf, *AccessibilityAttachmentModifier], error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planAccessibilityScrollStatusIsEnabledGenericParamBool)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := status.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Bool(isEnabled),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := status.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$sSyMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	fixedResultType1, err := l.lib.TypeByAccessor("$s7SwiftUI31AccessibilityAttachmentModifierVMa")
+	if err != nil {
+		return nil, err
+	}
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.ModifiedContent().SwiftType(genMeta0, fixedResultType1)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	if err != nil {
+		return nil, err
+	}
+	return &ModifiedContent[SwiftgenSelf, *AccessibilityAttachmentModifier]{lib: l, val: retVal, typeArgs: [2]swiftruntime.Type{genMeta0, fixedResultType1}}, nil
+}
+
 var planAccessibilityInputLabelsIsEnabled = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE24accessibilityInputLabels_9isEnabledAA15ModifiedContentVyxAA31AccessibilityAttachmentModifierVGSayAA4TextVG_SbtF",
 	Self:           swiftcall.SelfPointer,
@@ -17507,6 +18083,111 @@ func (l *Library) SearchSuggestionsFor[SwiftgenSelf View](receiver SwiftgenSelf,
 		return callErr
 	})
 	runtime.KeepAlive(placements.val)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planMatchedTransitionSource = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE23matchedTransitionSource2id2inQrqd___AA9NamespaceV2IDVtSHRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// MatchedTransitionSource calls Swift method SwiftUICore.View.matchedTransitionSource(id:in:).
+func (l *Library) MatchedTransitionSource[SwiftgenSelf View, SwiftgenOpaque0 HashableProtocol](receiver SwiftgenSelf, id SwiftgenOpaque0, namespace *NamespaceID) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planMatchedTransitionSource)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := id.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	if namespace == nil || namespace.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := namespace.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(*(*uintptr)(vptr1)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := id.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$sSHMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE23matchedTransitionSource2id2inQrqd___AA9NamespaceV2IDVtSHRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	runtime.KeepAlive(namespace.val)
 	if err != nil {
 		return nil, err
 	}
@@ -25687,6 +26368,101 @@ func (l *Library) DisableAutocorrection[SwiftgenSelf View](receiver SwiftgenSelf
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planGestureGenericParam = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE7gestureyQrqd__AA32NSGestureRecognizerRepresentableRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// GestureGenericParam calls Swift method SwiftUICore.View.gesture(_:).
+func (l *Library) GestureGenericParam[SwiftgenSelf View, SwiftgenOpaque0 NSGestureRecognizerRepresentable](receiver SwiftgenSelf, representable SwiftgenOpaque0) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planGestureGenericParam)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := representable.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := representable.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s7SwiftUI32NSGestureRecognizerRepresentableMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE7gestureyQrqd__AA32NSGestureRecognizerRepresentableRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planPointerStylePointerStyle = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE12pointerStyleyQrAA07PointerE0VSgF",
 	Self:           swiftcall.SelfPointer,
@@ -32759,6 +33535,111 @@ func (l *Library) TightPadding[SwiftgenSelf View](receiver SwiftgenSelf) (*Swift
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planGlassEffect = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE11glassEffect_2inQrAA5GlassV_qd__tAA5ShapeRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// GlassEffect calls Swift method SwiftUICore.View.glassEffect(_:in:).
+func (l *Library) GlassEffect[SwiftgenSelf View, SwiftgenOpaque1 ShapeProtocol](receiver SwiftgenSelf, glass *Glass, shape SwiftgenOpaque1) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planGlassEffect)
+	if err != nil {
+		return nil, err
+	}
+	if glass == nil || glass.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := glass.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	gval1 := shape.SwiftValue()
+	if gval1 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := gval1.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := shape.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s7SwiftUI5ShapeMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE11glassEffect_2inQrAA5GlassV_qd__tAA5ShapeRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(glass.val)
+	runtime.KeepAlive(gval1)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planEdgeInsetsInset = swiftcall.Plan{
 	Symbol: "$s7SwiftUI10EdgeInsetsVAAE5inset2by5edgesAcA015RectangleCornerD0V_AA0C0O3SetVtF",
 	Args: []swiftcall.ArgSpec{
@@ -33888,7 +34769,7 @@ var planOverlayIn = swiftcall.Plan{
 }
 
 // OverlayIn calls Swift method SwiftUICore.View.overlay(_:in:fillStyle:).
-func (l *Library) OverlayIn[SwiftgenSelf View, S ShapeStyle, T Shape](receiver SwiftgenSelf, style S, shape T, fillStyle *FillStyle) (*SwiftOpaqueValue, error) {
+func (l *Library) OverlayIn[SwiftgenSelf View, S ShapeStyle, T Shape](receiver SwiftgenSelf, style S, shape T, fillStyle FillStyle) (*SwiftOpaqueValue, error) {
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
@@ -33912,17 +34793,20 @@ func (l *Library) OverlayIn[SwiftgenSelf View, S ShapeStyle, T Shape](receiver S
 	if err != nil {
 		return nil, err
 	}
-	if fillStyle == nil || fillStyle.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr2, err := fillStyle.val.PointerFor(l.lib)
-	if err != nil {
-		return nil, err
-	}
 	args := []swiftcall.Arg{
 		swiftcall.Int(uintptr(vptr0)),
 		swiftcall.Int(uintptr(vptr1)),
-		swiftcall.Uint16(*(*uint16)(vptr2)),
+		swiftcall.Uint16(uint16(func() uintptr {
+			if fillStyle.IsEOFilled {
+				return 1
+			}
+			return 0
+		}() | func() uintptr {
+			if fillStyle.IsAntialiased {
+				return 1
+			}
+			return 0
+		}()<<8)),
 	}
 	genMeta0, err := receiver.SwiftType()
 	if err != nil {
@@ -33995,7 +34879,6 @@ func (l *Library) OverlayIn[SwiftgenSelf View, S ShapeStyle, T Shape](receiver S
 	})
 	runtime.KeepAlive(gval0)
 	runtime.KeepAlive(gval1)
-	runtime.KeepAlive(fillStyle.val)
 	if err != nil {
 		return nil, err
 	}
@@ -34684,7 +35567,7 @@ var planDrawingGroup = swiftcall.Plan{
 }
 
 // DrawingGroup calls Swift method SwiftUICore.View.drawingGroup(opaque:colorMode:).
-func (l *Library) DrawingGroup[SwiftgenSelf View](receiver SwiftgenSelf, opaque bool, colorMode *ColorRenderingMode) (*SwiftOpaqueValue, error) {
+func (l *Library) DrawingGroup[SwiftgenSelf View](receiver SwiftgenSelf, opaque bool, colorMode ColorRenderingMode) (*SwiftOpaqueValue, error) {
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
@@ -34692,16 +35575,26 @@ func (l *Library) DrawingGroup[SwiftgenSelf View](receiver SwiftgenSelf, opaque 
 	if err != nil {
 		return nil, err
 	}
-	if colorMode == nil || colorMode.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr1, err := colorMode.val.PointerFor(l.lib)
+	enumArg1, err := l.enumTagColorRenderingMode(colorMode)
 	if err != nil {
 		return nil, err
 	}
+	enumType1, err := l.lib.TypeByAccessor("$s7SwiftUI18ColorRenderingModeOMa")
+	if err != nil {
+		return nil, err
+	}
+	enumValue1, err := swiftruntime.NewManagedValue(enumType1)
+	if err != nil {
+		return nil, err
+	}
+	if err := enumValue1.InjectEnumTag(enumArg1); err != nil {
+		enumValue1.Discard()
+		return nil, err
+	}
+	defer enumValue1.Destroy()
 	args := []swiftcall.Arg{
 		swiftcall.Bool(opaque),
-		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(uintptr(enumValue1.Pointer())),
 	}
 	genMeta0, err := receiver.SwiftType()
 	if err != nil {
@@ -34738,7 +35631,6 @@ func (l *Library) DrawingGroup[SwiftgenSelf View](receiver SwiftgenSelf, opaque 
 		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
 		return callErr
 	})
-	runtime.KeepAlive(colorMode.val)
 	if err != nil {
 		return nil, err
 	}
@@ -36119,6 +37011,163 @@ func (l *Library) ControlSizeControlSize[SwiftgenSelf View](receiver SwiftgenSel
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planNewFillStyleEoFillAntialiased = swiftcall.Plan{
+	Symbol: "$s7SwiftUI9FillStyleV02eoC011antialiasedACSb_SbtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 0, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 1, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// NewFillStyleEoFillAntialiased calls Swift FillStyle.init(eoFill:antialiased:).
+func (l *Library) NewFillStyleEoFillAntialiased(eoFill bool, antialiased bool) FillStyle {
+	swiftgenResult0, swiftgenErr := l.swiftgenCallNewFillStyleEoFillAntialiased(eoFill, antialiased)
+	l.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (l *Library) swiftgenCallNewFillStyleEoFillAntialiased(eoFill bool, antialiased bool) (FillStyle, error) {
+	if err := l.ready(); err != nil {
+		return FillStyle{}, err
+	}
+	bp, err := l.bind(planNewFillStyleEoFillAntialiased)
+	if err != nil {
+		return FillStyle{}, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Bool(eoFill),
+		swiftcall.Bool(antialiased),
+	}
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return FillStyle{}, err
+	}
+	return FillStyle{IsEOFilled: res.R1&1 != 0, IsAntialiased: (res.R1>>8)&1 != 0}, nil
+}
+
+var planNewFillStyle = swiftcall.Plan{
+	Symbol: "$s7SwiftUI9FillStyleV02eoC011antialiasedACSb_SbtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 0, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 1, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// NewFillStyle calls Swift FillStyle.init(eoFill:antialiased:) with defaults.
+func (l *Library) NewFillStyle() FillStyle {
+	swiftgenResult0, swiftgenErr := l.swiftgenCallNewFillStyle()
+	l.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (l *Library) swiftgenCallNewFillStyle() (FillStyle, error) {
+	var _swiftDefault0 bool = false
+	var _swiftDefault1 bool = true
+	if err := l.ready(); err != nil {
+		return FillStyle{}, err
+	}
+	bp, err := l.bind(planNewFillStyle)
+	if err != nil {
+		return FillStyle{}, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Bool(_swiftDefault0),
+		swiftcall.Bool(_swiftDefault1),
+	}
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return FillStyle{}, err
+	}
+	return FillStyle{IsEOFilled: res.R1&1 != 0, IsAntialiased: (res.R1>>8)&1 != 0}, nil
+}
+
+var planNewFillStyleEoFill = swiftcall.Plan{
+	Symbol: "$s7SwiftUI9FillStyleV02eoC011antialiasedACSb_SbtcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 0, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 1, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// NewFillStyleEoFill calls Swift FillStyle.init(eoFill:antialiased:) with trailing default.
+func (l *Library) NewFillStyleEoFill(eoFill bool) FillStyle {
+	swiftgenResult0, swiftgenErr := l.swiftgenCallNewFillStyleEoFill(eoFill)
+	l.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (l *Library) swiftgenCallNewFillStyleEoFill(eoFill bool) (FillStyle, error) {
+	var _swiftDefault1 bool = true
+	if err := l.ready(); err != nil {
+		return FillStyle{}, err
+	}
+	bp, err := l.bind(planNewFillStyleEoFill)
+	if err != nil {
+		return FillStyle{}, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Bool(eoFill),
+		swiftcall.Bool(_swiftDefault1),
+	}
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return FillStyle{}, err
+	}
+	return FillStyle{IsEOFilled: res.R1&1 != 0, IsAntialiased: (res.R1>>8)&1 != 0}, nil
+}
+
+var planFillStyleEqual = swiftcall.Plan{
+	Symbol: "$s7SwiftUI9FillStyleV2eeoiySbAC_ACtFZ",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 2, Align: 2, Reg: 0, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 2, Align: 2, Reg: 1, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// FillStyleEqual calls Swift method FillStyle.==(a:b:).
+func (l *Library) FillStyleEqual(a FillStyle, b FillStyle) (bool, error) {
+	if err := l.ready(); err != nil {
+		return false, err
+	}
+	bp, err := l.bind(planFillStyleEqual)
+	if err != nil {
+		return false, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Uint16(uint16(func() uintptr {
+			if a.IsEOFilled {
+				return 1
+			}
+			return 0
+		}() | func() uintptr {
+			if a.IsAntialiased {
+				return 1
+			}
+			return 0
+		}()<<8)),
+		swiftcall.Uint16(uint16(func() uintptr {
+			if b.IsEOFilled {
+				return 1
+			}
+			return 0
+		}() | func() uintptr {
+			if b.IsAntialiased {
+				return 1
+			}
+			return 0
+		}()<<8)),
+	}
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return false, err
+	}
+	return res.R1&1 != 0, nil
+}
+
 var planSwiftBlendMode = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI10ShapeStylePAAE9blendModeyQrAA05BlendF0OF",
 	Self:           swiftcall.SelfPointer,
@@ -36974,6 +38023,39 @@ func (l *Library) LayerEffectDefault[SwiftgenSelf View](receiver SwiftgenSelf, s
 		return nil, err
 	}
 	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planNewGraphicsContextClipOptionsRawValue = swiftcall.Plan{
+	Symbol: "$s7SwiftUI15GraphicsContextV11ClipOptionsV8rawValueAEs6UInt32V_tcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 4, Align: 4, Reg: 0, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// NewGraphicsContextClipOptionsRawValue calls Swift GraphicsContext.ClipOptions.init(rawValue:).
+func (l *Library) NewGraphicsContextClipOptionsRawValue(rawValue uint32) GraphicsContextClipOptions {
+	swiftgenResult0, swiftgenErr := l.swiftgenCallNewGraphicsContextClipOptionsRawValue(rawValue)
+	l.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (l *Library) swiftgenCallNewGraphicsContextClipOptionsRawValue(rawValue uint32) (GraphicsContextClipOptions, error) {
+	if err := l.ready(); err != nil {
+		return 0, err
+	}
+	bp, err := l.bind(planNewGraphicsContextClipOptionsRawValue)
+	if err != nil {
+		return 0, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Uint32(rawValue),
+	}
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return 0, err
+	}
+	return GraphicsContextClipOptions(res.R1), nil
 }
 
 var planAspectRatioContentMode = swiftcall.Plan{
@@ -40238,6 +41320,125 @@ func (l *Library) Frame[SwiftgenSelf View](receiver SwiftgenSelf) (*SwiftOpaqueV
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planFrameMinWidth = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE5frame8minWidth05idealF003maxF00E6Height0gI00hI09alignmentQr12CoreGraphics7CGFloatVSg_A5oA9AlignmentVtF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 0, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 2, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 4, Count: 2},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 6},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 7},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// FrameMinWidth calls Swift method SwiftUICore.View.frame(minWidth:idealWidth:maxWidth:minHeight:idealHeight:maxHeight:alignment:).
+func (l *Library) FrameMinWidth[SwiftgenSelf View](receiver SwiftgenSelf, minWidth *float64, idealWidth *float64, maxWidth *float64, minHeight *float64, idealHeight *float64, maxHeight *float64, alignment *Alignment) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planFrameMinWidth)
+	if err != nil {
+		return nil, err
+	}
+	optScalar0 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if minWidth != nil {
+		optScalar0.Lo = uintptr(math.Float64bits(*minWidth))
+		optScalar0.Hi = 0
+	}
+	optScalar1 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if idealWidth != nil {
+		optScalar1.Lo = uintptr(math.Float64bits(*idealWidth))
+		optScalar1.Hi = 0
+	}
+	optScalar2 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if maxWidth != nil {
+		optScalar2.Lo = uintptr(math.Float64bits(*maxWidth))
+		optScalar2.Hi = 0
+	}
+	optScalar3 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if minHeight != nil {
+		optScalar3.Lo = uintptr(math.Float64bits(*minHeight))
+		optScalar3.Hi = 0
+	}
+	optScalar4 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if idealHeight != nil {
+		optScalar4.Lo = uintptr(math.Float64bits(*idealHeight))
+		optScalar4.Hi = 0
+	}
+	optScalar5 := swiftcall.Arg{Kind: swiftcall.KindInt, Hi: 1}
+	if maxHeight != nil {
+		optScalar5.Lo = uintptr(math.Float64bits(*maxHeight))
+		optScalar5.Hi = 0
+	}
+	if alignment == nil || alignment.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr6, err := alignment.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	var vwords6 [4]uintptr
+	copy(unsafe.Slice((*byte)(unsafe.Pointer(&vwords6[0])), 16), unsafe.Slice((*byte)(vptr6), min(alignment.val.Type().Layout().Size, 16)))
+	args := []swiftcall.Arg{
+		optScalar0,
+		optScalar1,
+		optScalar2,
+		optScalar3,
+		optScalar4,
+		optScalar5,
+		{Lo: vwords6[0], Hi: vwords6[1], Kind: swiftcall.KindInt},
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE5frame8minWidth05idealF003maxF00E6Height0gI00hI09alignmentQr12CoreGraphics7CGFloatVSg_A5oA9AlignmentVtFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(alignment.val)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planTextScaleIsEnabled = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE9textScale_9isEnabledQrAA4TextV0E0V_SbtF",
 	Self:           swiftcall.SelfPointer,
@@ -41011,6 +42212,101 @@ func (l *Library) AnimationAnimation[SwiftgenSelf Equatable](receiver SwiftgenSe
 		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
 		return callErr
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planContainerShape2 = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE14containerShapeyQrqd__AA018RoundedRectangularE0Rd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// ContainerShape2 calls Swift method SwiftUICore.View.containerShape(_:).
+func (l *Library) ContainerShape2[SwiftgenSelf View, SwiftgenOpaque0 RoundedRectangularShape](receiver SwiftgenSelf, shape SwiftgenOpaque0) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planContainerShape2)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := shape.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := shape.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s7SwiftUI23RoundedRectangularShapeMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE14containerShapeyQrqd__AA018RoundedRectangularE0Rd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
 	if err != nil {
 		return nil, err
 	}
@@ -42396,7 +43692,7 @@ var planBackgroundInFillStyle = swiftcall.Plan{
 }
 
 // BackgroundInFillStyle calls Swift method SwiftUICore.View.background(in:fillStyle:).
-func (l *Library) BackgroundInFillStyle[SwiftgenSelf View, S Shape](receiver SwiftgenSelf, shape S, fillStyle *FillStyle) (*SwiftOpaqueValue, error) {
+func (l *Library) BackgroundInFillStyle[SwiftgenSelf View, S Shape](receiver SwiftgenSelf, shape S, fillStyle FillStyle) (*SwiftOpaqueValue, error) {
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
@@ -42412,16 +43708,19 @@ func (l *Library) BackgroundInFillStyle[SwiftgenSelf View, S Shape](receiver Swi
 	if err != nil {
 		return nil, err
 	}
-	if fillStyle == nil || fillStyle.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr1, err := fillStyle.val.PointerFor(l.lib)
-	if err != nil {
-		return nil, err
-	}
 	args := []swiftcall.Arg{
 		swiftcall.Int(uintptr(vptr0)),
-		swiftcall.Uint16(*(*uint16)(vptr1)),
+		swiftcall.Uint16(uint16(func() uintptr {
+			if fillStyle.IsEOFilled {
+				return 1
+			}
+			return 0
+		}() | func() uintptr {
+			if fillStyle.IsAntialiased {
+				return 1
+			}
+			return 0
+		}()<<8)),
 	}
 	genMeta0, err := receiver.SwiftType()
 	if err != nil {
@@ -42476,7 +43775,6 @@ func (l *Library) BackgroundInFillStyle[SwiftgenSelf View, S Shape](receiver Swi
 		return callErr
 	})
 	runtime.KeepAlive(gval0)
-	runtime.KeepAlive(fillStyle.val)
 	if err != nil {
 		return nil, err
 	}
@@ -42504,7 +43802,7 @@ var planBackgroundInFillStyleGenericParamGenericParamFillStyle = swiftcall.Plan{
 }
 
 // BackgroundInFillStyleGenericParamGenericParamFillStyle calls Swift method SwiftUICore.View.background(_:in:fillStyle:).
-func (l *Library) BackgroundInFillStyleGenericParamGenericParamFillStyle[SwiftgenSelf View, S ShapeStyle, T Shape](receiver SwiftgenSelf, style S, shape T, fillStyle *FillStyle) (*SwiftOpaqueValue, error) {
+func (l *Library) BackgroundInFillStyleGenericParamGenericParamFillStyle[SwiftgenSelf View, S ShapeStyle, T Shape](receiver SwiftgenSelf, style S, shape T, fillStyle FillStyle) (*SwiftOpaqueValue, error) {
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
@@ -42528,17 +43826,20 @@ func (l *Library) BackgroundInFillStyleGenericParamGenericParamFillStyle[Swiftge
 	if err != nil {
 		return nil, err
 	}
-	if fillStyle == nil || fillStyle.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr2, err := fillStyle.val.PointerFor(l.lib)
-	if err != nil {
-		return nil, err
-	}
 	args := []swiftcall.Arg{
 		swiftcall.Int(uintptr(vptr0)),
 		swiftcall.Int(uintptr(vptr1)),
-		swiftcall.Uint16(*(*uint16)(vptr2)),
+		swiftcall.Uint16(uint16(func() uintptr {
+			if fillStyle.IsEOFilled {
+				return 1
+			}
+			return 0
+		}() | func() uintptr {
+			if fillStyle.IsAntialiased {
+				return 1
+			}
+			return 0
+		}()<<8)),
 	}
 	genMeta0, err := receiver.SwiftType()
 	if err != nil {
@@ -42611,7 +43912,6 @@ func (l *Library) BackgroundInFillStyleGenericParamGenericParamFillStyle[Swiftge
 	})
 	runtime.KeepAlive(gval0)
 	runtime.KeepAlive(gval1)
-	runtime.KeepAlive(fillStyle.val)
 	if err != nil {
 		return nil, err
 	}
@@ -42636,7 +43936,7 @@ var planBackgroundInFillStyleGenericParamFillStyle = swiftcall.Plan{
 }
 
 // BackgroundInFillStyleGenericParamFillStyle calls Swift method SwiftUICore.View.background(in:fillStyle:).
-func (l *Library) BackgroundInFillStyleGenericParamFillStyle[SwiftgenSelf View, S InsettableShape](receiver SwiftgenSelf, shape S, fillStyle *FillStyle) (*SwiftOpaqueValue, error) {
+func (l *Library) BackgroundInFillStyleGenericParamFillStyle[SwiftgenSelf View, S InsettableShape](receiver SwiftgenSelf, shape S, fillStyle FillStyle) (*SwiftOpaqueValue, error) {
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
@@ -42652,16 +43952,19 @@ func (l *Library) BackgroundInFillStyleGenericParamFillStyle[SwiftgenSelf View, 
 	if err != nil {
 		return nil, err
 	}
-	if fillStyle == nil || fillStyle.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr1, err := fillStyle.val.PointerFor(l.lib)
-	if err != nil {
-		return nil, err
-	}
 	args := []swiftcall.Arg{
 		swiftcall.Int(uintptr(vptr0)),
-		swiftcall.Uint16(*(*uint16)(vptr1)),
+		swiftcall.Uint16(uint16(func() uintptr {
+			if fillStyle.IsEOFilled {
+				return 1
+			}
+			return 0
+		}() | func() uintptr {
+			if fillStyle.IsAntialiased {
+				return 1
+			}
+			return 0
+		}()<<8)),
 	}
 	genMeta0, err := receiver.SwiftType()
 	if err != nil {
@@ -42716,7 +44019,6 @@ func (l *Library) BackgroundInFillStyleGenericParamFillStyle[SwiftgenSelf View, 
 		return callErr
 	})
 	runtime.KeepAlive(gval0)
-	runtime.KeepAlive(fillStyle.val)
 	if err != nil {
 		return nil, err
 	}
@@ -42744,7 +44046,7 @@ var planBackgroundInFillStyle2 = swiftcall.Plan{
 }
 
 // BackgroundInFillStyle2 calls Swift method SwiftUICore.View.background(_:in:fillStyle:).
-func (l *Library) BackgroundInFillStyle2[SwiftgenSelf View, S ShapeStyle, T InsettableShape](receiver SwiftgenSelf, style S, shape T, fillStyle *FillStyle) (*SwiftOpaqueValue, error) {
+func (l *Library) BackgroundInFillStyle2[SwiftgenSelf View, S ShapeStyle, T InsettableShape](receiver SwiftgenSelf, style S, shape T, fillStyle FillStyle) (*SwiftOpaqueValue, error) {
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
@@ -42768,17 +44070,20 @@ func (l *Library) BackgroundInFillStyle2[SwiftgenSelf View, S ShapeStyle, T Inse
 	if err != nil {
 		return nil, err
 	}
-	if fillStyle == nil || fillStyle.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr2, err := fillStyle.val.PointerFor(l.lib)
-	if err != nil {
-		return nil, err
-	}
 	args := []swiftcall.Arg{
 		swiftcall.Int(uintptr(vptr0)),
 		swiftcall.Int(uintptr(vptr1)),
-		swiftcall.Uint16(*(*uint16)(vptr2)),
+		swiftcall.Uint16(uint16(func() uintptr {
+			if fillStyle.IsEOFilled {
+				return 1
+			}
+			return 0
+		}() | func() uintptr {
+			if fillStyle.IsAntialiased {
+				return 1
+			}
+			return 0
+		}()<<8)),
 	}
 	genMeta0, err := receiver.SwiftType()
 	if err != nil {
@@ -42851,7 +44156,6 @@ func (l *Library) BackgroundInFillStyle2[SwiftgenSelf View, S ShapeStyle, T Inse
 	})
 	runtime.KeepAlive(gval0)
 	runtime.KeepAlive(gval1)
-	runtime.KeepAlive(fillStyle.val)
 	if err != nil {
 		return nil, err
 	}
@@ -44602,7 +45906,7 @@ var planClipShape = swiftcall.Plan{
 }
 
 // ClipShape calls Swift method SwiftUICore.View.clipShape(_:style:).
-func (l *Library) ClipShape[SwiftgenSelf View, S Shape](receiver SwiftgenSelf, shape S, style *FillStyle) (*SwiftOpaqueValue, error) {
+func (l *Library) ClipShape[SwiftgenSelf View, S Shape](receiver SwiftgenSelf, shape S, style FillStyle) (*SwiftOpaqueValue, error) {
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
@@ -44618,16 +45922,19 @@ func (l *Library) ClipShape[SwiftgenSelf View, S Shape](receiver SwiftgenSelf, s
 	if err != nil {
 		return nil, err
 	}
-	if style == nil || style.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr1, err := style.val.PointerFor(l.lib)
-	if err != nil {
-		return nil, err
-	}
 	args := []swiftcall.Arg{
 		swiftcall.Int(uintptr(vptr0)),
-		swiftcall.Uint16(*(*uint16)(vptr1)),
+		swiftcall.Uint16(uint16(func() uintptr {
+			if style.IsEOFilled {
+				return 1
+			}
+			return 0
+		}() | func() uintptr {
+			if style.IsAntialiased {
+				return 1
+			}
+			return 0
+		}()<<8)),
 	}
 	genMeta0, err := receiver.SwiftType()
 	if err != nil {
@@ -44682,7 +45989,6 @@ func (l *Library) ClipShape[SwiftgenSelf View, S Shape](receiver SwiftgenSelf, s
 		return callErr
 	})
 	runtime.KeepAlive(gval0)
-	runtime.KeepAlive(style.val)
 	if err != nil {
 		return nil, err
 	}

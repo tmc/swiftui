@@ -23,6 +23,12 @@ type Angle struct {
 	Radians float64
 }
 
+// FillStyle represents the @frozen Swift SwiftUI.FillStyle value struct.
+type FillStyle struct {
+	IsEOFilled    bool
+	IsAntialiased bool
+}
+
 // NSDirectionalEdgeInsets represents the @frozen Swift AppKit.NSDirectionalEdgeInsets value struct.
 type NSDirectionalEdgeInsets struct {
 	Top      float64

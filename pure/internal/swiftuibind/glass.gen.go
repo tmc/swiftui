@@ -5,21 +5,24 @@
 package swiftui
 
 import (
+	"runtime"
+
 	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
 
-// GlassType provides static members and constructors for Swift SwiftUICore.Glass.
+// GlassType provides static members and constructors for Swift SwiftUI.Glass.
 type GlassType struct {
 	lib *Library
 }
 
-// Glass returns the static namespace for Swift SwiftUICore.Glass.
+// Glass returns the static namespace for Swift SwiftUI.Glass.
 func (l *Library) Glass() GlassType {
 	return GlassType{lib: l}
 }
 
-// SwiftType resolves the Swift runtime type metadata for SwiftUICore.Glass.
+// SwiftType resolves the Swift runtime type metadata for SwiftUI.Glass.
 func (t GlassType) SwiftType() (swiftruntime.Type, error) {
 	if err := t.lib.ready(); err != nil {
 		return swiftruntime.Type{}, err
@@ -31,13 +34,13 @@ func (t GlassType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
-// Glass holds a live Swift SwiftUICore.Glass value. Call Close when done to run its destroy witness.
+// Glass holds a live Swift SwiftUI.Glass value. Call Close when done to run its destroy witness.
 type Glass struct {
 	lib *Library
 	val *swiftgo.Value
 }
 
-// Close destroys the underlying Swift SwiftUICore.Glass value and releases its pinned storage.
+// Close destroys the underlying Swift SwiftUI.Glass value and releases its pinned storage.
 // Close is idempotent and safe to call on a nil or zero Glass.
 func (v *Glass) Close() error {
 	if v == nil {
@@ -49,7 +52,7 @@ func (v *Glass) Close() error {
 	return v.val.Close()
 }
 
-// String formats the underlying Swift SwiftUICore.Glass value via CustomStringConvertible.
+// String formats the underlying Swift SwiftUI.Glass value via CustomStringConvertible.
 func (v *Glass) String() string {
 	if v == nil || v.val == nil {
 		return ""
@@ -65,10 +68,249 @@ func (v *Glass) SwiftValue() *swiftgo.Value {
 	return v.val
 }
 
-// SwiftType returns the Swift runtime type metadata for SwiftUICore.Glass.
+// SwiftType returns the Swift runtime type metadata for SwiftUI.Glass.
 func (v *Glass) SwiftType() (swiftruntime.Type, error) {
 	if v == nil || v.val == nil {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
 	return v.val.Type(), nil
+}
+
+var planGlassTypeRegular = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI5GlassV7regularACvgZ",
+	IndirectResult: true,
+	Result:         swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// Regular reads Swift property Glass.regular.
+func (t GlassType) Regular() *Glass {
+	res, err := t.lib.callIndirectValue(planGlassTypeRegular, "$s7SwiftUI5GlassVMa", 0, nil)
+	if err != nil {
+		t.lib.recordError(err)
+		return nil
+	}
+	return &Glass{lib: t.lib, val: res}
+}
+
+// GlassRegular reads Swift property Glass.regular.
+func GlassRegular() *Glass {
+	return Default().Glass().Regular()
+}
+
+var planGlassTypeClear = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI5GlassV5clearACvgZ",
+	IndirectResult: true,
+	Result:         swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// Clear reads Swift property Glass.clear.
+func (t GlassType) Clear() *Glass {
+	res, err := t.lib.callIndirectValue(planGlassTypeClear, "$s7SwiftUI5GlassVMa", 0, nil)
+	if err != nil {
+		t.lib.recordError(err)
+		return nil
+	}
+	return &Glass{lib: t.lib, val: res}
+}
+
+// GlassClear reads Swift property Glass.clear.
+func GlassClear() *Glass {
+	return Default().Glass().Clear()
+}
+
+var planGlassTypeIdentity = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI5GlassV8identityACvgZ",
+	IndirectResult: true,
+	Result:         swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// Identity reads Swift property Glass.identity.
+func (t GlassType) Identity() *Glass {
+	res, err := t.lib.callIndirectValue(planGlassTypeIdentity, "$s7SwiftUI5GlassVMa", 0, nil)
+	if err != nil {
+		t.lib.recordError(err)
+		return nil
+	}
+	return &Glass{lib: t.lib, val: res}
+}
+
+// GlassIdentity reads Swift property Glass.identity.
+func GlassIdentity() *Glass {
+	return Default().Glass().Identity()
+}
+
+var planGlassTint = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI5GlassV4tintyAcA5ColorVSgF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// Tint calls Swift method Glass.tint(_:).
+func (v *Glass) Tint(color *Color) *Glass {
+	if v == nil || v.val == nil {
+		return nil
+	}
+	if err := v.lib.ready(); err != nil {
+		return nil
+	}
+	bp, err := v.lib.bind(planGlassTint)
+	if err != nil {
+		return nil
+	}
+	optElemType0, err := v.lib.lib.TypeByAccessor("$s7SwiftUI5ColorVMa")
+	if err != nil {
+		return nil
+	}
+	var optVal0 *swiftgo.Value
+	if color != nil {
+		if color.val == nil {
+			return nil
+		}
+		optVal0 = color.val
+	}
+	optarg0, err := v.lib.lib.WrapOptionalValue(optElemType0, optVal0)
+	if err != nil {
+		return nil
+	}
+	defer optarg0.Destroy()
+	defer runtime.KeepAlive(optarg0)
+	if optarg0.Type().Layout().Size != 8 {
+		return nil
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(*(*uintptr)(optarg0.Pointer())),
+	}
+	retType, err := v.lib.lib.TypeByAccessor("$s7SwiftUI5GlassVMa")
+	if err != nil {
+		return nil
+	}
+	retVal, err := v.lib.callBoundIndirectValue(bp, v.val, retType, args)
+	if err != nil {
+		return nil
+	}
+	return &Glass{lib: v.lib, val: retVal}
+}
+
+var planGlassInteractive = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI5GlassV11interactiveyACSbF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 0, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// Interactive calls Swift method Glass.interactive(_:).
+func (v *Glass) Interactive(isEnabled bool) *Glass {
+	if v == nil || v.val == nil {
+		return nil
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Bool(isEnabled),
+	}
+	res, err := v.lib.callValueOn(v.val, planGlassInteractive, "$s7SwiftUI5GlassVMa", args, 0)
+	if err != nil {
+		return nil
+	}
+	return &Glass{lib: v.lib, val: res}
+}
+
+var planGlassInteractiveDefault = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI5GlassV11interactiveyACSbF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 0, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// InteractiveDefault calls Swift method Glass.interactive(_:) with defaults.
+func (v *Glass) InteractiveDefault() *Glass {
+	var _swiftDefault0 bool = true
+	if v == nil || v.val == nil {
+		return nil
+	}
+	if err := v.lib.ready(); err != nil {
+		return nil
+	}
+	bp, err := v.lib.bind(planGlassInteractiveDefault)
+	if err != nil {
+		return nil
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Bool(_swiftDefault0),
+	}
+	retType, err := v.lib.lib.TypeByAccessor("$s7SwiftUI5GlassVMa")
+	if err != nil {
+		return nil
+	}
+	retVal, err := v.lib.callBoundIndirectValue(bp, v.val, retType, args)
+	if err != nil {
+		return nil
+	}
+	return &Glass{lib: v.lib, val: retVal}
+}
+
+// Equal calls the corresponding Swift operator.
+func (v *Glass) Equal(rhs *Glass) (bool, error) {
+	if v == nil || v.val == nil {
+		return false, swiftgo.ErrClosed
+	}
+	return v.lib.Glass().Equal(v, rhs)
+}
+
+var planGlassTypeEqual = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5GlassV2eeoiySbAC_ACtFZ",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// Equal calls Swift Glass.==(a:b:).
+func (t GlassType) Equal(lhs *Glass, rhs *Glass) (bool, error) {
+	if err := t.lib.ready(); err != nil {
+		return false, err
+	}
+	bp, err := t.lib.bind(planGlassTypeEqual)
+	if err != nil {
+		return false, err
+	}
+	if lhs == nil || lhs.val == nil {
+		return false, swiftgo.ErrClosed
+	}
+	vptr0, err := lhs.val.PointerFor(t.lib.lib)
+	if err != nil {
+		return false, err
+	}
+	if rhs == nil || rhs.val == nil {
+		return false, swiftgo.ErrClosed
+	}
+	vptr1, err := rhs.val.PointerFor(t.lib.lib)
+	if err != nil {
+		return false, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+	}
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(lhs.val)
+	runtime.KeepAlive(rhs.val)
+	if err != nil {
+		return false, err
+	}
+	return res.R1&1 != 0, nil
+}
+
+// GlassEqual calls Swift Glass.==(a:b:).
+func GlassEqual(lhs *Glass, rhs *Glass) (bool, error) {
+	return Default().Glass().Equal(lhs, rhs)
 }

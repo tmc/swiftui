@@ -7,11 +7,23 @@ package swiftui
 import (
 	"errors"
 	"sync"
+	"unsafe"
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
+
+type borrowedInOutStorage struct {
+	mu  sync.Mutex
+	ptr unsafe.Pointer
+}
+
+func (s *borrowedInOutStorage) expire() {
+	s.mu.Lock()
+	s.ptr = nil
+	s.mu.Unlock()
+}
 
 // DefaultImage is the dynamic library path opened by [Open] and [Default].
 const DefaultImage = "/System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI"

@@ -505,6 +505,55 @@ func (l *Library) enumTagLayoutDirection(e LayoutDirection) (uint32, error) {
 	}
 }
 
+// ColorRenderingModeType provides static members and constructors for Swift SwiftUI.ColorRenderingMode.
+type ColorRenderingModeType struct {
+	lib *Library
+}
+
+// ColorRenderingMode returns the static namespace for Swift SwiftUI.ColorRenderingMode.
+func (l *Library) ColorRenderingMode() ColorRenderingModeType {
+	return ColorRenderingModeType{lib: l}
+}
+
+// ColorRenderingMode represents the Swift SwiftUI.ColorRenderingMode enum.
+type ColorRenderingMode uint8
+
+const (
+	ColorRenderingModeNonLinear ColorRenderingMode = iota
+	ColorRenderingModeLinear
+	ColorRenderingModeExtendedLinear
+)
+
+// String returns the Swift case name of e.
+func (e ColorRenderingMode) String() string {
+	switch e {
+	case ColorRenderingModeNonLinear:
+		return "nonLinear"
+	case ColorRenderingModeLinear:
+		return "linear"
+	case ColorRenderingModeExtendedLinear:
+		return "extendedLinear"
+	default:
+		return fmt.Sprintf("ColorRenderingMode(%d)", uint8(e))
+	}
+}
+
+func (l *Library) enumTagColorRenderingMode(e ColorRenderingMode) (uint32, error) {
+	if err := l.ready(); err != nil {
+		return 0, err
+	}
+	switch e {
+	case ColorRenderingModeNonLinear:
+		return l.lib.EnumCaseTag("$s7SwiftUI18ColorRenderingModeO9nonLinearyA2CmFWC")
+	case ColorRenderingModeLinear:
+		return l.lib.EnumCaseTag("$s7SwiftUI18ColorRenderingModeO6linearyA2CmFWC")
+	case ColorRenderingModeExtendedLinear:
+		return l.lib.EnumCaseTag("$s7SwiftUI18ColorRenderingModeO14extendedLinearyA2CmFWC")
+	default:
+		return 0, fmt.Errorf("swiftui: invalid ColorRenderingMode value %d", uint8(e))
+	}
+}
+
 // ImageResizingModeType provides static members and constructors for Swift SwiftUI.Image.ResizingMode.
 type ImageResizingModeType struct {
 	lib *Library
@@ -1167,6 +1216,44 @@ func (o SafeAreaRegions) String() string {
 		}
 		b.WriteString("all")
 		rem &^= SafeAreaRegionsAll
+		first = false
+	}
+	if rem != 0 {
+		if !first {
+			b.WriteString(", ")
+		}
+		fmt.Fprintf(&b, "0x%x", uint64(rem))
+	}
+	b.WriteByte(']')
+	return b.String()
+}
+
+// GraphicsContextClipOptions represents the Swift SwiftUI.GraphicsContext.ClipOptions OptionSet.
+type GraphicsContextClipOptions uint32
+
+const (
+	GraphicsContextClipOptionsInverse GraphicsContextClipOptions = 0x1
+)
+
+// String formats the active flags of o.
+func (o GraphicsContextClipOptions) String() string {
+	if o == 0 {
+		return "[]"
+	}
+	switch o {
+	case GraphicsContextClipOptionsInverse:
+		return "[inverse]"
+	}
+	var b strings.Builder
+	b.WriteByte('[')
+	rem := o
+	first := true
+	if rem&GraphicsContextClipOptionsInverse == GraphicsContextClipOptionsInverse {
+		if !first {
+			b.WriteString(", ")
+		}
+		b.WriteString("inverse")
+		rem &^= GraphicsContextClipOptionsInverse
 		first = false
 	}
 	if rem != 0 {
@@ -2264,6 +2351,43 @@ func (v LayoutDirection) HashValue() (int, error) {
 		return 0, err
 	}
 	selfType, err := l.lib.TypeByAccessor("$s7SwiftUI15LayoutDirectionOMa")
+	if err != nil {
+		return 0, err
+	}
+	self, err := swiftruntime.NewManagedValue(selfType)
+	if err != nil {
+		return 0, err
+	}
+	if err := self.InjectEnumTag(tag); err != nil {
+		self.Discard()
+		return 0, err
+	}
+	defer self.Destroy()
+	res, err := bp.Execute(uintptr(self.Pointer()), 0, nil)
+	if err != nil {
+		return 0, err
+	}
+	return int(res.R1), nil
+}
+
+var planColorRenderingModeHashValue = swiftcall.Plan{
+	Symbol: "$s7SwiftUI18ColorRenderingModeO9hashValueSivg",
+	Self:   swiftcall.SelfPointer,
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// HashValue reads Swift property ColorRenderingMode.hashValue.
+func (v ColorRenderingMode) HashValue() (int, error) {
+	l := Default()
+	tag, err := l.enumTagColorRenderingMode(v)
+	if err != nil {
+		return 0, err
+	}
+	bp, err := l.bind(planColorRenderingModeHashValue)
+	if err != nil {
+		return 0, err
+	}
+	selfType, err := l.lib.TypeByAccessor("$s7SwiftUI18ColorRenderingModeOMa")
 	if err != nil {
 		return 0, err
 	}
