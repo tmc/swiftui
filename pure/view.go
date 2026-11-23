@@ -38,6 +38,14 @@ func (v View) Materialize(s *Scope) (swiftui.View, error) {
 	return v.build(s)
 }
 
+// Erased wraps v in a SwiftUI AnyView. Use it to keep a parent's concrete
+// type stable when this child's type changes between renders.
+func (v View) Erased() View {
+	return View{build: func(s *Scope) (swiftui.View, error) {
+		return eraseBuilderView(s, v)
+	}}
+}
+
 // Modifier transforms a [View] into a modified [View]. Use with [View.Apply]
 // for reusable modifier bundles.
 type Modifier func(View) View
