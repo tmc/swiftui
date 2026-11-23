@@ -34,28 +34,7 @@ func (v View) FontWeight(weight Weight) View {
 		if err != nil {
 			return nil, err
 		}
-		weights := s.lib.FontWeight()
-		var value *swiftui.FontWeight
-		switch weight {
-		case WeightUltraLight:
-			value = weights.UltraLight()
-		case WeightThin:
-			value = weights.Thin()
-		case WeightLight:
-			value = weights.Light()
-		case WeightMedium:
-			value = weights.Medium()
-		case WeightSemibold:
-			value = weights.Semibold()
-		case WeightBold:
-			value = weights.Bold()
-		case WeightHeavy:
-			value = weights.Heavy()
-		case WeightBlack:
-			value = weights.Black()
-		default:
-			value = weights.Regular()
-		}
+		value := fontWeight(s.lib.FontWeight(), weight)
 		if value == nil {
 			return nil, s.valueError()
 		}
@@ -67,6 +46,29 @@ func (v View) FontWeight(weight Weight) View {
 		s.Track(out)
 		return out, nil
 	}}
+}
+
+func fontWeight(weights swiftui.FontWeightType, weight Weight) *swiftui.FontWeight {
+	switch weight {
+	case WeightUltraLight:
+		return weights.UltraLight()
+	case WeightThin:
+		return weights.Thin()
+	case WeightLight:
+		return weights.Light()
+	case WeightMedium:
+		return weights.Medium()
+	case WeightSemibold:
+		return weights.Semibold()
+	case WeightBold:
+		return weights.Bold()
+	case WeightHeavy:
+		return weights.Heavy()
+	case WeightBlack:
+		return weights.Black()
+	default:
+		return weights.Regular()
+	}
 }
 
 // ButtonStyleKind selects one of SwiftUI's standard primitive button styles.
