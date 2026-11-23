@@ -17,69 +17,8 @@ import (
 // PointChart3D builds a native Charts chart with one point. It requires
 // macOS 26 or later, and all coordinates must be finite.
 func PointChart3D(xLabel string, x float64, yLabel string, y float64, zLabel string, z float64) View {
-	return chart3D(func(s *Scope, charts *chartsbind.Library) (swiftValue, error) {
-		var coords [3]*swiftgo.Value
-		for i, p := range []struct {
-			label string
-			value float64
-		}{{xLabel, x}, {yLabel, y}, {zLabel, z}} {
-			if math.IsNaN(p.value) || math.IsInf(p.value, 0) {
-				return swiftValue{}, fmt.Errorf("coordinate %d must be finite", i+1)
-			}
-			coord, err := chartCoordinate(s, charts, p.label, p.value)
-			if err != nil {
-				return swiftValue{}, err
-			}
-			coords[i] = coord.SwiftValue()
-		}
-		lib := charts.SwiftLibrary()
-		double, err := lib.TypeByMangledName("Sd")
-		if err != nil {
-			return swiftValue{}, err
-		}
-		protocol, err := charts.Protocol("$s6Charts9PlottableMp")
-		if err != nil {
-			return swiftValue{}, err
-		}
-		witness, err := double.WitnessTable(protocol)
-		if err != nil {
-			return swiftValue{}, err
-		}
-		typ, err := charts.PointMark().SwiftType()
-		if err != nil {
-			return swiftValue{}, err
-		}
-		bp, err := lib.Bind(point3DPlan)
-		if err != nil {
-			return swiftValue{}, err
-		}
-		var args [3]swiftcall.Arg
-		var copies [3]*swiftgo.Value
-		for i, coord := range coords {
-			copy, err := coord.Clone()
-			if err != nil {
-				return swiftValue{}, err
-			}
-			defer copy.Close()
-			copies[i] = copy
-			p, err := copy.Pointer()
-			if err != nil {
-				return swiftValue{}, err
-			}
-			args[i] = swiftcall.Int(uintptr(p))
-		}
-		point, err := lib.NewValue(typ, func(dst unsafe.Pointer) error {
-			m := double.Pointer()
-			_, err := bp.Execute(0, uintptr(dst), args[:], m, m, m, witness, witness, witness)
-			if err == nil {
-				for _, copy := range copies {
-					copy.Discard()
-				}
-			}
-			return err
-		})
-		return swiftValue{point}, err
-	})
+	point := PointMark3D(Chart3DValue{Label: xLabel, Value: x}, Chart3DValue{Label: yLabel, Value: y}, Chart3DValue{Label: zLabel, Value: z})
+	return chart3D(point.materialize)
 }
 
 // SurfaceChart3D builds a native Charts surface plot. It requires macOS 26
