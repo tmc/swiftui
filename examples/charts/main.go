@@ -23,14 +23,6 @@ import (
 
 func init() { runtime.LockOSThread() }
 
-const (
-	windowWidth  = 960
-	windowHeight = 980
-	chartWidth   = 760
-	tallChart    = 240
-	shortChart   = 168
-)
-
 var (
 	muted  = swiftui.RGB(0.69, 0.73, 0.79)
 	blue   = swiftui.RGB(0.23, 0.46, 0.94)
@@ -42,11 +34,6 @@ var (
 	red    = swiftui.RGB(0.86, 0.29, 0.28)
 	plum   = swiftui.RGB(0.55, 0.40, 0.86)
 )
-
-type regionError struct {
-	Region string
-	Errors int
-}
 
 type benchCase struct {
 	Name string
@@ -145,12 +132,12 @@ func segmentedOptions(labels ...string) swiftui.View {
 
 func highlightsScreen() swiftui.View {
 	return screen(
-		"Highlights",
-		"Chart-first native Swift Charts demos for ML training, benchmarking, evaluation, and SRE reviews.",
-		[]string{"marks", "axes", "scales", "legends", "annotations", "scroll"},
+		highlightsTitle,
+		highlightsSummary,
+		highlightsBadges(),
 		section(
-			"Featured Views",
-			"The strongest product-style examples sit first so the package reads like a real dashboard surface, not an API checklist.",
+			highlightsFeatured,
+			highlightsFeaturedSummary,
 			featuredCard(
 				trainingLossTitle,
 				trainingLossSummary,
@@ -171,20 +158,15 @@ func highlightsScreen() swiftui.View {
 			),
 		),
 		section(
-			"Foundation",
-			"Compact cards keep the basics visible without crowding out the stronger mixed and time-series examples.",
+			highlightsFoundation,
+			highlightsFoundationSummary,
 			compactCard(
-				"Regional Error Hotspots",
-				"Grouped category/value bars show where service errors are accumulating, with explicit category order and compact axis formatting.",
-				"BarMark, string categories, ForegroundStyleBy, CornerRadius, explicit axis values, CompactFormat.",
+				regionalErrorsTitle,
+				regionalErrorsSummary,
+				regionalErrorsFeatures,
 				chartView(serviceErrorsChart(), tallChart),
 			),
-			coverageBand(
-				"Coverage In This Screen",
-				"Core marks: bar, line, area, point, rule, sector, mixed composition.",
-				"Plottables: strings, integers, floats, dates.",
-				"Chart-wide features: legends, plot chrome, axis labels, scroll position, visible domain length.",
-			),
+			coverageBand(highlightsCoverage, highlightsCoverageLines()...),
 		),
 	)
 }
@@ -261,9 +243,9 @@ func opsScreen() swiftui.View {
 			"Counts And Capacity",
 			"Counts, percentiles, and queue growth demonstrate that the package supports common operational review patterns with readable scale choices.",
 			compactCard(
-				"Regional Error Hotspots",
-				"Grouped category/value bars show where service errors are accumulating, with explicit category order and compact axis formatting.",
-				"BarMark, string categories, ForegroundStyleBy, CornerRadius, explicit axis values, CompactFormat.",
+				regionalErrorsTitle,
+				regionalErrorsSummary,
+				regionalErrorsFeatures,
 				chartView(serviceErrorsChart(), tallChart),
 			),
 			compactCard(
@@ -522,12 +504,7 @@ func annotation(text string) swiftui.View {
 }
 
 func serviceErrorsChart() charts.ChartView {
-	data := []regionError{
-		{Region: "us-east", Errors: 184},
-		{Region: "us-west", Errors: 127},
-		{Region: "eu-west", Errors: 96},
-		{Region: "ap-south", Errors: 74},
-	}
+	data := regionalErrorData()
 	order := make([]string, 0, len(data))
 	xValues := make([]charts.Value, 0, len(data))
 	marks := make([]charts.Mark, 0, len(data))

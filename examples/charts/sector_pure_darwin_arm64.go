@@ -15,11 +15,17 @@ func main() {
 	training := flag.Bool("training", false, "show the Training Loss Rollup card")
 	mixed := flag.Bool("throughput", false, "show the Training Throughput And Deploy Gate card")
 	mixedOutput := flag.String("render-throughput", "", "render the Training Throughput chart to a PNG and exit")
+	regional := flag.Bool("regional", false, "show the Regional Error Hotspots card")
+	regionalOutput := flag.String("render-regional", "", "render the Regional Error Hotspots chart to a PNG and exit")
+	highlights := flag.Bool("highlights", false, "show all four Highlights cards")
 	flag.Parse()
 	ui.Main(func() {
 		card := tokenShareCard()
 		renderPath := *output
 		switch {
+		case *regionalOutput != "" || (*regional && *mixedOutput == "" && *trainOutput == "" && renderPath == ""):
+			card = regionalErrorsCard()
+			renderPath = *regionalOutput
 		case *mixedOutput != "" || (*mixed && *trainOutput == "" && renderPath == ""):
 			card = trainingThroughputCard()
 			renderPath = *mixedOutput
@@ -33,9 +39,13 @@ func main() {
 			}
 			return
 		}
-		if err := ui.RunWindow("Charts Showcase", 920, card.height+192, func() ui.Viewable {
-			return card.view()
-		}); err != nil {
+		width, height := 920.0, card.height+192
+		render := func() ui.Viewable { return card.view() }
+		if *highlights {
+			width, height = windowWidth, windowHeight
+			render = func() ui.Viewable { return highlightsStockScreen() }
+		}
+		if err := ui.RunWindow("Charts Showcase", width, height, render); err != nil {
 			log.Fatal(err)
 		}
 	})
@@ -48,11 +58,19 @@ type showcaseCard struct {
 }
 
 func (c showcaseCard) view() ui.View {
+	return c.contents(false).Padding(14)
+}
+
+func (c showcaseCard) contents(featured bool) ui.View {
+	spacing, padding := 10.0, 12.0
+	if featured {
+		spacing, padding = 12, 14
+	}
 	return ui.GroupBox(c.title, ui.VStack(
-		ui.HStack(ui.Text(c.summary).Font(ui.FontCallout).SecondaryForegroundStyle(), ui.Spacer()),
+		ui.HStack(ui.Text(c.summary).Font(ui.FontCallout).SecondaryForegroundStyle().LineLimit(0), ui.Spacer()),
 		c.chart.FrameSize(c.width, c.height),
-		ui.HStack(ui.Text(c.features).Font(ui.FontCaption2).SecondaryForegroundStyle(), ui.Spacer()),
-	).Spacing(10).Padding(12)).MaxFrame(-1, 0).Padding(14)
+		ui.HStack(ui.Text(c.features).Font(ui.FontCaption2).TertiaryForegroundStyle().LineLimit(0), ui.Spacer()),
+	).Spacing(spacing).Padding(padding)).MaxFrame(-1, 0)
 }
 
 func tokenShareCard() showcaseCard {
