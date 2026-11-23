@@ -5,6 +5,7 @@ package pure_test
 import (
 	"bytes"
 	"fmt"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -52,18 +53,27 @@ func TestGroupedCategoryIntervalChartSymbols(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		if bytes.Equal(first, swapped) {
+		changed, err := symbolPixelsDiffer(first, swapped)
+		if err != nil {
+			return err
+		}
+		if !changed {
 			return fmt.Errorf("swapping circle and square left the chart identical")
 		}
+		// Invalidating the caller slice must not invalidate the captured chart.
 		style.Symbols[0].Name = "changed"
+		style.Symbols[1].Symbol = ui.ChartSymbol(255)
 		copied, err := render("copied", captured)
 		if err != nil {
 			return err
 		}
-		if !bytes.Equal(first, copied) {
+		changed, err = symbolPixelsDiffer(first, copied)
+		if err != nil {
+			return err
+		}
+		if changed {
 			return fmt.Errorf("mutating caller symbols changed the captured chart")
 		}
-		style.Symbols[1].Symbol = ui.ChartSymbol(255)
 		if _, err := render("invalid", chart(style)); err == nil || !strings.Contains(err.Error(), "unknown shape 255") {
 			return fmt.Errorf("invalid symbol produced error %v", err)
 		}
@@ -72,4 +82,34 @@ func TestGroupedCategoryIntervalChartSymbols(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// symbolPixelsDiffer ignores two levels of premultiplied 8-bit color or alpha.
+// AppKit can vary this much along antialiased edges even with untouched inputs.
+func symbolPixelsDiffer(first, second []byte) (bool, error) {
+	a, err := png.Decode(bytes.NewReader(first))
+	if err != nil {
+		return false, err
+	}
+	b, err := png.Decode(bytes.NewReader(second))
+	if err != nil {
+		return false, err
+	}
+	rect := a.Bounds()
+	if rect != b.Bounds() {
+		return true, nil
+	}
+	const tolerance = 2 * 257 // RGBA reports each channel expanded to 16 bits.
+	for y := rect.Min.Y; y < rect.Max.Y; y++ {
+		for x := rect.Min.X; x < rect.Max.X; x++ {
+			ar, ag, ab, aa := a.At(x, y).RGBA()
+			br, bg, bb, ba := b.At(x, y).RGBA()
+			for _, delta := range [4]int32{int32(ar) - int32(br), int32(ag) - int32(bg), int32(ab) - int32(bb), int32(aa) - int32(ba)} {
+				if delta < -tolerance || delta > tolerance {
+					return true, nil
+				}
+			}
+		}
+	}
+	return false, nil
 }
