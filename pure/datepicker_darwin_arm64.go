@@ -14,6 +14,12 @@ import (
 // DatePicker displays the date and time in the user's SwiftUI locale and time
 // zone. Selection stores an absolute instant as seconds since the Unix epoch.
 func DatePicker(title string, selection Binding[float64]) View {
+	return datePicker(title, selection, true, true, func(lib *swiftui.Library, label swiftValue, binding *swiftui.BindingDate, flags *swiftui.DatePickerComponents) (*swiftui.DatePickerText, error) {
+		return lib.DatePickerText().NewSelectionDisplayedComponents(label, binding, flags)
+	})
+}
+
+func datePicker(title string, selection Binding[float64], enableDate, enableTime bool, create func(*swiftui.Library, swiftValue, *swiftui.BindingDate, *swiftui.DatePickerComponents) (*swiftui.DatePickerText, error)) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		label, err := boxSwiftString(s, title)
 		if err != nil {
@@ -31,22 +37,8 @@ func DatePicker(title string, selection Binding[float64]) View {
 		}
 		// SwiftUI owns the binding callbacks beyond this render scope.
 		build := func() (swiftui.SwiftValue, error) {
-			dateLib, err := foundation.Open(swiftgo.WithRuntime(rt))
-			if err != nil {
-				return nil, err
-			}
-			defer dateLib.Close()
-			date := dateLib.Date().NewTimeIntervalSince1970(selection.Get())
-			if date == nil {
-				return nil, dateLib.Err()
-			}
-			defer date.Close()
-			value, err := raw.NewValue(typ, func(dst unsafe.Pointer) error {
-				return date.SwiftValue().Borrow(func(src unsafe.Pointer) error {
-					return typ.Copy(dst, src)
-				})
-			})
-			return swiftValue{value}, err
+			date, err := datePickerInstant(lib, selection.Get())
+			return swiftValue{date}, err
 		}
 		fallback, err := build()
 		if err != nil {
@@ -97,24 +89,61 @@ func DatePicker(title string, selection Binding[float64]) View {
 		defer typed.Close()
 
 		components := lib.DatePickerComponents()
-		date, time := components.Date(), components.HourAndMinute()
-		if date == nil || time == nil {
-			date.Close()
-			time.Close()
-			return nil, fmt.Errorf("pure: date picker components: %w", s.valueError())
+		var bits uint64
+		if enableDate {
+			date := components.Date()
+			if date == nil {
+				return nil, fmt.Errorf("pure: date picker date component: %w", s.valueError())
+			}
+			defer date.Close()
+			bits |= date.RawValue()
 		}
-		defer date.Close()
-		defer time.Close()
-		flags := components.NewRawValue(date.RawValue() | time.RawValue())
+		if enableTime {
+			time := components.HourAndMinute()
+			if time == nil {
+				return nil, fmt.Errorf("pure: date picker time component: %w", s.valueError())
+			}
+			defer time.Close()
+			bits |= time.RawValue()
+		}
+		flags := components.NewRawValue(bits)
 		if flags == nil {
 			return nil, s.valueError()
 		}
 		defer flags.Close()
-		out, err := lib.DatePickerText().NewSelectionDisplayedComponents(label, typed, flags)
+		out, err := create(lib, label, typed, flags)
 		if err != nil {
 			return nil, err
 		}
 		s.Track(out)
 		return out, nil
 	}}
+}
+
+// datePickerInstant copies an owned Foundation Date into the SwiftUI binding library.
+func datePickerInstant(lib *swiftui.Library, seconds float64) (*swiftgo.Value, error) {
+	raw := lib.SwiftLibrary()
+	rt, err := raw.Runtime()
+	if err != nil {
+		return nil, err
+	}
+	typ, err := lib.Date().SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	dateLib, err := foundation.Open(swiftgo.WithRuntime(rt))
+	if err != nil {
+		return nil, err
+	}
+	defer dateLib.Close()
+	date := dateLib.Date().NewTimeIntervalSince1970(seconds)
+	if date == nil {
+		return nil, dateLib.Err()
+	}
+	defer date.Close()
+	return raw.NewValue(typ, func(dst unsafe.Pointer) error {
+		return date.SwiftValue().Borrow(func(src unsafe.Pointer) error {
+			return typ.Copy(dst, src)
+		})
+	})
 }
