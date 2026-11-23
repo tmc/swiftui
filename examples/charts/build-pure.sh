@@ -1,5 +1,5 @@
 #!/bin/sh
-# Build or run Token Share By Workload with generated arm64 bindings in a temporary module.
+# Build or run supported Charts Showcase cards with generated arm64 bindings in a temporary module.
 set -eu
 case ${1:-} in
     build|run) ;;

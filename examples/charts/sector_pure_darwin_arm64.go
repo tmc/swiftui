@@ -11,25 +11,50 @@ import (
 
 func main() {
 	output := flag.String("render-sector", "", "render the Token Share chart to a PNG and exit")
+	trainOutput := flag.String("render-training", "", "render the Training Loss chart to a PNG and exit")
+	training := flag.Bool("training", false, "show the Training Loss Rollup card")
 	flag.Parse()
 	ui.Main(func() {
-		chart := tokenShareChart()
-		if *output != "" {
-			if err := ui.RenderPNG(*output, chart, tokenShareWidth, tokenShareHeight, 1); err != nil {
+		card := tokenShareCard()
+		renderPath := *output
+		if *trainOutput != "" || (*training && renderPath == "") {
+			card = trainingLossCard()
+			renderPath = *trainOutput
+		}
+		if renderPath != "" {
+			if err := ui.RenderPNG(renderPath, card.chart, card.width, card.height, 1); err != nil {
 				log.Fatal(err)
 			}
 			return
 		}
-		if err := ui.RunWindow("Charts Showcase", 920, 360, func() ui.Viewable {
-			return ui.GroupBox(tokenShareTitle, ui.VStack(
-				ui.HStack(ui.Text(tokenShareSummary).Font(ui.FontCallout).SecondaryForegroundStyle(), ui.Spacer()),
-				chart.FrameSize(tokenShareWidth, tokenShareHeight),
-				ui.HStack(ui.Text(tokenShareFeatures).Font(ui.FontCaption2).SecondaryForegroundStyle(), ui.Spacer()),
-			).Spacing(10).Padding(12)).MaxFrame(-1, 0).Padding(14)
+		if err := ui.RunWindow("Charts Showcase", 920, card.height+192, func() ui.Viewable {
+			return card.view()
 		}); err != nil {
 			log.Fatal(err)
 		}
 	})
+}
+
+type showcaseCard struct {
+	title, summary, features string
+	chart                    ui.View
+	width, height            float64
+}
+
+func (c showcaseCard) view() ui.View {
+	return ui.GroupBox(c.title, ui.VStack(
+		ui.HStack(ui.Text(c.summary).Font(ui.FontCallout).SecondaryForegroundStyle(), ui.Spacer()),
+		c.chart.FrameSize(c.width, c.height),
+		ui.HStack(ui.Text(c.features).Font(ui.FontCaption2).SecondaryForegroundStyle(), ui.Spacer()),
+	).Spacing(10).Padding(12)).MaxFrame(-1, 0).Padding(14)
+}
+
+func tokenShareCard() showcaseCard {
+	return showcaseCard{tokenShareTitle, tokenShareSummary, tokenShareFeatures, tokenShareChart(), tokenShareWidth, tokenShareHeight}
+}
+
+func trainingLossCard() showcaseCard {
+	return showcaseCard{trainingLossTitle, trainingLossSummary, trainingLossFeatures, trainingLossStockChart(trainingLossScrollStart), trainingLossWidth, trainingLossHeight}
 }
 
 func tokenShareChart() ui.View {
@@ -51,8 +76,12 @@ func tokenShareChart() ui.View {
 		InnerRadius: 0.55, AngularInset: 2, CornerRadius: 5,
 		Shadow: &ui.ChartMarkShadow{Color: ui.ColorRGBA(0, 0, 0, 0.10), Radius: 4, Y: 2},
 	}).ChartTrailingLegend(8)
+	return showcasePlotChrome(chart, "sector marks")
+}
+
+func showcasePlotChrome(chart ui.View, label string) ui.View {
 	return chart.ChartPlotStyle(func(plot ui.View) ui.View {
-		badge := ui.Text("sector marks").Font(ui.FontCaption2).SecondaryForegroundStyle().Padding(6).
+		badge := ui.Text(label).Font(ui.FontCaption2).SecondaryForegroundStyle().Padding(6).
 			BackgroundRoundedRect(ui.ColorRGBA(0.10, 0.13, 0.18, 0.86), 8)
 		overlay := ui.VStack(ui.HStack(ui.Spacer(), badge), ui.Spacer()).MaxFrame(-1, -1)
 		return plot.BackgroundColor(ui.ColorRGBA(0.07, 0.09, 0.12, 0.16)).
