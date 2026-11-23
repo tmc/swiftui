@@ -49,16 +49,17 @@ type SettingsConfig struct {
 	Render        func() Viewable
 }
 
-// App describes a native application. At least one window must be configured.
+// App describes a native application with windows, a status item, or both.
 type App struct {
 	Windows  []WindowConfig
+	MenuBar  *MenuBarConfig
 	Settings *SettingsConfig
 	Commands []CommandGroup
 	Policy   ActivationPolicy
 }
 
 var (
-	ErrNoSurface     = errors.New("pure: app configures no window")
+	ErrNoSurface     = errors.New("pure: app configures no window or status item")
 	ErrWindowID      = errors.New("pure: app requires unique non-empty window IDs")
 	ErrNoWindow      = errors.New("pure: no window with that ID")
 	ErrAppNotRunning = errors.New("pure: app is not running")
@@ -105,8 +106,8 @@ func Main(body func()) {
 }
 
 // Run opens the configured windows and runs AppKit. Closing the last window
-// stops the event loop unless application Commands are configured. A command
-// app remains active until the user chooses Quit from its application menu.
+// stops the event loop unless a status item or Commands are configured. These
+// applications remain active after the last window closes.
 // Call Run from the program's main goroutine, normally via
 // [Main]. Windows are created when first shown, and recreated on reopen.
 func Run(app App) (err error) {
@@ -114,10 +115,13 @@ func Run(app App) (err error) {
 	if err != nil {
 		return err
 	}
+	if err := validateMenuBar(app.MenuBar); err != nil {
+		return err
+	}
 	if err := validateCommands(app.Commands); err != nil {
 		return err
 	}
-	policy, err := nativeActivationPolicy(app.Policy)
+	policy, err := nativeActivationPolicy(app.Policy, len(app.Windows) != 0)
 	if err != nil {
 		return err
 	}
@@ -175,7 +179,7 @@ func Run(app App) (err error) {
 		windows:   make(map[string]*appWindow),
 		ids:       make(map[objc.ID]string),
 		positions: make(map[string]swiftui.CGPoint),
-		keepOpen:  len(app.Commands) != 0,
+		keepOpen:  len(app.Commands) != 0 || app.MenuBar != nil,
 		done:      make(chan struct{}),
 	}
 	defer func() { err = errors.Join(err, run.close()) }()
@@ -184,7 +188,15 @@ func Run(app App) (err error) {
 			return err
 		}
 	}
-	if len(app.Commands) != 0 {
+	var status *statusItem
+	if app.MenuBar != nil {
+		status, err = newStatusItem(native, lib, *app.MenuBar)
+		if err != nil {
+			return err
+		}
+		defer func() { err = errors.Join(err, status.close()) }()
+	}
+	if len(app.Commands) != 0 || app.MenuBar != nil {
 		closeCommands, err := installCommandMenus(run, app.Commands, app.Settings != nil, len(app.Windows) != 0)
 		if err != nil {
 			return err
@@ -206,6 +218,9 @@ func Run(app App) (err error) {
 		runningApp.Store(nil)
 		close(run.done)
 	}()
+	if status != nil {
+		status.start(app.MenuBar.OpenOnLaunch)
+	}
 	native.Send(sel("run"))
 	return nil
 }
@@ -225,7 +240,7 @@ func OpenWindow(id string) error {
 }
 
 func appWindows(app App) (map[string]WindowConfig, []string, error) {
-	if len(app.Windows) == 0 {
+	if len(app.Windows) == 0 && app.MenuBar == nil {
 		return nil, nil, ErrNoSurface
 	}
 	configs := make(map[string]WindowConfig, len(app.Windows)+1)
@@ -294,9 +309,14 @@ func validWindowSize(width, height float64) bool {
 	return width > 0 && height > 0 && !math.IsInf(width, 0) && !math.IsInf(height, 0)
 }
 
-func nativeActivationPolicy(policy ActivationPolicy) (int, error) {
+func nativeActivationPolicy(policy ActivationPolicy, hasWindows bool) (int, error) {
 	switch policy {
-	case PolicyDefault, PolicyRegular:
+	case PolicyDefault:
+		if !hasWindows {
+			return 1, nil
+		}
+		return 0, nil
+	case PolicyRegular:
 		return 0, nil
 	case PolicyAccessory:
 		return 1, nil
