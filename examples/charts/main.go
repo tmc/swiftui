@@ -47,15 +47,6 @@ type benchInterval struct {
 	High float64
 }
 
-type latencySpread struct {
-	Service string
-	Min     float64
-	Q1      float64
-	Median  float64
-	Q3      float64
-	Max     float64
-}
-
 func main() {
 	section := swiftui.NewIntState(0)
 	if err := swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
@@ -228,9 +219,9 @@ func opsScreen() swiftui.View {
 				chartView(backlogChart(), tallChart),
 			),
 			compactCard(
-				"Latency Envelope By Service",
-				"Native box plots summarize spread per service with a reference line for the p95 SLO.",
-				"BoxPlotMark, quartiles, category y-axis, DurationFormat, ReferenceLineX.",
+				latencyEnvelopeTitle,
+				latencyEnvelopeSummary,
+				latencyEnvelopeFeatures,
 				chartView(latencySpreadChart(), tallChart),
 			),
 			coverageBand(
@@ -1094,12 +1085,7 @@ func latencyChart() charts.ChartView {
 }
 
 func latencySpreadChart() charts.ChartView {
-	data := []latencySpread{
-		{Service: "router", Min: 28, Q1: 41, Median: 57, Q3: 78, Max: 119},
-		{Service: "decoder", Min: 34, Q1: 62, Median: 88, Q3: 131, Max: 192},
-		{Service: "retrieval", Min: 22, Q1: 31, Median: 49, Q3: 73, Max: 118},
-		{Service: "reranker", Min: 41, Q1: 78, Median: 109, Q3: 151, Max: 234},
-	}
+	data := latencyEnvelopeData()
 	marks := make([]charts.Mark, 0, len(data)+1)
 	for _, item := range data {
 		marks = append(marks, charts.BoxPlotMark(
