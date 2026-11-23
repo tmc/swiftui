@@ -36,7 +36,17 @@ public protocol ScaleDomain {
   func _makeScaleDomain() -> Charts._ScaleDomainOutputs
 }
 
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public struct _ScaleRangeOutputs<VisualValue> {
+}
+@available(iOS 16.0, macOS 13.0, tvOS 16.0, watchOS 9.0, *)
+public protocol ScaleRange {
+  associatedtype VisualValue
+  func _makeScaleRange() -> Charts._ScaleRangeOutputs<Self.VisualValue>
+}
+
 @available(macOS 13.0, *)
 extension SwiftUICore.View {
+  nonisolated public func chartForegroundStyleScale<Domain, Range>(domain: Domain, range: Range, type: Charts.ScaleType? = nil) -> some SwiftUICore.View where Domain : Charts.ScaleDomain, Range : Charts.ScaleRange, Range.VisualValue : SwiftUICore.ShapeStyle
   nonisolated public func chartYScale<Domain>(domain: Domain, type: Charts.ScaleType? = nil) -> some SwiftUICore.View where Domain : Charts.ScaleDomain
 }

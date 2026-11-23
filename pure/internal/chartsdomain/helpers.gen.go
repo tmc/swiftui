@@ -13,6 +13,57 @@ import (
 	"github.com/tmc/swiftgo/swiftruntime"
 )
 
+func associatedMetadata(rt *swiftruntime.Runtime, typ swiftruntime.Type, protoName, baseName, memberName string) (swiftruntime.Type, error) {
+	pt, err := rt.ProtocolBySymbol(protoName)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	wt, err := typ.WitnessTable(pt)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	base, err := rt.Symbol(baseName)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	member, err := rt.Symbol(memberName)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	fn, err := rt.Symbol("swift_getAssociatedTypeWitness")
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	words := []swiftcall.Arg{swiftcall.Int(0), swiftcall.Int(wt), swiftcall.Int(typ.Pointer()), swiftcall.Int(base), swiftcall.Int(member)}
+	result, err := swiftcall.Invoke(fn, 0, 0, words)
+	if err != nil {
+		return swiftruntime.Type{}, err
+	}
+	if result.R1 == 0 || result.R2 != 0 {
+		return swiftruntime.Type{}, fmt.Errorf("incomplete associated type metadata")
+	}
+	return rt.TypeFromPointer(result.R1)
+}
+
+func associatedWitnessWord(rt *swiftruntime.Runtime, name string, args ...uintptr) (uintptr, error) {
+	fn, err := rt.Symbol(name)
+	if err != nil {
+		return 0, err
+	}
+	words := make([]swiftcall.Arg, len(args))
+	for i, arg := range args {
+		words[i] = swiftcall.Int(arg)
+	}
+	result, err := swiftcall.Invoke(fn, 0, 0, words)
+	if err != nil {
+		return 0, err
+	}
+	if result.R1 == 0 {
+		return 0, fmt.Errorf("missing associated metadata witness")
+	}
+	return result.R1, nil
+}
+
 func (l *Library) callIndirectValue(plan swiftcall.Plan, accessor string, self uintptr, args []swiftcall.Arg) (*swiftgo.Value, error) {
 	bp, err := l.bind(plan)
 	if err != nil {

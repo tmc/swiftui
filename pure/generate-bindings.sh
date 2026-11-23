@@ -2,7 +2,7 @@
 set -euo pipefail
 
 swiftgen_commit=354398cf6e04538fcfa8e67dbfa0646d10f2bd16
-charts_swiftgen_commit=58c98271bb84fed719ca819a30bf249c35f39d6e
+charts_swiftgen_commit=9ac191f0afe1257c0a84afd0cd302bf66c49f77d
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
@@ -72,7 +72,7 @@ stage=$temp/bindings
     "$temp/charts-swiftgen-bin" gen -framework Charts -import CoreFoundation -import SwiftUI -protocol Charts.ChartContent \
         -type Chart,PointMark,LineMark,AnyChartContent,PlottableValue,Chart3D,SurfacePlot,BarMark,MarkDimension,MarkStackingMethod,RuleMark,RectangleMark \
         -pkg chartsbind -name-map "$module_dir/charts-name-reservations.json" -out-dir "$stage"
-    # Scope the View protocol extension to the categorical scale. Loading all
+    # Scope the View protocol extensions to the supported scales. Loading all
     # Charts View extensions would widen the independent Charts catalogue.
     "$temp/charts-swiftgen-bin" gen -framework Charts -interface "$module_dir/testdata/charts-domain.swiftinterface" \
         -image /System/Library/Frameworks/Charts.framework/Charts -import SwiftUI \

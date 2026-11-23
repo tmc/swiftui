@@ -69,6 +69,17 @@ func (l *Library) ScaleDomainProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s6Charts11ScaleDomainMp")
 }
 
+// ScaleRange is the Go constraint interface for Swift Charts.ScaleRange conformers.
+type ScaleRange interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// ScaleRangeProtocol returns the Swift protocol descriptor for Charts.ScaleRange.
+func (l *Library) ScaleRangeProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s6Charts10ScaleRangeMp")
+}
+
 // View is the Go constraint interface for Swift SwiftUICore.View conformers.
 type View interface {
 	SwiftValue() *swiftgo.Value
