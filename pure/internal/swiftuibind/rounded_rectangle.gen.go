@@ -88,13 +88,13 @@ var planRoundedRectangleTypeNewCornerSize = swiftcall.Plan{
 }
 
 // NewCornerSize calls Swift RoundedRectangle.init(cornerSize:style:).
-func (t RoundedRectangleType) NewCornerSize(cornerSize CGSize, style *RoundedCornerStyle) *RoundedRectangle {
+func (t RoundedRectangleType) NewCornerSize(cornerSize CGSize, style RoundedCornerStyle) *RoundedRectangle {
 	swiftgenResult0, swiftgenErr := t.swiftgenCallNewCornerSize(cornerSize, style)
 	t.lib.recordError(swiftgenErr)
 	return swiftgenResult0
 }
 
-func (t RoundedRectangleType) swiftgenCallNewCornerSize(cornerSize CGSize, style *RoundedCornerStyle) (*RoundedRectangle, error) {
+func (t RoundedRectangleType) swiftgenCallNewCornerSize(cornerSize CGSize, style RoundedCornerStyle) (*RoundedRectangle, error) {
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -103,31 +103,32 @@ func (t RoundedRectangleType) swiftgenCallNewCornerSize(cornerSize CGSize, style
 		return nil, err
 	}
 	called := false
-	if style == nil || style.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	if _, err := style.val.PointerFor(t.lib.lib); err != nil {
-		return nil, err
-	}
-	vcopy1, err := style.val.Clone()
+	enumArg1, err := t.lib.enumTagRoundedCornerStyle(style)
 	if err != nil {
 		return nil, err
 	}
-	vptr1, err := vcopy1.Pointer()
+	enumType1, err := t.lib.lib.TypeByAccessor("$s7SwiftUI18RoundedCornerStyleOMa")
 	if err != nil {
-		_ = vcopy1.Close()
+		return nil, err
+	}
+	enumValue1, err := swiftruntime.NewManagedValue(enumType1)
+	if err != nil {
+		return nil, err
+	}
+	if err := enumValue1.InjectEnumTag(enumArg1); err != nil {
+		enumValue1.Discard()
 		return nil, err
 	}
 	defer func() {
-		if !called {
-			_ = vcopy1.Close()
+		if called {
+			enumValue1.Discard()
 		} else {
-			vcopy1.Discard()
+			_ = enumValue1.Destroy()
 		}
 	}()
 	args := []swiftcall.Arg{
 		{Lo: uintptr(math.Float64bits(cornerSize.Width)), Hi: uintptr(math.Float64bits(cornerSize.Height)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
-		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(uintptr(enumValue1.Pointer())),
 	}
 	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI16RoundedRectangleVMa")
 	if err != nil {
@@ -146,7 +147,7 @@ func (t RoundedRectangleType) swiftgenCallNewCornerSize(cornerSize CGSize, style
 }
 
 // NewRoundedRectangleCornerSize calls Swift RoundedRectangle.init(cornerSize:style:).
-func NewRoundedRectangleCornerSize(cornerSize CGSize, style *RoundedCornerStyle) *RoundedRectangle {
+func NewRoundedRectangleCornerSize(cornerSize CGSize, style RoundedCornerStyle) *RoundedRectangle {
 	return Default().RoundedRectangle().NewCornerSize(cornerSize, style)
 }
 
@@ -161,13 +162,13 @@ var planRoundedRectangleTypeNewCornerRadius = swiftcall.Plan{
 }
 
 // NewCornerRadius calls Swift RoundedRectangle.init(cornerRadius:style:).
-func (t RoundedRectangleType) NewCornerRadius(cornerRadius float64, style *RoundedCornerStyle) *RoundedRectangle {
+func (t RoundedRectangleType) NewCornerRadius(cornerRadius float64, style RoundedCornerStyle) *RoundedRectangle {
 	swiftgenResult0, swiftgenErr := t.swiftgenCallNewCornerRadius(cornerRadius, style)
 	t.lib.recordError(swiftgenErr)
 	return swiftgenResult0
 }
 
-func (t RoundedRectangleType) swiftgenCallNewCornerRadius(cornerRadius float64, style *RoundedCornerStyle) (*RoundedRectangle, error) {
+func (t RoundedRectangleType) swiftgenCallNewCornerRadius(cornerRadius float64, style RoundedCornerStyle) (*RoundedRectangle, error) {
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -176,31 +177,32 @@ func (t RoundedRectangleType) swiftgenCallNewCornerRadius(cornerRadius float64, 
 		return nil, err
 	}
 	called := false
-	if style == nil || style.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	if _, err := style.val.PointerFor(t.lib.lib); err != nil {
-		return nil, err
-	}
-	vcopy1, err := style.val.Clone()
+	enumArg1, err := t.lib.enumTagRoundedCornerStyle(style)
 	if err != nil {
 		return nil, err
 	}
-	vptr1, err := vcopy1.Pointer()
+	enumType1, err := t.lib.lib.TypeByAccessor("$s7SwiftUI18RoundedCornerStyleOMa")
 	if err != nil {
-		_ = vcopy1.Close()
+		return nil, err
+	}
+	enumValue1, err := swiftruntime.NewManagedValue(enumType1)
+	if err != nil {
+		return nil, err
+	}
+	if err := enumValue1.InjectEnumTag(enumArg1); err != nil {
+		enumValue1.Discard()
 		return nil, err
 	}
 	defer func() {
-		if !called {
-			_ = vcopy1.Close()
+		if called {
+			enumValue1.Discard()
 		} else {
-			vcopy1.Discard()
+			_ = enumValue1.Destroy()
 		}
 	}()
 	args := []swiftcall.Arg{
 		swiftcall.Float64(cornerRadius),
-		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(uintptr(enumValue1.Pointer())),
 	}
 	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI16RoundedRectangleVMa")
 	if err != nil {
@@ -219,7 +221,7 @@ func (t RoundedRectangleType) swiftgenCallNewCornerRadius(cornerRadius float64, 
 }
 
 // NewRoundedRectangleCornerRadius calls Swift RoundedRectangle.init(cornerRadius:style:).
-func NewRoundedRectangleCornerRadius(cornerRadius float64, style *RoundedCornerStyle) *RoundedRectangle {
+func NewRoundedRectangleCornerRadius(cornerRadius float64, style RoundedCornerStyle) *RoundedRectangle {
 	return Default().RoundedRectangle().NewCornerRadius(cornerRadius, style)
 }
 

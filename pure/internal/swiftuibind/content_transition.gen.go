@@ -5,7 +5,10 @@
 package swiftui
 
 import (
+	"runtime"
+
 	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
 
@@ -71,4 +74,82 @@ func (v *ContentTransition) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
 	return v.val.Type(), nil
+}
+
+var planContentTransitionTypeSymbolEffect = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI17ContentTransitionV12symbolEffect_7optionsACx_7Symbols06SymbolF7OptionsVtAF0cdiF0RzAF0iF0RzlFZ",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// SymbolEffect calls Swift method SwiftUICore.ContentTransition.symbolEffect(_:options:). Swift marker constraints are required on input types (Symbols.ContentTransitionSymbolEffect).
+func (t ContentTransitionType) SymbolEffect[T SymbolEffect](effect T, options *SymbolEffectOptions) (*ContentTransition, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planContentTransitionTypeSymbolEffect)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := effect.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	if options == nil || options.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := options.val.PointerFor(t.lib.lib)
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(vptr1)),
+	}
+	genMeta0, err := effect.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$s7Symbols12SymbolEffectMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI17ContentTransitionVMa")
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.callBoundIndirectValue(bp, nil, retType, args, hidden...)
+	runtime.KeepAlive(gval0)
+	runtime.KeepAlive(options.val)
+	if err != nil {
+		return nil, err
+	}
+	return &ContentTransition{lib: t.lib, val: retVal}, nil
+}
+
+// ContentTransitionSymbolEffect calls Swift method SwiftUICore.ContentTransition.symbolEffect(_:options:). Swift marker constraints are required on input types (Symbols.ContentTransitionSymbolEffect).
+func ContentTransitionSymbolEffect[T SymbolEffect](effect T, options *SymbolEffectOptions) (*ContentTransition, error) {
+	return Default().ContentTransition().SymbolEffect[T](effect, options)
 }

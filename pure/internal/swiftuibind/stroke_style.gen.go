@@ -94,13 +94,13 @@ var planStrokeStyleTypeNewLineWidthLineCapLineJoinMiterLimitDashDashPhase = swif
 }
 
 // NewLineWidthLineCapLineJoinMiterLimitDashDashPhase calls Swift StrokeStyle.init(lineWidth:lineCap:lineJoin:miterLimit:dash:dashPhase:).
-func (t StrokeStyleType) NewLineWidthLineCapLineJoinMiterLimitDashDashPhase(lineWidth float64, lineCap *CGLineCap, lineJoin *CGLineJoin, miterLimit float64, dash []float64, dashPhase float64) *StrokeStyle {
+func (t StrokeStyleType) NewLineWidthLineCapLineJoinMiterLimitDashDashPhase(lineWidth float64, lineCap int32, lineJoin int32, miterLimit float64, dash []float64, dashPhase float64) *StrokeStyle {
 	swiftgenResult0, swiftgenErr := t.swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDashDashPhase(lineWidth, lineCap, lineJoin, miterLimit, dash, dashPhase)
 	t.lib.recordError(swiftgenErr)
 	return swiftgenResult0
 }
 
-func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDashDashPhase(lineWidth float64, lineCap *CGLineCap, lineJoin *CGLineJoin, miterLimit float64, dash []float64, dashPhase float64) (*StrokeStyle, error) {
+func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDashDashPhase(lineWidth float64, lineCap int32, lineJoin int32, miterLimit float64, dash []float64, dashPhase float64) (*StrokeStyle, error) {
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -109,20 +109,6 @@ func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDashDa
 		return nil, err
 	}
 	called := false
-	if lineCap == nil || lineCap.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr1, err := lineCap.val.PointerFor(t.lib.lib)
-	if err != nil {
-		return nil, err
-	}
-	if lineJoin == nil || lineJoin.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr2, err := lineJoin.val.PointerFor(t.lib.lib)
-	if err != nil {
-		return nil, err
-	}
 	arrB4, err := t.lib.lib.ArrayBuilder("Sd")
 	if err != nil {
 		return nil, err
@@ -142,8 +128,8 @@ func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDashDa
 	}()
 	args := []swiftcall.Arg{
 		swiftcall.Float64(lineWidth),
-		swiftcall.Uint32(*(*uint32)(vptr1)),
-		swiftcall.Uint32(*(*uint32)(vptr2)),
+		swiftcall.Int32(lineCap),
+		swiftcall.Int32(lineJoin),
 		swiftcall.Float64(miterLimit),
 		swiftcall.Int(arrArg4.Word()),
 		swiftcall.Float64(dashPhase),
@@ -158,8 +144,6 @@ func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDashDa
 		_, callErr := bp.Execute(0, uintptr(dst), args)
 		return callErr
 	})
-	runtime.KeepAlive(lineCap.val)
-	runtime.KeepAlive(lineJoin.val)
 	if err != nil {
 		return nil, err
 	}
@@ -167,7 +151,7 @@ func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDashDa
 }
 
 // NewStrokeStyleLineWidthLineCapLineJoinMiterLimitDashDashPhase calls Swift StrokeStyle.init(lineWidth:lineCap:lineJoin:miterLimit:dash:dashPhase:).
-func NewStrokeStyleLineWidthLineCapLineJoinMiterLimitDashDashPhase(lineWidth float64, lineCap *CGLineCap, lineJoin *CGLineJoin, miterLimit float64, dash []float64, dashPhase float64) *StrokeStyle {
+func NewStrokeStyleLineWidthLineCapLineJoinMiterLimitDashDashPhase(lineWidth float64, lineCap int32, lineJoin int32, miterLimit float64, dash []float64, dashPhase float64) *StrokeStyle {
 	return Default().StrokeStyle().NewLineWidthLineCapLineJoinMiterLimitDashDashPhase(lineWidth, lineCap, lineJoin, miterLimit, dash, dashPhase)
 }
 
@@ -186,13 +170,13 @@ var planStrokeStyleTypeNewLineWidthLineCapLineJoinMiterLimitDash = swiftcall.Pla
 }
 
 // NewLineWidthLineCapLineJoinMiterLimitDash calls Swift StrokeStyle.init(lineWidth:lineCap:lineJoin:miterLimit:dash:dashPhase:) with trailing default.
-func (t StrokeStyleType) NewLineWidthLineCapLineJoinMiterLimitDash(lineWidth float64, lineCap *CGLineCap, lineJoin *CGLineJoin, miterLimit float64, dash []float64) *StrokeStyle {
+func (t StrokeStyleType) NewLineWidthLineCapLineJoinMiterLimitDash(lineWidth float64, lineCap int32, lineJoin int32, miterLimit float64, dash []float64) *StrokeStyle {
 	swiftgenResult0, swiftgenErr := t.swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDash(lineWidth, lineCap, lineJoin, miterLimit, dash)
 	t.lib.recordError(swiftgenErr)
 	return swiftgenResult0
 }
 
-func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDash(lineWidth float64, lineCap *CGLineCap, lineJoin *CGLineJoin, miterLimit float64, dash []float64) (*StrokeStyle, error) {
+func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDash(lineWidth float64, lineCap int32, lineJoin int32, miterLimit float64, dash []float64) (*StrokeStyle, error) {
 	var _swiftDefault5 float64 = 0.000000e+00
 	if err := t.lib.ready(); err != nil {
 		return nil, err
@@ -202,20 +186,6 @@ func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDash(l
 		return nil, err
 	}
 	called := false
-	if lineCap == nil || lineCap.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr1, err := lineCap.val.PointerFor(t.lib.lib)
-	if err != nil {
-		return nil, err
-	}
-	if lineJoin == nil || lineJoin.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr2, err := lineJoin.val.PointerFor(t.lib.lib)
-	if err != nil {
-		return nil, err
-	}
 	arrB4, err := t.lib.lib.ArrayBuilder("Sd")
 	if err != nil {
 		return nil, err
@@ -235,8 +205,8 @@ func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDash(l
 	}()
 	args := []swiftcall.Arg{
 		swiftcall.Float64(lineWidth),
-		swiftcall.Uint32(*(*uint32)(vptr1)),
-		swiftcall.Uint32(*(*uint32)(vptr2)),
+		swiftcall.Int32(lineCap),
+		swiftcall.Int32(lineJoin),
 		swiftcall.Float64(miterLimit),
 		swiftcall.Int(arrArg4.Word()),
 		swiftcall.Float64(_swiftDefault5),
@@ -251,8 +221,6 @@ func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDash(l
 		_, callErr := bp.Execute(0, uintptr(dst), args)
 		return callErr
 	})
-	runtime.KeepAlive(lineCap.val)
-	runtime.KeepAlive(lineJoin.val)
 	if err != nil {
 		return nil, err
 	}
@@ -260,7 +228,7 @@ func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDash(l
 }
 
 // NewStrokeStyleLineWidthLineCapLineJoinMiterLimitDash calls Swift StrokeStyle.init(lineWidth:lineCap:lineJoin:miterLimit:dash:dashPhase:) with trailing default.
-func NewStrokeStyleLineWidthLineCapLineJoinMiterLimitDash(lineWidth float64, lineCap *CGLineCap, lineJoin *CGLineJoin, miterLimit float64, dash []float64) *StrokeStyle {
+func NewStrokeStyleLineWidthLineCapLineJoinMiterLimitDash(lineWidth float64, lineCap int32, lineJoin int32, miterLimit float64, dash []float64) *StrokeStyle {
 	return Default().StrokeStyle().NewLineWidthLineCapLineJoinMiterLimitDash(lineWidth, lineCap, lineJoin, miterLimit, dash)
 }
 

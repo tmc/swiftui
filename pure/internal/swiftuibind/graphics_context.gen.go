@@ -383,7 +383,7 @@ var planGraphicsContextSetTransform = swiftcall.Plan{
 }
 
 // SetTransform writes Swift property GraphicsContext.transform.
-func (v *GraphicsContext) SetTransform(newValue *CGAffineTransform) {
+func (v *GraphicsContext) SetTransform(newValue CGAffineTransform) {
 	if v == nil || v.val == nil {
 		return
 	}
@@ -394,25 +394,20 @@ func (v *GraphicsContext) SetTransform(newValue *CGAffineTransform) {
 	if err != nil {
 		return
 	}
-	if newValue == nil || newValue.val == nil {
-		return
-	}
-	vptr0, err := newValue.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return
-	}
+	var pin0 runtime.Pinner
+	pin0.Pin(&newValue)
+	defer pin0.Unpin()
 	args := []swiftcall.Arg{
-		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&newValue))),
 	}
 	_, err = bp.ExecuteOn(v.val, 0, args)
-	runtime.KeepAlive(newValue.val)
 	if err != nil {
 		return
 	}
 }
 
 // SetTransform writes Swift property GraphicsContext.transform.
-func (v *BorrowedGraphicsContext) SetTransform(newValue *CGAffineTransform) {
+func (v *BorrowedGraphicsContext) SetTransform(newValue CGAffineTransform) {
 	if v == nil || v.storage == nil {
 		return
 	}
@@ -431,18 +426,13 @@ func (v *BorrowedGraphicsContext) SetTransform(newValue *CGAffineTransform) {
 	if err != nil {
 		return
 	}
-	if newValue == nil || newValue.val == nil {
-		return
-	}
-	vptr0, err := newValue.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return
-	}
+	var pin0 runtime.Pinner
+	pin0.Pin(&newValue)
+	defer pin0.Unpin()
 	args := []swiftcall.Arg{
-		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&newValue))),
 	}
 	_, err = bp.Execute(uintptr(borrowedSelf), 0, args)
-	runtime.KeepAlive(newValue.val)
 	if err != nil {
 		return
 	}
@@ -458,34 +448,34 @@ var planGraphicsContextTransform = swiftcall.Plan{
 }
 
 // Transform reads Swift property GraphicsContext.transform.
-func (v *GraphicsContext) Transform() *CGAffineTransform {
+func (v *GraphicsContext) Transform() CGAffineTransform {
 	if v == nil || v.val == nil {
-		return nil
+		return CGAffineTransform{}
 	}
 	if err := v.lib.ready(); err != nil {
-		return nil
+		return CGAffineTransform{}
 	}
 	bp, err := v.lib.bind(planGraphicsContextTransform)
 	if err != nil {
-		return nil
+		return CGAffineTransform{}
 	}
 	vptr0, err := v.val.PointerFor(v.lib.lib)
 	if err != nil {
-		return nil
+		return CGAffineTransform{}
 	}
 	args := []swiftcall.Arg{
 		swiftcall.Int(*(*uintptr)(vptr0)),
 	}
-	retType, err := v.lib.lib.TypeByAccessor("$sSo17CGAffineTransformVMa")
-	if err != nil {
-		return nil
-	}
-	retVal, err := v.lib.callBoundIndirectValue(bp, nil, retType, args)
+	var result CGAffineTransform
+	var resultPin runtime.Pinner
+	resultPin.Pin(&result)
+	defer resultPin.Unpin()
+	_, err = bp.Execute(0, uintptr(unsafe.Pointer(&result)), args)
 	runtime.KeepAlive(v.val)
 	if err != nil {
-		return nil
+		return CGAffineTransform{}
 	}
-	return &CGAffineTransform{lib: v.lib, val: retVal}
+	return result
 }
 
 var planGraphicsContextScaleBy = swiftcall.Plan{
@@ -677,7 +667,7 @@ var planGraphicsContextConcatenate = swiftcall.Plan{
 }
 
 // Concatenate calls Swift method GraphicsContext.concatenate(_:).
-func (v *GraphicsContext) Concatenate(matrix *CGAffineTransform) {
+func (v *GraphicsContext) Concatenate(matrix CGAffineTransform) {
 	if v == nil || v.val == nil {
 		return
 	}
@@ -688,25 +678,20 @@ func (v *GraphicsContext) Concatenate(matrix *CGAffineTransform) {
 	if err != nil {
 		return
 	}
-	if matrix == nil || matrix.val == nil {
-		return
-	}
-	vptr0, err := matrix.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return
-	}
+	var pin0 runtime.Pinner
+	pin0.Pin(&matrix)
+	defer pin0.Unpin()
 	args := []swiftcall.Arg{
-		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&matrix))),
 	}
 	_, err = bp.ExecuteOn(v.val, 0, args)
-	runtime.KeepAlive(matrix.val)
 	if err != nil {
 		return
 	}
 }
 
 // Concatenate calls Swift method GraphicsContext.concatenate(_:).
-func (v *BorrowedGraphicsContext) Concatenate(matrix *CGAffineTransform) {
+func (v *BorrowedGraphicsContext) Concatenate(matrix CGAffineTransform) {
 	if v == nil || v.storage == nil {
 		return
 	}
@@ -725,18 +710,13 @@ func (v *BorrowedGraphicsContext) Concatenate(matrix *CGAffineTransform) {
 	if err != nil {
 		return
 	}
-	if matrix == nil || matrix.val == nil {
-		return
-	}
-	vptr0, err := matrix.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return
-	}
+	var pin0 runtime.Pinner
+	pin0.Pin(&matrix)
+	defer pin0.Unpin()
 	args := []swiftcall.Arg{
-		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&matrix))),
 	}
 	_, err = bp.Execute(uintptr(borrowedSelf), 0, args)
-	runtime.KeepAlive(matrix.val)
 	if err != nil {
 		return
 	}

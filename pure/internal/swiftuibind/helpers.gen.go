@@ -288,6 +288,14 @@ func lendValueBuilder[T SwiftValue](builder ValueBuilder[T]) (*swiftclosure.Esca
 	return closure, fallback, nil
 }
 
+// SwiftOptional passes an optional generic value. Value supplies the Swift
+// type metadata even when Present is false. Value must be live and owned by
+// the receiving library. Set Present for Optional.some.
+type SwiftOptional[T SwiftValue] struct {
+	Value   T
+	Present bool
+}
+
 func decodeStringResult(r1, r2 uintptr, release bool) (string, error) {
 	sret := swiftstring.String{CountAndFlags: uint64(r1), Object: r2}
 	text, err := sret.GoString()

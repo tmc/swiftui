@@ -628,7 +628,6 @@ func (t ImageType) NewStringBundle(name string) *Image {
 }
 
 func (t ImageType) swiftgenCallNewStringBundle(name string) (*Image, error) {
-	var _swiftDefault1 *Bundle = nil
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -650,14 +649,7 @@ func (t ImageType) swiftgenCallNewStringBundle(name string) (*Image, error) {
 	if err != nil {
 		return nil, err
 	}
-	var optVal1 *swiftgo.Value
-	if _swiftDefault1 != nil {
-		if _swiftDefault1.val == nil {
-			return nil, swiftgo.ErrClosed
-		}
-		optVal1 = _swiftDefault1.val
-	}
-	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -844,7 +836,6 @@ func (t ImageType) NewLabel(name string, label *Text) *Image {
 }
 
 func (t ImageType) swiftgenCallNewLabel(name string, label *Text) (*Image, error) {
-	var _swiftDefault1 *Bundle = nil
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -866,14 +857,7 @@ func (t ImageType) swiftgenCallNewLabel(name string, label *Text) (*Image, error
 	if err != nil {
 		return nil, err
 	}
-	var optVal1 *swiftgo.Value
-	if _swiftDefault1 != nil {
-		if _swiftDefault1.val == nil {
-			return nil, swiftgo.ErrClosed
-		}
-		optVal1 = _swiftDefault1.val
-	}
-	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1058,7 +1042,6 @@ func (t ImageType) NewDecorative(name string) *Image {
 }
 
 func (t ImageType) swiftgenCallNewDecorative(name string) (*Image, error) {
-	var _swiftDefault1 *Bundle = nil
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -1080,14 +1063,7 @@ func (t ImageType) swiftgenCallNewDecorative(name string) (*Image, error) {
 	if err != nil {
 		return nil, err
 	}
-	var optVal1 *swiftgo.Value
-	if _swiftDefault1 != nil {
-		if _swiftDefault1.val == nil {
-			return nil, swiftgo.ErrClosed
-		}
-		optVal1 = _swiftDefault1.val
-	}
-	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1533,7 +1509,6 @@ func (t ImageType) NewVariableValue(name string, variableValue *float64) *Image 
 }
 
 func (t ImageType) swiftgenCallNewVariableValue(name string, variableValue *float64) (*Image, error) {
-	var _swiftDefault2 *Bundle = nil
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -1560,14 +1535,7 @@ func (t ImageType) swiftgenCallNewVariableValue(name string, variableValue *floa
 	if err != nil {
 		return nil, err
 	}
-	var optVal2 *swiftgo.Value
-	if _swiftDefault2 != nil {
-		if _swiftDefault2.val == nil {
-			return nil, swiftgo.ErrClosed
-		}
-		optVal2 = _swiftDefault2.val
-	}
-	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, optVal2)
+	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1736,7 +1704,6 @@ func (t ImageType) NewDecorativeVariableValue(name string, variableValue *float6
 }
 
 func (t ImageType) swiftgenCallNewDecorativeVariableValue(name string, variableValue *float64) (*Image, error) {
-	var _swiftDefault2 *Bundle = nil
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -1763,14 +1730,7 @@ func (t ImageType) swiftgenCallNewDecorativeVariableValue(name string, variableV
 	if err != nil {
 		return nil, err
 	}
-	var optVal2 *swiftgo.Value
-	if _swiftDefault2 != nil {
-		if _swiftDefault2.val == nil {
-			return nil, swiftgo.ErrClosed
-		}
-		optVal2 = _swiftDefault2.val
-	}
-	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, optVal2)
+	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, nil)
 	if err != nil {
 		return nil, err
 	}

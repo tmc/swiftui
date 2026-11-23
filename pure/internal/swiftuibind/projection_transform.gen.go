@@ -487,13 +487,13 @@ var planProjectionTransformTypeNewCGAffineTransform = swiftcall.Plan{
 }
 
 // NewCGAffineTransform calls Swift ProjectionTransform.init(_:).
-func (t ProjectionTransformType) NewCGAffineTransform(m *CGAffineTransform) *ProjectionTransform {
+func (t ProjectionTransformType) NewCGAffineTransform(m CGAffineTransform) *ProjectionTransform {
 	swiftgenResult0, swiftgenErr := t.swiftgenCallNewCGAffineTransform(m)
 	t.lib.recordError(swiftgenErr)
 	return swiftgenResult0
 }
 
-func (t ProjectionTransformType) swiftgenCallNewCGAffineTransform(m *CGAffineTransform) (*ProjectionTransform, error) {
+func (t ProjectionTransformType) swiftgenCallNewCGAffineTransform(m CGAffineTransform) (*ProjectionTransform, error) {
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -501,22 +501,17 @@ func (t ProjectionTransformType) swiftgenCallNewCGAffineTransform(m *CGAffineTra
 	if err != nil {
 		return nil, err
 	}
-	if m == nil || m.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr0, err := m.val.PointerFor(t.lib.lib)
-	if err != nil {
-		return nil, err
-	}
+	var pin0 runtime.Pinner
+	pin0.Pin(&m)
+	defer pin0.Unpin()
 	args := []swiftcall.Arg{
-		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&m))),
 	}
 	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI19ProjectionTransformVMa")
 	if err != nil {
 		return nil, err
 	}
 	retVal, err := t.lib.callBoundIndirectValue(bp, nil, retType, args)
-	runtime.KeepAlive(m.val)
 	if err != nil {
 		return nil, err
 	}
@@ -524,7 +519,7 @@ func (t ProjectionTransformType) swiftgenCallNewCGAffineTransform(m *CGAffineTra
 }
 
 // NewProjectionTransformCGAffineTransform calls Swift ProjectionTransform.init(_:).
-func NewProjectionTransformCGAffineTransform(m *CGAffineTransform) *ProjectionTransform {
+func NewProjectionTransformCGAffineTransform(m CGAffineTransform) *ProjectionTransform {
 	return Default().ProjectionTransform().NewCGAffineTransform(m)
 }
 
@@ -538,13 +533,13 @@ var planProjectionTransformTypeNewCATransform3D = swiftcall.Plan{
 }
 
 // NewCATransform3D calls Swift ProjectionTransform.init(_:).
-func (t ProjectionTransformType) NewCATransform3D(m *CATransform3D) *ProjectionTransform {
+func (t ProjectionTransformType) NewCATransform3D(m CATransform3D) *ProjectionTransform {
 	swiftgenResult0, swiftgenErr := t.swiftgenCallNewCATransform3D(m)
 	t.lib.recordError(swiftgenErr)
 	return swiftgenResult0
 }
 
-func (t ProjectionTransformType) swiftgenCallNewCATransform3D(m *CATransform3D) (*ProjectionTransform, error) {
+func (t ProjectionTransformType) swiftgenCallNewCATransform3D(m CATransform3D) (*ProjectionTransform, error) {
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -552,22 +547,17 @@ func (t ProjectionTransformType) swiftgenCallNewCATransform3D(m *CATransform3D) 
 	if err != nil {
 		return nil, err
 	}
-	if m == nil || m.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr0, err := m.val.PointerFor(t.lib.lib)
-	if err != nil {
-		return nil, err
-	}
+	var pin0 runtime.Pinner
+	pin0.Pin(&m)
+	defer pin0.Unpin()
 	args := []swiftcall.Arg{
-		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&m))),
 	}
 	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI19ProjectionTransformVMa")
 	if err != nil {
 		return nil, err
 	}
 	retVal, err := t.lib.callBoundIndirectValue(bp, nil, retType, args)
-	runtime.KeepAlive(m.val)
 	if err != nil {
 		return nil, err
 	}
@@ -575,7 +565,7 @@ func (t ProjectionTransformType) swiftgenCallNewCATransform3D(m *CATransform3D) 
 }
 
 // NewProjectionTransformCATransform3D calls Swift ProjectionTransform.init(_:).
-func NewProjectionTransformCATransform3D(m *CATransform3D) *ProjectionTransform {
+func NewProjectionTransformCATransform3D(m CATransform3D) *ProjectionTransform {
 	return Default().ProjectionTransform().NewCATransform3D(m)
 }
 

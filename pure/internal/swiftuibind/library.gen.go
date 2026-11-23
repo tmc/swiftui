@@ -9,10 +9,33 @@ import (
 	"sync"
 	"unsafe"
 
+	"github.com/ebitengine/purego"
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
+
+// Imported reference parameters use the ARC operations witnessed in the
+// compiler probe. Resolve them on first use.
+var importedReferenceARC = sync.OnceValues(func() (importedReferenceOps, error) {
+	var ops importedReferenceOps
+	retain, err := purego.Dlsym(purego.RTLD_DEFAULT, "objc_retain")
+	if err != nil {
+		return ops, err
+	}
+	release, err := purego.Dlsym(purego.RTLD_DEFAULT, "objc_release")
+	if err != nil {
+		return ops, err
+	}
+	purego.RegisterFunc(&ops.retain, retain)
+	purego.RegisterFunc(&ops.release, release)
+	return ops, nil
+})
+
+type importedReferenceOps struct {
+	retain  func(uintptr) uintptr
+	release func(uintptr)
+}
 
 type borrowedInOutStorage struct {
 	mu  sync.Mutex

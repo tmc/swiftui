@@ -5,7 +5,9 @@
 package swiftui
 
 import (
+	"fmt"
 	"runtime"
+	"unsafe"
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
@@ -74,6 +76,48 @@ func (v *EmptyView) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
 	return v.val.Type(), nil
+}
+
+var planEmptyViewTypeNew = swiftcall.Plan{
+	Symbol: "$s7SwiftUI9EmptyViewVACycfC",
+}
+
+// New calls Swift EmptyView.init().
+func (t EmptyViewType) New() *EmptyView {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNew()
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t EmptyViewType) swiftgenCallNew() (*EmptyView, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planEmptyViewTypeNew)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI9EmptyViewVMa")
+	if err != nil {
+		return nil, err
+	}
+	if retType.Layout().Size != 0 {
+		return nil, fmt.Errorf("empty result type has size %d", retType.Layout().Size)
+	}
+	_, err = bp.Execute(0, 0, nil)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(unsafe.Pointer) error { return nil })
+	if err != nil {
+		return nil, err
+	}
+	return &EmptyView{lib: t.lib, val: retVal}, nil
+}
+
+// NewEmptyView calls Swift EmptyView.init().
+func NewEmptyView() *EmptyView {
+	return Default().EmptyView().New()
 }
 
 var planEmptyViewTypeViewListCount = swiftcall.Plan{

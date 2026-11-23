@@ -554,6 +554,50 @@ func (l *Library) enumTagColorRenderingMode(e ColorRenderingMode) (uint32, error
 	}
 }
 
+// RoundedCornerStyleType provides static members and constructors for Swift SwiftUI.RoundedCornerStyle.
+type RoundedCornerStyleType struct {
+	lib *Library
+}
+
+// RoundedCornerStyle returns the static namespace for Swift SwiftUI.RoundedCornerStyle.
+func (l *Library) RoundedCornerStyle() RoundedCornerStyleType {
+	return RoundedCornerStyleType{lib: l}
+}
+
+// RoundedCornerStyle represents the Swift SwiftUI.RoundedCornerStyle enum.
+type RoundedCornerStyle uint8
+
+const (
+	RoundedCornerStyleCircular RoundedCornerStyle = iota
+	RoundedCornerStyleContinuous
+)
+
+// String returns the Swift case name of e.
+func (e RoundedCornerStyle) String() string {
+	switch e {
+	case RoundedCornerStyleCircular:
+		return "circular"
+	case RoundedCornerStyleContinuous:
+		return "continuous"
+	default:
+		return fmt.Sprintf("RoundedCornerStyle(%d)", uint8(e))
+	}
+}
+
+func (l *Library) enumTagRoundedCornerStyle(e RoundedCornerStyle) (uint32, error) {
+	if err := l.ready(); err != nil {
+		return 0, err
+	}
+	switch e {
+	case RoundedCornerStyleCircular:
+		return l.lib.EnumCaseTag("$s7SwiftUI18RoundedCornerStyleO8circularyA2CmFWC")
+	case RoundedCornerStyleContinuous:
+		return l.lib.EnumCaseTag("$s7SwiftUI18RoundedCornerStyleO10continuousyA2CmFWC")
+	default:
+		return 0, fmt.Errorf("swiftui: invalid RoundedCornerStyle value %d", uint8(e))
+	}
+}
+
 // ImageResizingModeType provides static members and constructors for Swift SwiftUI.Image.ResizingMode.
 type ImageResizingModeType struct {
 	lib *Library
@@ -2388,6 +2432,43 @@ func (v ColorRenderingMode) HashValue() (int, error) {
 		return 0, err
 	}
 	selfType, err := l.lib.TypeByAccessor("$s7SwiftUI18ColorRenderingModeOMa")
+	if err != nil {
+		return 0, err
+	}
+	self, err := swiftruntime.NewManagedValue(selfType)
+	if err != nil {
+		return 0, err
+	}
+	if err := self.InjectEnumTag(tag); err != nil {
+		self.Discard()
+		return 0, err
+	}
+	defer self.Destroy()
+	res, err := bp.Execute(uintptr(self.Pointer()), 0, nil)
+	if err != nil {
+		return 0, err
+	}
+	return int(res.R1), nil
+}
+
+var planRoundedCornerStyleHashValue = swiftcall.Plan{
+	Symbol: "$s7SwiftUI18RoundedCornerStyleO9hashValueSivg",
+	Self:   swiftcall.SelfPointer,
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// HashValue reads Swift property RoundedCornerStyle.hashValue.
+func (v RoundedCornerStyle) HashValue() (int, error) {
+	l := Default()
+	tag, err := l.enumTagRoundedCornerStyle(v)
+	if err != nil {
+		return 0, err
+	}
+	bp, err := l.bind(planRoundedCornerStyleHashValue)
+	if err != nil {
+		return 0, err
+	}
+	selfType, err := l.lib.TypeByAccessor("$s7SwiftUI18RoundedCornerStyleOMa")
 	if err != nil {
 		return 0, err
 	}

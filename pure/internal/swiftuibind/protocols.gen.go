@@ -234,6 +234,17 @@ func (l *Library) DisclosureGroupStyleProtocol() (swiftruntime.Protocol, error) 
 	return l.Protocol("$s7SwiftUI20DisclosureGroupStyleMp")
 }
 
+// SymbolEffect is the Go constraint interface for Swift Symbols.SymbolEffect conformers.
+type SymbolEffect interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// SymbolEffectProtocol returns the Swift protocol descriptor for Symbols.SymbolEffect.
+func (l *Library) SymbolEffectProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s7Symbols12SymbolEffectMp")
+}
+
 // NavigationSplitViewStyle is the Go constraint interface for Swift SwiftUI.NavigationSplitViewStyle conformers.
 type NavigationSplitViewStyle interface {
 	SwiftValue() *swiftgo.Value
@@ -309,6 +320,17 @@ type TextFieldStyle interface {
 // TextFieldStyleProtocol returns the Swift protocol descriptor for SwiftUI.TextFieldStyle.
 func (l *Library) TextFieldStyleProtocol() (swiftruntime.Protocol, error) {
 	return l.Protocol("$s7SwiftUI14TextFieldStyleMp")
+}
+
+// LocalizedError is the Go constraint interface for Swift Foundation.LocalizedError conformers.
+type LocalizedError interface {
+	SwiftValue() *swiftgo.Value
+	SwiftType() (swiftruntime.Type, error)
+}
+
+// LocalizedErrorProtocol returns the Swift protocol descriptor for Foundation.LocalizedError.
+func (l *Library) LocalizedErrorProtocol() (swiftruntime.Protocol, error) {
+	return l.Protocol("$s10Foundation14LocalizedErrorMp")
 }
 
 // PresentationSizing is the Go constraint interface for Swift PresentationSizing conformers.

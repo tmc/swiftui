@@ -453,6 +453,89 @@ func FontCaption2() *Font {
 	return Default().Font().Caption2()
 }
 
+var planFontTypeSystemDefault = swiftcall.Plan{
+	Symbol: "$s7SwiftUI4FontV6system_6design6weightA2C9TextStyleO_AC6DesignOSgAC6WeightVSgtFZ",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Count: 2},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// SystemDefault calls Swift method Font.system(_:design:weight:) with defaults.
+func (t FontType) SystemDefault(style *FontTextStyle) (*Font, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planFontTypeSystemDefault)
+	if err != nil {
+		return nil, err
+	}
+	if style == nil || style.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := style.val.PointerFor(t.lib.lib)
+	if err != nil {
+		return nil, err
+	}
+	optElemType1, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontV6DesignOMa")
+	if err != nil {
+		return nil, err
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg1.Destroy()
+	defer runtime.KeepAlive(optarg1)
+	optElemType2, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontV6WeightVMa")
+	if err != nil {
+		return nil, err
+	}
+	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg2.Destroy()
+	defer runtime.KeepAlive(optarg2)
+	if optarg2.Type().Layout().Size != 9 {
+		return nil, fmt.Errorf("optional argument %d does not fit a word and tag", 2)
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(optarg1.Pointer())),
+		{Kind: swiftcall.KindInt, Lo: *(*uintptr)(optarg2.Pointer()), Hi: uintptr(*(*uint8)(unsafe.Add(optarg2.Pointer(), 8)))},
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontVMa")
+	if err != nil {
+		return nil, err
+	}
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(style.val)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Font{lib: t.lib, val: retVal}, nil
+}
+
+// FontSystemDefault calls Swift method Font.system(_:design:weight:) with defaults.
+func FontSystemDefault(style *FontTextStyle) (*Font, error) {
+	return Default().Font().SystemDefault(style)
+}
+
 var planFontItalic = swiftcall.Plan{
 	Symbol: "$s7SwiftUI4FontV6italicACyF",
 	Args: []swiftcall.ArgSpec{
@@ -1861,4 +1944,234 @@ func (t FontType) CustomVerbatimSize(name string, verbatimSize float64) (*Font, 
 // FontCustomVerbatimSize calls Swift method Font._custom(_:verbatimSize:).
 func FontCustomVerbatimSize(name string, verbatimSize float64) (*Font, error) {
 	return Default().Font().CustomVerbatimSize(name, verbatimSize)
+}
+
+var planFontTypeNew = swiftcall.Plan{
+	Symbol: "$s7SwiftUI4FontVyACSo9CTFontRefacfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// New calls Swift Font.init(_:). The caller keeps the foreign reference alive during the call.
+func (t FontType) New(font uintptr) *Font {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNew(font)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t FontType) swiftgenCallNew(font uintptr) (*Font, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planFontTypeNew)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	if font == 0 {
+		return nil, swiftgo.ErrClosed
+	}
+	refOps, err := importedReferenceARC()
+	if err != nil {
+		return nil, err
+	}
+	refArg := refOps.retain(font)
+	defer func() {
+		if !called {
+			refOps.release(refArg)
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(refArg),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		called = false
+	}
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Font{lib: t.lib, val: retVal}, nil
+}
+
+// NewFont calls Swift Font.init(_:).
+func NewFont(font uintptr) *Font {
+	return Default().Font().New(font)
+}
+
+var planFontTypeSystemDefaultSize = swiftcall.Plan{
+	Symbol: "$s7SwiftUI4FontV6system4size6weight6designAC12CoreGraphics7CGFloatV_AC6WeightVSgAC6DesignOSgtFZ",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindFloat, Width: 8, Align: 8, Reg: 0, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// SystemDefaultSize calls Swift method Font.system(size:weight:design:) with defaults.
+func (t FontType) SystemDefaultSize(size float64) (*Font, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planFontTypeSystemDefaultSize)
+	if err != nil {
+		return nil, err
+	}
+	optElemType1, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontV6WeightVMa")
+	if err != nil {
+		return nil, err
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg1.Destroy()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 9 {
+		return nil, fmt.Errorf("optional argument %d does not fit a word and tag", 1)
+	}
+	optElemType2, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontV6DesignOMa")
+	if err != nil {
+		return nil, err
+	}
+	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg2.Destroy()
+	defer runtime.KeepAlive(optarg2)
+	args := []swiftcall.Arg{
+		swiftcall.Float64(size),
+		{Kind: swiftcall.KindInt, Lo: *(*uintptr)(optarg1.Pointer()), Hi: uintptr(*(*uint8)(unsafe.Add(optarg1.Pointer(), 8)))},
+		swiftcall.Int(uintptr(optarg2.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontVMa")
+	if err != nil {
+		return nil, err
+	}
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Font{lib: t.lib, val: retVal}, nil
+}
+
+// FontSystemDefaultSize calls Swift method Font.system(size:weight:design:) with defaults.
+func FontSystemDefaultSize(size float64) (*Font, error) {
+	return Default().Font().SystemDefaultSize(size)
+}
+
+var planFontTypeSystemDefaultSizeWeight = swiftcall.Plan{
+	Symbol: "$s7SwiftUI4FontV6system4size6weight6designAC12CoreGraphics7CGFloatV_AC6WeightVSgAC6DesignOSgtFZ",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindFloat, Width: 8, Align: 8, Reg: 0, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// SystemDefaultSizeWeight calls Swift method Font.system(size:weight:design:) with trailing default.
+func (t FontType) SystemDefaultSizeWeight(size float64, weight *FontWeight) (*Font, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planFontTypeSystemDefaultSizeWeight)
+	if err != nil {
+		return nil, err
+	}
+	optElemType1, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontV6WeightVMa")
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if weight != nil {
+		if weight.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal1 = weight.val
+	}
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg1.Destroy()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 9 {
+		return nil, fmt.Errorf("optional argument %d does not fit a word and tag", 1)
+	}
+	optElemType2, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontV6DesignOMa")
+	if err != nil {
+		return nil, err
+	}
+	optarg2, err := t.lib.lib.WrapOptionalValue(optElemType2, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg2.Destroy()
+	defer runtime.KeepAlive(optarg2)
+	args := []swiftcall.Arg{
+		swiftcall.Float64(size),
+		{Kind: swiftcall.KindInt, Lo: *(*uintptr)(optarg1.Pointer()), Hi: uintptr(*(*uint8)(unsafe.Add(optarg1.Pointer(), 8)))},
+		swiftcall.Int(uintptr(optarg2.Pointer())),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontVMa")
+	if err != nil {
+		return nil, err
+	}
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Font{lib: t.lib, val: retVal}, nil
+}
+
+// FontSystemDefaultSizeWeight calls Swift method Font.system(size:weight:design:) with trailing default.
+func FontSystemDefaultSizeWeight(size float64, weight *FontWeight) (*Font, error) {
+	return Default().Font().SystemDefaultSizeWeight(size, weight)
 }

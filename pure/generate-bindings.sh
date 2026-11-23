@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-swiftgen_commit=354b6dbf29e9b51e1de5c2b09ed62376923fe6bd
+swiftgen_commit=84415aafc9804c7b625b07a6d8d11cbdcc53c887
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
@@ -40,6 +40,7 @@ sed '1d' "$module_dir/swiftui-name-reservations.json" >> "$temp/names.json"
 
 extra_types=ImageRenderer,Glass,GlassEffectTransition,DefaultGlassEffectShape,GlassEffectContainer,GlassButtonStyle,GlassProminentButtonStyle
 extra_types+=,Canvas,GraphicsContext,GraphicsContext.Shading,GraphicsContext.ClipOptions,ColorRenderingMode,FillStyle
+extra_types+=,RoundedCornerStyle,Namespace,Namespace.ID
 sdk_path=$(xcrun --sdk macosx --show-sdk-path)
 avkit_interface=$sdk_path/System/Library/Frameworks/_AVKit_SwiftUI.framework/Modules/_AVKit_SwiftUI.swiftmodule/arm64e-apple-macos.swiftinterface
 stage=$temp/bindings

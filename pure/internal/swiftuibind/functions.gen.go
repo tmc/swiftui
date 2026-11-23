@@ -12705,6 +12705,159 @@ func (l *Library) AlertIsPresentedActionsMessageGenericParamBindingBoolClosureCl
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planAlertIsPresentedError = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE5alert11isPresented5error7actionsQrAA7BindingVySbG_qd__Sgqd_0_yXEt10Foundation14LocalizedErrorRd__AaBRd_0_r0_lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 3, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 7, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 0},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 3},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// AlertIsPresentedError calls Swift method SwiftUICore.View.alert(isPresented:error:actions:).
+func (l *Library) AlertIsPresentedError[SwiftgenSelf View, E LocalizedError, A View](receiver SwiftgenSelf, isPresented *BindingBool, errorArg SwiftOptional[E], actions ValueBuilder[A]) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planAlertIsPresentedError)
+	if err != nil {
+		return nil, err
+	}
+	var lentLoans []interface{ Err() error }
+	if isPresented == nil || isPresented.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := isPresented.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	var vwords0 [4]uintptr
+	copy(unsafe.Slice((*byte)(unsafe.Pointer(&vwords0[0])), 24), unsafe.Slice((*byte)(vptr0), min(isPresented.val.Type().Layout().Size, 24)))
+	optMeta1, err := errorArg.Value.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if errorArg.Present {
+		optVal1 = errorArg.Value.SwiftValue()
+		if optVal1 == nil {
+			return nil, swiftgo.ErrClosed
+		}
+	}
+	optarg1, err := l.lib.WrapOptionalValue(optMeta1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg1.Destroy()
+	defer runtime.KeepAlive(optarg1)
+	carg2, carg2Fallback, err := lendValueBuilder(actions)
+	if err != nil {
+		return nil, err
+	}
+	defer carg2Fallback.Close()
+	defer carg2.Close()
+	lentLoans = append(lentLoans, carg2)
+	args := []swiftcall.Arg{
+		{Lo: vwords0[0], Hi: vwords0[1], W3: vwords0[2], Kind: swiftcall.KindInt},
+		swiftcall.Int(uintptr(optarg1.Pointer())),
+		{Lo: carg2.Function(), Hi: carg2.Context(), Kind: swiftcall.KindInt},
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1 := optMeta1
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta2, err := actions.Fallback.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta2.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 6)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	hidden = append(hidden, genMeta2.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s10Foundation14LocalizedErrorMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	genProto2, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT2, err := genMeta2.WitnessTable(genProto2)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT2)
+	if optMeta1.Pointer() != genMeta1.Pointer() {
+		return nil, fmt.Errorf("optional argument metadata differs from its generic argument")
+	}
+	if carg2Fallback.Type().Pointer() != genMeta2.Pointer() {
+		return nil, fmt.Errorf("swiftgen: builder metadata differs from the generic argument")
+	}
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE5alert11isPresented5error7actionsQrAA7BindingVySbG_qd__Sgqd_0_yXEt10Foundation14LocalizedErrorRd__AaBRd_0_r0_lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(isPresented.val)
+	if err != nil {
+		return nil, err
+	}
+	for _, ln := range lentLoans {
+		if lErr := ln.Err(); lErr != nil {
+			_ = retVal.Close()
+			return nil, lErr
+		}
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planOnCommand = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE9onCommand_7performQr10ObjectiveC8SelectorV_yycSgtF",
 	Self:           swiftcall.SelfPointer,
@@ -25955,6 +26108,109 @@ func (l *Library) Badge[SwiftgenSelf View](receiver SwiftgenSelf, count int) (*S
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planBadgeOptionalGenericParam = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE5badgeyQrqd__SgSyRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// BadgeOptionalGenericParam calls Swift method SwiftUICore.View.badge(_:).
+func (l *Library) BadgeOptionalGenericParam[SwiftgenSelf View, S StringProtocol](receiver SwiftgenSelf, label SwiftOptional[S]) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planBadgeOptionalGenericParam)
+	if err != nil {
+		return nil, err
+	}
+	optMeta0, err := label.Value.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	var optVal0 *swiftgo.Value
+	if label.Present {
+		optVal0 = label.Value.SwiftValue()
+		if optVal0 == nil {
+			return nil, swiftgo.ErrClosed
+		}
+	}
+	optarg0, err := l.lib.WrapOptionalValue(optMeta0, optVal0)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg0.Destroy()
+	defer runtime.KeepAlive(optarg0)
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(optarg0.Pointer())),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1 := optMeta0
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$sSyMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	if optMeta0.Pointer() != genMeta1.Pointer() {
+		return nil, fmt.Errorf("optional argument metadata differs from its generic argument")
+	}
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE5badgeyQrqd__SgSyRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planControlGroupStyle = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE17controlGroupStyleyQrqd__AA07ControleF0Rd__lF",
 	Self:           swiftcall.SelfPointer,
@@ -31683,6 +31939,109 @@ func (l *Library) HelpGenericParam[SwiftgenSelf View, S StringProtocol](receiver
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planListRowBackground = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE17listRowBackgroundyQrqd__SgAaBRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// ListRowBackground calls Swift method SwiftUICore.View.listRowBackground(_:).
+func (l *Library) ListRowBackground[SwiftgenSelf View, V View](receiver SwiftgenSelf, view SwiftOptional[V]) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planListRowBackground)
+	if err != nil {
+		return nil, err
+	}
+	optMeta0, err := view.Value.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	var optVal0 *swiftgo.Value
+	if view.Present {
+		optVal0 = view.Value.SwiftValue()
+		if optVal0 == nil {
+			return nil, swiftgo.ErrClosed
+		}
+	}
+	optarg0, err := l.lib.WrapOptionalValue(optMeta0, optVal0)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg0.Destroy()
+	defer runtime.KeepAlive(optarg0)
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(optarg0.Pointer())),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1 := optMeta0
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	if optMeta0.Pointer() != genMeta1.Pointer() {
+		return nil, fmt.Errorf("optional argument metadata differs from its generic argument")
+	}
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE17listRowBackgroundyQrqd__SgAaBRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planLabelStyle = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE10labelStyleyQrqd__AA05LabelE0Rd__lF",
 	Self:           swiftcall.SelfPointer,
@@ -31764,6 +32123,233 @@ func (l *Library) LabelStyle[SwiftgenSelf View, S LabelStyle](receiver SwiftgenS
 		return nil, err
 	}
 	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE10labelStyleyQrqd__AA05LabelE0Rd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planDraggable = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE9draggable15containerItemID0E9NamespaceQrqd___AA0H0V0G0VSgtSHRd__s8SendableRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Count: 2},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// Draggable calls Swift method SwiftUICore.View.draggable(containerItemID:containerNamespace:). Swift marker constraints are required on input types (Swift.Sendable).
+func (l *Library) Draggable[SwiftgenSelf View, ItemID Hashable](receiver SwiftgenSelf, containerItemID ItemID, containerNamespace *NamespaceID) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planDraggable)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := containerItemID.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	optElemType1, err := l.lib.TypeByAccessor("$s7SwiftUI9NamespaceV2IDVMa")
+	if err != nil {
+		return nil, err
+	}
+	var optVal1 *swiftgo.Value
+	if containerNamespace != nil {
+		if containerNamespace.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal1 = containerNamespace.val
+	}
+	optarg1, err := l.lib.WrapOptionalValue(optElemType1, optVal1)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg1.Destroy()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 9 {
+		return nil, fmt.Errorf("optional argument %d does not fit a word and tag", 1)
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		{Kind: swiftcall.KindInt, Lo: *(*uintptr)(optarg1.Pointer()), Hi: uintptr(*(*uint8)(unsafe.Add(optarg1.Pointer(), 8)))},
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := containerItemID.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$sSHMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE9draggable15containerItemID0E9NamespaceQrqd___AA0H0V0G0VSgtSHRd__s8SendableRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planDraggableDefault = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE9draggable15containerItemID0E9NamespaceQrqd___AA0H0V0G0VSgtSHRd__s8SendableRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Count: 2},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// DraggableDefault calls Swift method SwiftUICore.View.draggable(containerItemID:containerNamespace:) with defaults. Swift marker constraints are required on input types (Swift.Sendable).
+func (l *Library) DraggableDefault[SwiftgenSelf View, ItemID Hashable](receiver SwiftgenSelf, containerItemID ItemID) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planDraggableDefault)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := containerItemID.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	optElemType1, err := l.lib.TypeByAccessor("$s7SwiftUI9NamespaceV2IDVMa")
+	if err != nil {
+		return nil, err
+	}
+	optarg1, err := l.lib.WrapOptionalValue(optElemType1, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg1.Destroy()
+	defer runtime.KeepAlive(optarg1)
+	if optarg1.Type().Layout().Size != 9 {
+		return nil, fmt.Errorf("optional argument %d does not fit a word and tag", 1)
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		{Kind: swiftcall.KindInt, Lo: *(*uintptr)(optarg1.Pointer()), Hi: uintptr(*(*uint8)(unsafe.Add(optarg1.Pointer(), 8)))},
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := containerItemID.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$sSHMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE9draggable15containerItemID0E9NamespaceQrqd___AA0H0V0G0VSgtSHRd__s8SendableRd__lFQOMQ", hidden)
 	if err != nil {
 		return nil, err
 	}
@@ -32064,6 +32650,41 @@ func (l *Library) CGRectGetDebugDescription(receiver CGRect) (string, error) {
 		return "", err
 	}
 	return decodeStringResult(res.R1, res.R2, true)
+}
+
+var planCGAffineTransformEqual = swiftcall.Plan{
+	Symbol: "$sSo17CGAffineTransformV12CoreGraphicsE2eeoiySbAB_ABtFZ",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// CGAffineTransformEqual calls Swift method CoreFoundation.CGAffineTransform.==(lhs:rhs:).
+func (l *Library) CGAffineTransformEqual(lhs CGAffineTransform, rhs CGAffineTransform) (bool, error) {
+	if err := l.ready(); err != nil {
+		return false, err
+	}
+	bp, err := l.bind(planCGAffineTransformEqual)
+	if err != nil {
+		return false, err
+	}
+	var pin0 runtime.Pinner
+	pin0.Pin(&lhs)
+	defer pin0.Unpin()
+	var pin1 runtime.Pinner
+	pin1.Pin(&rhs)
+	defer pin1.Unpin()
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(unsafe.Pointer(&lhs))),
+		swiftcall.Int(uintptr(unsafe.Pointer(&rhs))),
+	}
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		return false, err
+	}
+	return res.R1&1 != 0, nil
 }
 
 var planCGSizeGetCustomMirror = swiftcall.Plan{
@@ -34161,6 +34782,245 @@ func (l *Library) GlassEffectTransitionGlassEffectTransition[SwiftgenSelf View](
 		return callErr
 	})
 	runtime.KeepAlive(transition.val)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planMatchedGeometryEffect = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE21matchedGeometryEffect2id2in10properties6anchor8isSourceQrqd___AA9NamespaceV2IDVAA07MatchedE10PropertiesVAA9UnitPointVSbtSHRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 4, Align: 4, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindFloat, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 3, Stack: -1},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 7, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// MatchedGeometryEffect calls Swift method SwiftUICore.View.matchedGeometryEffect(id:in:properties:anchor:isSource:).
+func (l *Library) MatchedGeometryEffect[SwiftgenSelf View, ID Hashable](receiver SwiftgenSelf, id ID, namespace *NamespaceID, properties *MatchedGeometryProperties, anchor UnitPoint, isSource bool) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planMatchedGeometryEffect)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := id.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	if namespace == nil || namespace.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := namespace.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	if properties == nil || properties.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr2, err := properties.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(*(*uintptr)(vptr1)),
+		swiftcall.Uint32(*(*uint32)(vptr2)),
+		{Lo: uintptr(math.Float64bits(anchor.X)), Hi: uintptr(math.Float64bits(anchor.Y)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
+		swiftcall.Bool(isSource),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := id.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$sSHMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE21matchedGeometryEffect2id2in10properties6anchor8isSourceQrqd___AA9NamespaceV2IDVAA07MatchedE10PropertiesVAA9UnitPointVSbtSHRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	runtime.KeepAlive(namespace.val)
+	runtime.KeepAlive(properties.val)
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planMatchedGeometryEffectDefault = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE21matchedGeometryEffect2id2in10properties6anchor8isSourceQrqd___AA9NamespaceV2IDVAA07MatchedE10PropertiesVAA9UnitPointVSbtSHRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 4, Align: 4, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindFloat, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 3, Stack: -1},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 7, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// MatchedGeometryEffectDefault calls Swift method SwiftUICore.View.matchedGeometryEffect(id:in:properties:anchor:isSource:) with trailing default.
+func (l *Library) MatchedGeometryEffectDefault[SwiftgenSelf View, ID Hashable](receiver SwiftgenSelf, id ID, namespace *NamespaceID, properties *MatchedGeometryProperties, anchor UnitPoint) (*SwiftOpaqueValue, error) {
+	var _swiftDefault4 bool = true
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planMatchedGeometryEffectDefault)
+	if err != nil {
+		return nil, err
+	}
+	gval0 := id.SwiftValue()
+	if gval0 == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr0, err := gval0.Pointer()
+	if err != nil {
+		return nil, err
+	}
+	if namespace == nil || namespace.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := namespace.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	if properties == nil || properties.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr2, err := properties.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(*(*uintptr)(vptr1)),
+		swiftcall.Uint32(*(*uint32)(vptr2)),
+		{Lo: uintptr(math.Float64bits(anchor.X)), Hi: uintptr(math.Float64bits(anchor.Y)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
+		swiftcall.Bool(_swiftDefault4),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := id.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$sSHMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE21matchedGeometryEffect2id2in10properties6anchor8isSourceQrqd___AA9NamespaceV2IDVAA07MatchedE10PropertiesVAA9UnitPointVSbtSHRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(gval0)
+	runtime.KeepAlive(namespace.val)
+	runtime.KeepAlive(properties.val)
 	if err != nil {
 		return nil, err
 	}
@@ -36510,7 +37370,6 @@ var planUnderlineDefault = swiftcall.Plan{
 
 // UnderlineDefault calls Swift method SwiftUICore.View.underline(_:pattern:color:) with trailing default.
 func (l *Library) UnderlineDefault[SwiftgenSelf View](receiver SwiftgenSelf, isActive bool, pattern *TextLineStylePattern) (*SwiftOpaqueValue, error) {
-	var _swiftDefault2 *Color = nil
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
@@ -36529,14 +37388,7 @@ func (l *Library) UnderlineDefault[SwiftgenSelf View](receiver SwiftgenSelf, isA
 	if err != nil {
 		return nil, err
 	}
-	var optVal2 *swiftgo.Value
-	if _swiftDefault2 != nil {
-		if _swiftDefault2.val == nil {
-			return nil, swiftgo.ErrClosed
-		}
-		optVal2 = _swiftDefault2.val
-	}
-	optarg2, err := l.lib.WrapOptionalValue(optElemType2, optVal2)
+	optarg2, err := l.lib.WrapOptionalValue(optElemType2, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -36709,7 +37561,6 @@ var planStrikethroughDefault = swiftcall.Plan{
 
 // StrikethroughDefault calls Swift method SwiftUICore.View.strikethrough(_:pattern:color:) with trailing default.
 func (l *Library) StrikethroughDefault[SwiftgenSelf View](receiver SwiftgenSelf, isActive bool, pattern *TextLineStylePattern) (*SwiftOpaqueValue, error) {
-	var _swiftDefault2 *Color = nil
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
@@ -36728,14 +37579,7 @@ func (l *Library) StrikethroughDefault[SwiftgenSelf View](receiver SwiftgenSelf,
 	if err != nil {
 		return nil, err
 	}
-	var optVal2 *swiftgo.Value
-	if _swiftDefault2 != nil {
-		if _swiftDefault2.val == nil {
-			return nil, swiftgo.ErrClosed
-		}
-		optVal2 = _swiftDefault2.val
-	}
-	optarg2, err := l.lib.WrapOptionalValue(optElemType2, optVal2)
+	optarg2, err := l.lib.WrapOptionalValue(optElemType2, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -37408,7 +38252,7 @@ var planTransformEffect = swiftcall.Plan{
 }
 
 // TransformEffect calls Swift method SwiftUICore.View.transformEffect(_:).
-func (l *Library) TransformEffect[SwiftgenSelf View](receiver SwiftgenSelf, transform *CGAffineTransform) (*SwiftOpaqueValue, error) {
+func (l *Library) TransformEffect[SwiftgenSelf View](receiver SwiftgenSelf, transform CGAffineTransform) (*SwiftOpaqueValue, error) {
 	if err := l.ready(); err != nil {
 		return nil, err
 	}
@@ -37416,15 +38260,11 @@ func (l *Library) TransformEffect[SwiftgenSelf View](receiver SwiftgenSelf, tran
 	if err != nil {
 		return nil, err
 	}
-	if transform == nil || transform.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	vptr0, err := transform.val.PointerFor(l.lib)
-	if err != nil {
-		return nil, err
-	}
+	var pin0 runtime.Pinner
+	pin0.Pin(&transform)
+	defer pin0.Unpin()
 	args := []swiftcall.Arg{
-		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&transform))),
 	}
 	genMeta0, err := receiver.SwiftType()
 	if err != nil {
@@ -37461,7 +38301,6 @@ func (l *Library) TransformEffect[SwiftgenSelf View](receiver SwiftgenSelf, tran
 		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
 		return callErr
 	})
-	runtime.KeepAlive(transform.val)
 	if err != nil {
 		return nil, err
 	}
@@ -40653,6 +41492,119 @@ func (l *Library) LuminanceToAlpha[SwiftgenSelf View](receiver SwiftgenSelf) (*S
 		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), nil, hidden...)
 		return callErr
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planGlassEffectUnion = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE16glassEffectUnion2id9namespaceQrqd__Sg_AA9NamespaceV2IDVtSHRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// GlassEffectUnion calls Swift method SwiftUICore.View.glassEffectUnion(id:namespace:). Call on the macOS main thread. Swift marker constraints are required on input types (Sendable).
+func (l *Library) GlassEffectUnion[SwiftgenSelf View, SwiftgenOpaque0 HashableProtocol](receiver SwiftgenSelf, id SwiftOptional[SwiftgenOpaque0], namespace *NamespaceID) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planGlassEffectUnion)
+	if err != nil {
+		return nil, err
+	}
+	optMeta0, err := id.Value.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	var optVal0 *swiftgo.Value
+	if id.Present {
+		optVal0 = id.Value.SwiftValue()
+		if optVal0 == nil {
+			return nil, swiftgo.ErrClosed
+		}
+	}
+	optarg0, err := l.lib.WrapOptionalValue(optMeta0, optVal0)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg0.Destroy()
+	defer runtime.KeepAlive(optarg0)
+	if namespace == nil || namespace.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := namespace.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(optarg0.Pointer())),
+		swiftcall.Int(*(*uintptr)(vptr1)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1 := optMeta0
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$sSHMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	if optMeta0.Pointer() != genMeta1.Pointer() {
+		return nil, fmt.Errorf("optional argument metadata differs from its generic argument")
+	}
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE16glassEffectUnion2id9namespaceQrqd__Sg_AA9NamespaceV2IDVtSHRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(namespace.val)
 	if err != nil {
 		return nil, err
 	}
@@ -45119,6 +46071,93 @@ func (l *Library) MonospacedDefault[SwiftgenSelf View](receiver SwiftgenSelf) (*
 	return &SwiftOpaqueValue{value: retVal}, nil
 }
 
+var planFontWeightFontWeight = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE10fontWeightyQrAA4FontV0E0VSgF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// FontWeightFontWeight calls Swift method SwiftUICore.View.fontWeight(_:).
+func (l *Library) FontWeightFontWeight[SwiftgenSelf View](receiver SwiftgenSelf, weight *FontWeight) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planFontWeightFontWeight)
+	if err != nil {
+		return nil, err
+	}
+	optElemType0, err := l.lib.TypeByAccessor("$s7SwiftUI4FontV6WeightVMa")
+	if err != nil {
+		return nil, err
+	}
+	var optVal0 *swiftgo.Value
+	if weight != nil {
+		if weight.val == nil {
+			return nil, swiftgo.ErrClosed
+		}
+		optVal0 = weight.val
+	}
+	optarg0, err := l.lib.WrapOptionalValue(optElemType0, optVal0)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg0.Destroy()
+	defer runtime.KeepAlive(optarg0)
+	if optarg0.Type().Layout().Size != 9 {
+		return nil, fmt.Errorf("optional argument %d does not fit a word and tag", 0)
+	}
+	args := []swiftcall.Arg{
+		{Kind: swiftcall.KindInt, Lo: *(*uintptr)(optarg0.Pointer()), Hi: uintptr(*(*uint8)(unsafe.Add(optarg0.Pointer(), 8)))},
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE10fontWeightyQrAA4FontV0E0VSgFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
 var planFontWidthFontWidth = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4ViewPAAE9fontWidthyQrAA4FontV0E0VSgF",
 	Self:           swiftcall.SelfPointer,
@@ -46263,6 +47302,119 @@ func (l *Library) CornerRadiusDefault[SwiftgenSelf View](receiver SwiftgenSelf, 
 		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
 		return callErr
 	})
+	if err != nil {
+		return nil, err
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planGlassEffectID = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE13glassEffectID_2inQrqd__Sg_AA9NamespaceV0F0VtSHRd__s8SendableRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// GlassEffectID calls Swift method SwiftUICore.View.glassEffectID(_:in:). Swift marker constraints are required on input types (Sendable).
+func (l *Library) GlassEffectID[SwiftgenSelf View, SwiftgenOpaque0 HashableProtocol](receiver SwiftgenSelf, id SwiftOptional[SwiftgenOpaque0], namespace *NamespaceID) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planGlassEffectID)
+	if err != nil {
+		return nil, err
+	}
+	optMeta0, err := id.Value.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	var optVal0 *swiftgo.Value
+	if id.Present {
+		optVal0 = id.Value.SwiftValue()
+		if optVal0 == nil {
+			return nil, swiftgo.ErrClosed
+		}
+	}
+	optarg0, err := l.lib.WrapOptionalValue(optMeta0, optVal0)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg0.Destroy()
+	defer runtime.KeepAlive(optarg0)
+	if namespace == nil || namespace.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	vptr1, err := namespace.val.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(optarg0.Pointer())),
+		swiftcall.Int(*(*uintptr)(vptr1)),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1 := optMeta0
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$sSHMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	if optMeta0.Pointer() != genMeta1.Pointer() {
+		return nil, fmt.Errorf("optional argument metadata differs from its generic argument")
+	}
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE13glassEffectID_2inQrqd__Sg_AA9NamespaceV0F0VtSHRd__s8SendableRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	runtime.KeepAlive(namespace.val)
 	if err != nil {
 		return nil, err
 	}
@@ -48042,6 +49194,109 @@ func (l *Library) SafeAreaInsetEdgeAlignmentSpacingContentHorizontalEdgeVertical
 			_ = retVal.Close()
 			return nil, lErr
 		}
+	}
+	return &SwiftOpaqueValue{value: retVal}, nil
+}
+
+var planTint = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4ViewPAAE4tintyQrqd__SgAA10ShapeStyleRd__lF",
+	Self:           swiftcall.SelfPointer,
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// Tint calls Swift method SwiftUICore.View.tint(_:).
+func (l *Library) Tint[SwiftgenSelf View, S ShapeStyle](receiver SwiftgenSelf, tint SwiftOptional[S]) (*SwiftOpaqueValue, error) {
+	if err := l.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := l.bind(planTint)
+	if err != nil {
+		return nil, err
+	}
+	optMeta0, err := tint.Value.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	var optVal0 *swiftgo.Value
+	if tint.Present {
+		optVal0 = tint.Value.SwiftValue()
+		if optVal0 == nil {
+			return nil, swiftgo.ErrClosed
+		}
+	}
+	optarg0, err := l.lib.WrapOptionalValue(optMeta0, optVal0)
+	if err != nil {
+		return nil, err
+	}
+	defer optarg0.Destroy()
+	defer runtime.KeepAlive(optarg0)
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(optarg0.Pointer())),
+	}
+	genMeta0, err := receiver.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1 := optMeta0
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := l.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := l.Protocol("$s7SwiftUI10ShapeStyleMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	if optMeta0.Pointer() != genMeta1.Pointer() {
+		return nil, fmt.Errorf("optional argument metadata differs from its generic argument")
+	}
+	gself, err := receiver.SwiftValue().Clone()
+	if err != nil {
+		return nil, err
+	}
+	defer gself.Close()
+	selfPtr, err := gself.PointerFor(l.lib)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := l.opaqueResultType("$s7SwiftUI4ViewPAAE4tintyQrqd__SgAA10ShapeStyleRd__lFQOMQ", hidden)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := l.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		_, callErr := bp.Execute(uintptr(selfPtr), uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
 	}
 	return &SwiftOpaqueValue{value: retVal}, nil
 }

@@ -1202,7 +1202,6 @@ func (t TextType) NewTimerInterval(timerInterval *ClosedRangeDate) *Text {
 }
 
 func (t TextType) swiftgenCallNewTimerInterval(timerInterval *ClosedRangeDate) (*Text, error) {
-	var _swiftDefault1 *Date = nil
 	var _swiftDefault2 bool = true
 	var _swiftDefault3 bool = true
 	if err := t.lib.ready(); err != nil {
@@ -1239,14 +1238,7 @@ func (t TextType) swiftgenCallNewTimerInterval(timerInterval *ClosedRangeDate) (
 	if err != nil {
 		return nil, err
 	}
-	var optVal1 *swiftgo.Value
-	if _swiftDefault1 != nil {
-		if _swiftDefault1.val == nil {
-			return nil, swiftgo.ErrClosed
-		}
-		optVal1 = _swiftDefault1.val
-	}
-	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1978,6 +1970,81 @@ func (v *Text) Font(font *Font) *Text {
 	copy(unsafe.Slice((*byte)(unsafe.Pointer(&vwords1[0])), 32), unsafe.Slice((*byte)(vptr1), min(v.val.Type().Layout().Size, 32)))
 	args := []swiftcall.Arg{
 		swiftcall.Int(*(*uintptr)(optarg0.Pointer())),
+		{Lo: vwords1[0], Hi: vwords1[1], W3: vwords1[2], W4: vwords1[3], Kind: swiftcall.KindInt},
+	}
+	retType, err := v.lib.lib.TypeByAccessor("$s7SwiftUI4TextVMa")
+	if err != nil {
+		return nil
+	}
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(v.val)
+	if err != nil {
+		return nil
+	}
+	retSize := retType.Layout().Size
+	if retSize > 32 {
+		return nil
+	}
+	retVal, err := v.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil
+	}
+	return &Text{lib: v.lib, val: retVal}
+}
+
+var planTextFontWeight = swiftcall.Plan{
+	Symbol: "$s7SwiftUI4TextV10fontWeightyAcA4FontV0E0VSgF",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Count: 2},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Count: 4, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Count: 4, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// FontWeight calls Swift method Text.fontWeight(_:).
+func (v *Text) FontWeight(weight *FontWeight) *Text {
+	if v == nil || v.val == nil {
+		return nil
+	}
+	if err := v.lib.ready(); err != nil {
+		return nil
+	}
+	bp, err := v.lib.bind(planTextFontWeight)
+	if err != nil {
+		return nil
+	}
+	optElemType0, err := v.lib.lib.TypeByAccessor("$s7SwiftUI4FontV6WeightVMa")
+	if err != nil {
+		return nil
+	}
+	var optVal0 *swiftgo.Value
+	if weight != nil {
+		if weight.val == nil {
+			return nil
+		}
+		optVal0 = weight.val
+	}
+	optarg0, err := v.lib.lib.WrapOptionalValue(optElemType0, optVal0)
+	if err != nil {
+		return nil
+	}
+	defer optarg0.Destroy()
+	defer runtime.KeepAlive(optarg0)
+	if optarg0.Type().Layout().Size != 9 {
+		return nil
+	}
+	vptr1, err := v.val.PointerFor(v.lib.lib)
+	if err != nil {
+		return nil
+	}
+	var vwords1 [4]uintptr
+	copy(unsafe.Slice((*byte)(unsafe.Pointer(&vwords1[0])), 32), unsafe.Slice((*byte)(vptr1), min(v.val.Type().Layout().Size, 32)))
+	args := []swiftcall.Arg{
+		{Kind: swiftcall.KindInt, Lo: *(*uintptr)(optarg0.Pointer()), Hi: uintptr(*(*uint8)(unsafe.Add(optarg0.Pointer(), 8)))},
 		{Lo: vwords1[0], Hi: vwords1[1], W3: vwords1[2], W4: vwords1[3], Kind: swiftcall.KindInt},
 	}
 	retType, err := v.lib.lib.TypeByAccessor("$s7SwiftUI4TextVMa")

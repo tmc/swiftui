@@ -87,13 +87,13 @@ var planCapsuleTypeNewStyle = swiftcall.Plan{
 }
 
 // NewStyle calls Swift Capsule.init(style:).
-func (t CapsuleType) NewStyle(style *RoundedCornerStyle) *Capsule {
+func (t CapsuleType) NewStyle(style RoundedCornerStyle) *Capsule {
 	swiftgenResult0, swiftgenErr := t.swiftgenCallNewStyle(style)
 	t.lib.recordError(swiftgenErr)
 	return swiftgenResult0
 }
 
-func (t CapsuleType) swiftgenCallNewStyle(style *RoundedCornerStyle) (*Capsule, error) {
+func (t CapsuleType) swiftgenCallNewStyle(style RoundedCornerStyle) (*Capsule, error) {
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -102,30 +102,31 @@ func (t CapsuleType) swiftgenCallNewStyle(style *RoundedCornerStyle) (*Capsule, 
 		return nil, err
 	}
 	called := false
-	if style == nil || style.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	if _, err := style.val.PointerFor(t.lib.lib); err != nil {
-		return nil, err
-	}
-	vcopy0, err := style.val.Clone()
+	enumArg0, err := t.lib.enumTagRoundedCornerStyle(style)
 	if err != nil {
 		return nil, err
 	}
-	vptr0, err := vcopy0.Pointer()
+	enumType0, err := t.lib.lib.TypeByAccessor("$s7SwiftUI18RoundedCornerStyleOMa")
 	if err != nil {
-		_ = vcopy0.Close()
+		return nil, err
+	}
+	enumValue0, err := swiftruntime.NewManagedValue(enumType0)
+	if err != nil {
+		return nil, err
+	}
+	if err := enumValue0.InjectEnumTag(enumArg0); err != nil {
+		enumValue0.Discard()
 		return nil, err
 	}
 	defer func() {
-		if !called {
-			_ = vcopy0.Close()
+		if called {
+			enumValue0.Discard()
 		} else {
-			vcopy0.Discard()
+			_ = enumValue0.Destroy()
 		}
 	}()
 	args := []swiftcall.Arg{
-		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(enumValue0.Pointer())),
 	}
 	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI7CapsuleVMa")
 	if err != nil {
@@ -144,7 +145,7 @@ func (t CapsuleType) swiftgenCallNewStyle(style *RoundedCornerStyle) (*Capsule, 
 }
 
 // NewCapsuleStyle calls Swift Capsule.init(style:).
-func NewCapsuleStyle(style *RoundedCornerStyle) *Capsule {
+func NewCapsuleStyle(style RoundedCornerStyle) *Capsule {
 	return Default().Capsule().NewStyle(style)
 }
 

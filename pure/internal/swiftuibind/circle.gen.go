@@ -5,7 +5,11 @@
 package swiftui
 
 import (
+	"fmt"
+	"unsafe"
+
 	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
 
@@ -71,4 +75,46 @@ func (v *Circle) SwiftType() (swiftruntime.Type, error) {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
 	return v.val.Type(), nil
+}
+
+var planCircleTypeNew = swiftcall.Plan{
+	Symbol: "$s7SwiftUI6CircleVACycfC",
+}
+
+// New calls Swift Circle.init().
+func (t CircleType) New() *Circle {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNew()
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t CircleType) swiftgenCallNew() (*Circle, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planCircleTypeNew)
+	if err != nil {
+		return nil, err
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI6CircleVMa")
+	if err != nil {
+		return nil, err
+	}
+	if retType.Layout().Size != 0 {
+		return nil, fmt.Errorf("empty result type has size %d", retType.Layout().Size)
+	}
+	_, err = bp.Execute(0, 0, nil)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(unsafe.Pointer) error { return nil })
+	if err != nil {
+		return nil, err
+	}
+	return &Circle{lib: t.lib, val: retVal}, nil
+}
+
+// NewCircle calls Swift Circle.init().
+func NewCircle() *Circle {
+	return Default().Circle().New()
 }

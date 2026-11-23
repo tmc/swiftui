@@ -100,6 +100,71 @@ func NewPath() *Path {
 	return Default().Path().New()
 }
 
+var planPathTypeNewImportedReference = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI4PathVyACSo9CGPathRefacfC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewImportedReference calls Swift Path.init(_:). The caller keeps the foreign reference alive during the call.
+func (t PathType) NewImportedReference(path uintptr) *Path {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewImportedReference(path)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t PathType) swiftgenCallNewImportedReference(path uintptr) (*Path, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planPathTypeNewImportedReference)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	if path == 0 {
+		return nil, swiftgo.ErrClosed
+	}
+	refOps, err := importedReferenceARC()
+	if err != nil {
+		return nil, err
+	}
+	refArg := refOps.retain(path)
+	defer func() {
+		if !called {
+			refOps.release(refArg)
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(refArg),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4PathVMa")
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args)
+		if callErr != nil {
+			called = false
+		}
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Path{lib: t.lib, val: retVal}, nil
+}
+
+// NewPathImportedReference calls Swift Path.init(_:).
+func NewPathImportedReference(path uintptr) *Path {
+	return Default().Path().NewImportedReference(path)
+}
+
 var planPathTypeNewCGRect = swiftcall.Plan{
 	Symbol:         "$s7SwiftUI4PathVyACSo6CGRectVcfC",
 	IndirectResult: true,
@@ -155,13 +220,13 @@ var planPathTypeNewRoundedRectCornerSize = swiftcall.Plan{
 }
 
 // NewRoundedRectCornerSize calls Swift Path.init(roundedRect:cornerSize:style:).
-func (t PathType) NewRoundedRectCornerSize(rect CGRect, cornerSize CGSize, style *RoundedCornerStyle) *Path {
+func (t PathType) NewRoundedRectCornerSize(rect CGRect, cornerSize CGSize, style RoundedCornerStyle) *Path {
 	swiftgenResult0, swiftgenErr := t.swiftgenCallNewRoundedRectCornerSize(rect, cornerSize, style)
 	t.lib.recordError(swiftgenErr)
 	return swiftgenResult0
 }
 
-func (t PathType) swiftgenCallNewRoundedRectCornerSize(rect CGRect, cornerSize CGSize, style *RoundedCornerStyle) (*Path, error) {
+func (t PathType) swiftgenCallNewRoundedRectCornerSize(rect CGRect, cornerSize CGSize, style RoundedCornerStyle) (*Path, error) {
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -170,32 +235,33 @@ func (t PathType) swiftgenCallNewRoundedRectCornerSize(rect CGRect, cornerSize C
 		return nil, err
 	}
 	called := false
-	if style == nil || style.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	if _, err := style.val.PointerFor(t.lib.lib); err != nil {
-		return nil, err
-	}
-	vcopy2, err := style.val.Clone()
+	enumArg2, err := t.lib.enumTagRoundedCornerStyle(style)
 	if err != nil {
 		return nil, err
 	}
-	vptr2, err := vcopy2.Pointer()
+	enumType2, err := t.lib.lib.TypeByAccessor("$s7SwiftUI18RoundedCornerStyleOMa")
 	if err != nil {
-		_ = vcopy2.Close()
+		return nil, err
+	}
+	enumValue2, err := swiftruntime.NewManagedValue(enumType2)
+	if err != nil {
+		return nil, err
+	}
+	if err := enumValue2.InjectEnumTag(enumArg2); err != nil {
+		enumValue2.Discard()
 		return nil, err
 	}
 	defer func() {
-		if !called {
-			_ = vcopy2.Close()
+		if called {
+			enumValue2.Discard()
 		} else {
-			vcopy2.Discard()
+			_ = enumValue2.Destroy()
 		}
 	}()
 	args := []swiftcall.Arg{
 		{Lo: uintptr(math.Float64bits(rect.OriginX)), Hi: uintptr(math.Float64bits(rect.OriginY)), W3: uintptr(math.Float64bits(rect.SizeWidth)), W4: uintptr(math.Float64bits(rect.SizeHeight)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
 		{Lo: uintptr(math.Float64bits(cornerSize.Width)), Hi: uintptr(math.Float64bits(cornerSize.Height)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
-		swiftcall.Int(uintptr(vptr2)),
+		swiftcall.Int(uintptr(enumValue2.Pointer())),
 	}
 	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4PathVMa")
 	if err != nil {
@@ -214,7 +280,7 @@ func (t PathType) swiftgenCallNewRoundedRectCornerSize(rect CGRect, cornerSize C
 }
 
 // NewPathRoundedRectCornerSize calls Swift Path.init(roundedRect:cornerSize:style:).
-func NewPathRoundedRectCornerSize(rect CGRect, cornerSize CGSize, style *RoundedCornerStyle) *Path {
+func NewPathRoundedRectCornerSize(rect CGRect, cornerSize CGSize, style RoundedCornerStyle) *Path {
 	return Default().Path().NewRoundedRectCornerSize(rect, cornerSize, style)
 }
 
@@ -230,13 +296,13 @@ var planPathTypeNewRoundedRectCornerRadius = swiftcall.Plan{
 }
 
 // NewRoundedRectCornerRadius calls Swift Path.init(roundedRect:cornerRadius:style:).
-func (t PathType) NewRoundedRectCornerRadius(rect CGRect, cornerRadius float64, style *RoundedCornerStyle) *Path {
+func (t PathType) NewRoundedRectCornerRadius(rect CGRect, cornerRadius float64, style RoundedCornerStyle) *Path {
 	swiftgenResult0, swiftgenErr := t.swiftgenCallNewRoundedRectCornerRadius(rect, cornerRadius, style)
 	t.lib.recordError(swiftgenErr)
 	return swiftgenResult0
 }
 
-func (t PathType) swiftgenCallNewRoundedRectCornerRadius(rect CGRect, cornerRadius float64, style *RoundedCornerStyle) (*Path, error) {
+func (t PathType) swiftgenCallNewRoundedRectCornerRadius(rect CGRect, cornerRadius float64, style RoundedCornerStyle) (*Path, error) {
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -245,32 +311,33 @@ func (t PathType) swiftgenCallNewRoundedRectCornerRadius(rect CGRect, cornerRadi
 		return nil, err
 	}
 	called := false
-	if style == nil || style.val == nil {
-		return nil, swiftgo.ErrClosed
-	}
-	if _, err := style.val.PointerFor(t.lib.lib); err != nil {
-		return nil, err
-	}
-	vcopy2, err := style.val.Clone()
+	enumArg2, err := t.lib.enumTagRoundedCornerStyle(style)
 	if err != nil {
 		return nil, err
 	}
-	vptr2, err := vcopy2.Pointer()
+	enumType2, err := t.lib.lib.TypeByAccessor("$s7SwiftUI18RoundedCornerStyleOMa")
 	if err != nil {
-		_ = vcopy2.Close()
+		return nil, err
+	}
+	enumValue2, err := swiftruntime.NewManagedValue(enumType2)
+	if err != nil {
+		return nil, err
+	}
+	if err := enumValue2.InjectEnumTag(enumArg2); err != nil {
+		enumValue2.Discard()
 		return nil, err
 	}
 	defer func() {
-		if !called {
-			_ = vcopy2.Close()
+		if called {
+			enumValue2.Discard()
 		} else {
-			vcopy2.Discard()
+			_ = enumValue2.Destroy()
 		}
 	}()
 	args := []swiftcall.Arg{
 		{Lo: uintptr(math.Float64bits(rect.OriginX)), Hi: uintptr(math.Float64bits(rect.OriginY)), W3: uintptr(math.Float64bits(rect.SizeWidth)), W4: uintptr(math.Float64bits(rect.SizeHeight)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
 		swiftcall.Float64(cornerRadius),
-		swiftcall.Int(uintptr(vptr2)),
+		swiftcall.Int(uintptr(enumValue2.Pointer())),
 	}
 	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4PathVMa")
 	if err != nil {
@@ -289,7 +356,7 @@ func (t PathType) swiftgenCallNewRoundedRectCornerRadius(rect CGRect, cornerRadi
 }
 
 // NewPathRoundedRectCornerRadius calls Swift Path.init(roundedRect:cornerRadius:style:).
-func NewPathRoundedRectCornerRadius(rect CGRect, cornerRadius float64, style *RoundedCornerStyle) *Path {
+func NewPathRoundedRectCornerRadius(rect CGRect, cornerRadius float64, style RoundedCornerStyle) *Path {
 	return Default().Path().NewRoundedRectCornerRadius(rect, cornerRadius, style)
 }
 
@@ -854,7 +921,7 @@ var planPathAddRect = swiftcall.Plan{
 }
 
 // AddRect calls Swift method Path.addRect(_:transform:).
-func (v *Path) AddRect(rect CGRect, transform *CGAffineTransform) {
+func (v *Path) AddRect(rect CGRect, transform CGAffineTransform) {
 	if v == nil || v.val == nil {
 		return
 	}
@@ -865,19 +932,14 @@ func (v *Path) AddRect(rect CGRect, transform *CGAffineTransform) {
 	if err != nil {
 		return
 	}
-	if transform == nil || transform.val == nil {
-		return
-	}
-	vptr1, err := transform.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return
-	}
+	var pin1 runtime.Pinner
+	pin1.Pin(&transform)
+	defer pin1.Unpin()
 	args := []swiftcall.Arg{
 		{Lo: uintptr(math.Float64bits(rect.OriginX)), Hi: uintptr(math.Float64bits(rect.OriginY)), W3: uintptr(math.Float64bits(rect.SizeWidth)), W4: uintptr(math.Float64bits(rect.SizeHeight)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
-		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&transform))),
 	}
 	_, err = bp.ExecuteOn(v.val, 0, args)
-	runtime.KeepAlive(transform.val)
 	if err != nil {
 		return
 	}
@@ -895,7 +957,7 @@ var planPathAddRoundedRect = swiftcall.Plan{
 }
 
 // AddRoundedRect calls Swift method Path.addRoundedRect(in:cornerSize:style:transform:).
-func (v *Path) AddRoundedRect(rect CGRect, cornerSize CGSize, style *RoundedCornerStyle, transform *CGAffineTransform) {
+func (v *Path) AddRoundedRect(rect CGRect, cornerSize CGSize, style RoundedCornerStyle, transform CGAffineTransform) {
 	if v == nil || v.val == nil {
 		return
 	}
@@ -906,29 +968,33 @@ func (v *Path) AddRoundedRect(rect CGRect, cornerSize CGSize, style *RoundedCorn
 	if err != nil {
 		return
 	}
-	if style == nil || style.val == nil {
-		return
-	}
-	vptr2, err := style.val.PointerFor(v.lib.lib)
+	enumArg2, err := v.lib.enumTagRoundedCornerStyle(style)
 	if err != nil {
 		return
 	}
-	if transform == nil || transform.val == nil {
-		return
-	}
-	vptr3, err := transform.val.PointerFor(v.lib.lib)
+	enumType2, err := v.lib.lib.TypeByAccessor("$s7SwiftUI18RoundedCornerStyleOMa")
 	if err != nil {
 		return
 	}
+	enumValue2, err := swiftruntime.NewManagedValue(enumType2)
+	if err != nil {
+		return
+	}
+	if err := enumValue2.InjectEnumTag(enumArg2); err != nil {
+		enumValue2.Discard()
+		return
+	}
+	defer enumValue2.Destroy()
+	var pin3 runtime.Pinner
+	pin3.Pin(&transform)
+	defer pin3.Unpin()
 	args := []swiftcall.Arg{
 		{Lo: uintptr(math.Float64bits(rect.OriginX)), Hi: uintptr(math.Float64bits(rect.OriginY)), W3: uintptr(math.Float64bits(rect.SizeWidth)), W4: uintptr(math.Float64bits(rect.SizeHeight)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
 		{Lo: uintptr(math.Float64bits(cornerSize.Width)), Hi: uintptr(math.Float64bits(cornerSize.Height)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
-		swiftcall.Int(uintptr(vptr2)),
-		swiftcall.Int(uintptr(vptr3)),
+		swiftcall.Int(uintptr(enumValue2.Pointer())),
+		swiftcall.Int(uintptr(unsafe.Pointer(&transform))),
 	}
 	_, err = bp.ExecuteOn(v.val, 0, args)
-	runtime.KeepAlive(style.val)
-	runtime.KeepAlive(transform.val)
 	if err != nil {
 		return
 	}
@@ -944,7 +1010,7 @@ var planPathAddEllipse = swiftcall.Plan{
 }
 
 // AddEllipse calls Swift method Path.addEllipse(in:transform:).
-func (v *Path) AddEllipse(rect CGRect, transform *CGAffineTransform) {
+func (v *Path) AddEllipse(rect CGRect, transform CGAffineTransform) {
 	if v == nil || v.val == nil {
 		return
 	}
@@ -955,19 +1021,14 @@ func (v *Path) AddEllipse(rect CGRect, transform *CGAffineTransform) {
 	if err != nil {
 		return
 	}
-	if transform == nil || transform.val == nil {
-		return
-	}
-	vptr1, err := transform.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return
-	}
+	var pin1 runtime.Pinner
+	pin1.Pin(&transform)
+	defer pin1.Unpin()
 	args := []swiftcall.Arg{
 		{Lo: uintptr(math.Float64bits(rect.OriginX)), Hi: uintptr(math.Float64bits(rect.OriginY)), W3: uintptr(math.Float64bits(rect.SizeWidth)), W4: uintptr(math.Float64bits(rect.SizeHeight)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
-		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&transform))),
 	}
 	_, err = bp.ExecuteOn(v.val, 0, args)
-	runtime.KeepAlive(transform.val)
 	if err != nil {
 		return
 	}
@@ -986,7 +1047,7 @@ var planPathAddRelativeArc = swiftcall.Plan{
 }
 
 // AddRelativeArc calls Swift method Path.addRelativeArc(center:radius:startAngle:delta:transform:).
-func (v *Path) AddRelativeArc(center CGPoint, radius float64, startAngle Angle, delta Angle, transform *CGAffineTransform) {
+func (v *Path) AddRelativeArc(center CGPoint, radius float64, startAngle Angle, delta Angle, transform CGAffineTransform) {
 	if v == nil || v.val == nil {
 		return
 	}
@@ -997,22 +1058,17 @@ func (v *Path) AddRelativeArc(center CGPoint, radius float64, startAngle Angle, 
 	if err != nil {
 		return
 	}
-	if transform == nil || transform.val == nil {
-		return
-	}
-	vptr4, err := transform.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return
-	}
+	var pin4 runtime.Pinner
+	pin4.Pin(&transform)
+	defer pin4.Unpin()
 	args := []swiftcall.Arg{
 		{Lo: uintptr(math.Float64bits(center.X)), Hi: uintptr(math.Float64bits(center.Y)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
 		swiftcall.Float64(radius),
 		{Lo: uintptr(math.Float64bits(startAngle.Radians)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
 		{Lo: uintptr(math.Float64bits(delta.Radians)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
-		swiftcall.Int(uintptr(vptr4)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&transform))),
 	}
 	_, err = bp.ExecuteOn(v.val, 0, args)
-	runtime.KeepAlive(transform.val)
 	if err != nil {
 		return
 	}
@@ -1032,7 +1088,7 @@ var planPathAddArcCenter = swiftcall.Plan{
 }
 
 // AddArcCenter calls Swift method Path.addArc(center:radius:startAngle:endAngle:clockwise:transform:).
-func (v *Path) AddArcCenter(center CGPoint, radius float64, startAngle Angle, endAngle Angle, clockwise bool, transform *CGAffineTransform) {
+func (v *Path) AddArcCenter(center CGPoint, radius float64, startAngle Angle, endAngle Angle, clockwise bool, transform CGAffineTransform) {
 	if v == nil || v.val == nil {
 		return
 	}
@@ -1043,23 +1099,18 @@ func (v *Path) AddArcCenter(center CGPoint, radius float64, startAngle Angle, en
 	if err != nil {
 		return
 	}
-	if transform == nil || transform.val == nil {
-		return
-	}
-	vptr5, err := transform.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return
-	}
+	var pin5 runtime.Pinner
+	pin5.Pin(&transform)
+	defer pin5.Unpin()
 	args := []swiftcall.Arg{
 		{Lo: uintptr(math.Float64bits(center.X)), Hi: uintptr(math.Float64bits(center.Y)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
 		swiftcall.Float64(radius),
 		{Lo: uintptr(math.Float64bits(startAngle.Radians)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
 		{Lo: uintptr(math.Float64bits(endAngle.Radians)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
 		swiftcall.Bool(clockwise),
-		swiftcall.Int(uintptr(vptr5)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&transform))),
 	}
 	_, err = bp.ExecuteOn(v.val, 0, args)
-	runtime.KeepAlive(transform.val)
 	if err != nil {
 		return
 	}
@@ -1077,7 +1128,7 @@ var planPathAddArcTangent1End = swiftcall.Plan{
 }
 
 // AddArcTangent1End calls Swift method Path.addArc(tangent1End:tangent2End:radius:transform:).
-func (v *Path) AddArcTangent1End(tangent1End CGPoint, tangent2End CGPoint, radius float64, transform *CGAffineTransform) {
+func (v *Path) AddArcTangent1End(tangent1End CGPoint, tangent2End CGPoint, radius float64, transform CGAffineTransform) {
 	if v == nil || v.val == nil {
 		return
 	}
@@ -1088,21 +1139,16 @@ func (v *Path) AddArcTangent1End(tangent1End CGPoint, tangent2End CGPoint, radiu
 	if err != nil {
 		return
 	}
-	if transform == nil || transform.val == nil {
-		return
-	}
-	vptr3, err := transform.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return
-	}
+	var pin3 runtime.Pinner
+	pin3.Pin(&transform)
+	defer pin3.Unpin()
 	args := []swiftcall.Arg{
 		{Lo: uintptr(math.Float64bits(tangent1End.X)), Hi: uintptr(math.Float64bits(tangent1End.Y)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
 		{Lo: uintptr(math.Float64bits(tangent2End.X)), Hi: uintptr(math.Float64bits(tangent2End.Y)), Kind: swiftcall.KindFloat, Width: 8, Align: 8},
 		swiftcall.Float64(radius),
-		swiftcall.Int(uintptr(vptr3)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&transform))),
 	}
 	_, err = bp.ExecuteOn(v.val, 0, args)
-	runtime.KeepAlive(transform.val)
 	if err != nil {
 		return
 	}
@@ -1118,7 +1164,7 @@ var planPathAddPath = swiftcall.Plan{
 }
 
 // AddPath calls Swift method Path.addPath(_:transform:).
-func (v *Path) AddPath(path *Path, transform *CGAffineTransform) {
+func (v *Path) AddPath(path *Path, transform CGAffineTransform) {
 	if v == nil || v.val == nil {
 		return
 	}
@@ -1136,20 +1182,15 @@ func (v *Path) AddPath(path *Path, transform *CGAffineTransform) {
 	if err != nil {
 		return
 	}
-	if transform == nil || transform.val == nil {
-		return
-	}
-	vptr1, err := transform.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return
-	}
+	var pin1 runtime.Pinner
+	pin1.Pin(&transform)
+	defer pin1.Unpin()
 	args := []swiftcall.Arg{
 		swiftcall.Int(uintptr(vptr0)),
-		swiftcall.Int(uintptr(vptr1)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&transform))),
 	}
 	_, err = bp.ExecuteOn(v.val, 0, args)
 	runtime.KeepAlive(path.val)
-	runtime.KeepAlive(transform.val)
 	if err != nil {
 		return
 	}
@@ -1814,7 +1855,7 @@ var planPathApplying = swiftcall.Plan{
 }
 
 // Applying calls Swift method Path.applying(_:).
-func (v *Path) Applying(transform *CGAffineTransform) *Path {
+func (v *Path) Applying(transform CGAffineTransform) *Path {
 	if v == nil || v.val == nil {
 		return nil
 	}
@@ -1825,22 +1866,17 @@ func (v *Path) Applying(transform *CGAffineTransform) *Path {
 	if err != nil {
 		return nil
 	}
-	if transform == nil || transform.val == nil {
-		return nil
-	}
-	vptr0, err := transform.val.PointerFor(v.lib.lib)
-	if err != nil {
-		return nil
-	}
+	var pin0 runtime.Pinner
+	pin0.Pin(&transform)
+	defer pin0.Unpin()
 	args := []swiftcall.Arg{
-		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Int(uintptr(unsafe.Pointer(&transform))),
 	}
 	retType, err := v.lib.lib.TypeByAccessor("$s7SwiftUI4PathVMa")
 	if err != nil {
 		return nil
 	}
 	retVal, err := v.lib.callBoundIndirectValue(bp, v.val, retType, args)
-	runtime.KeepAlive(transform.val)
 	if err != nil {
 		return nil
 	}

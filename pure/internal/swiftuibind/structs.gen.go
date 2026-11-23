@@ -91,3 +91,9 @@ type UnitPointAnimatableData struct {
 	First  float64
 	Second float64
 }
+
+// CGAffineTransform represents the Swift CoreFoundation.CGAffineTransform record in memory order.
+type CGAffineTransform [6]float64
+
+// CATransform3D represents the Swift QuartzCore.CATransform3D record in memory order.
+type CATransform3D [16]float64

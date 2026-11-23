@@ -1955,6 +1955,152 @@ func (v *Color) HashValue() (int, error) {
 	return int(res.R1), nil
 }
 
+var planColorTypeNewImportedReference = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ColorVyACSo10CGColorRefacfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewImportedReference calls Swift Color.init(_:). The caller keeps the foreign reference alive during the call.
+func (t ColorType) NewImportedReference(cgColor uintptr) *Color {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewImportedReference(cgColor)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ColorType) swiftgenCallNewImportedReference(cgColor uintptr) (*Color, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planColorTypeNewImportedReference)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	if cgColor == 0 {
+		return nil, swiftgo.ErrClosed
+	}
+	refOps, err := importedReferenceARC()
+	if err != nil {
+		return nil, err
+	}
+	refArg := refOps.retain(cgColor)
+	defer func() {
+		if !called {
+			refOps.release(refArg)
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(refArg),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ColorVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		called = false
+	}
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Color{lib: t.lib, val: retVal}, nil
+}
+
+// NewColorImportedReference calls Swift Color.init(_:).
+func NewColorImportedReference(cgColor uintptr) *Color {
+	return Default().Color().NewImportedReference(cgColor)
+}
+
+var planColorTypeNewCgColor = swiftcall.Plan{
+	Symbol: "$s7SwiftUI5ColorV02cgC0ACSo10CGColorRefa_tcfC",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupRelease},
+}
+
+// NewCgColor calls Swift Color.init(cgColor:). The caller keeps the foreign reference alive during the call.
+func (t ColorType) NewCgColor(cgColor uintptr) *Color {
+	swiftgenResult0, swiftgenErr := t.swiftgenCallNewCgColor(cgColor)
+	t.lib.recordError(swiftgenErr)
+	return swiftgenResult0
+}
+
+func (t ColorType) swiftgenCallNewCgColor(cgColor uintptr) (*Color, error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planColorTypeNewCgColor)
+	if err != nil {
+		return nil, err
+	}
+	called := false
+	if cgColor == 0 {
+		return nil, swiftgo.ErrClosed
+	}
+	refOps, err := importedReferenceARC()
+	if err != nil {
+		return nil, err
+	}
+	refArg := refOps.retain(cgColor)
+	defer func() {
+		if !called {
+			refOps.release(refArg)
+		}
+	}()
+	args := []swiftcall.Arg{
+		swiftcall.Int(refArg),
+	}
+	retType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI5ColorVMa")
+	if err != nil {
+		return nil, err
+	}
+	called = true
+	called = true
+	res, err := bp.Execute(0, 0, args)
+	if err != nil {
+		called = false
+	}
+	if err != nil {
+		return nil, err
+	}
+	retSize := retType.Layout().Size
+	if retSize > 8 {
+		return nil, fmt.Errorf("direct value size %d exceeds 8 register bytes", retSize)
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		words := [4]uintptr{res.R1, res.R2, res.R3, res.R4}
+		copy(unsafe.Slice((*byte)(dst), retSize), unsafe.Slice((*byte)(unsafe.Pointer(&words[0])), retSize))
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return &Color{lib: t.lib, val: retVal}, nil
+}
+
+// NewColorCgColor calls Swift Color.init(cgColor:).
+func NewColorCgColor(cgColor uintptr) *Color {
+	return Default().Color().NewCgColor(cgColor)
+}
+
 var planColorTypeNewBundle = swiftcall.Plan{
 	Symbol: "$s7SwiftUI5ColorV_6bundleACSS_So8NSBundleCSgtcfC",
 	Args: []swiftcall.ArgSpec{
@@ -2066,7 +2212,6 @@ func (t ColorType) NewStringBundle(name string) *Color {
 }
 
 func (t ColorType) swiftgenCallNewStringBundle(name string) (*Color, error) {
-	var _swiftDefault1 *Bundle = nil
 	if err := t.lib.ready(); err != nil {
 		return nil, err
 	}
@@ -2088,14 +2233,7 @@ func (t ColorType) swiftgenCallNewStringBundle(name string) (*Color, error) {
 	if err != nil {
 		return nil, err
 	}
-	var optVal1 *swiftgo.Value
-	if _swiftDefault1 != nil {
-		if _swiftDefault1.val == nil {
-			return nil, swiftgo.ErrClosed
-		}
-		optVal1 = _swiftDefault1.val
-	}
-	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, optVal1)
+	optarg1, err := t.lib.lib.WrapOptionalValue(optElemType1, nil)
 	if err != nil {
 		return nil, err
 	}

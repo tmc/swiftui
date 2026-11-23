@@ -5,21 +5,26 @@
 package swiftui
 
 import (
+	"fmt"
+	"runtime"
+	"unsafe"
+
 	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 )
 
-// NamespaceIDType provides static members and constructors for Swift SwiftUICore.Namespace.ID.
+// NamespaceIDType provides static members and constructors for Swift SwiftUI.Namespace.ID.
 type NamespaceIDType struct {
 	lib *Library
 }
 
-// NamespaceID returns the static namespace for Swift SwiftUICore.Namespace.ID.
+// NamespaceID returns the static namespace for Swift SwiftUI.Namespace.ID.
 func (l *Library) NamespaceID() NamespaceIDType {
 	return NamespaceIDType{lib: l}
 }
 
-// SwiftType resolves the Swift runtime type metadata for SwiftUICore.Namespace.ID.
+// SwiftType resolves the Swift runtime type metadata for SwiftUI.Namespace.ID.
 func (t NamespaceIDType) SwiftType() (swiftruntime.Type, error) {
 	if err := t.lib.ready(); err != nil {
 		return swiftruntime.Type{}, err
@@ -31,13 +36,13 @@ func (t NamespaceIDType) SwiftType() (swiftruntime.Type, error) {
 	return typ, nil
 }
 
-// NamespaceID holds a live Swift SwiftUICore.Namespace.ID value. Call Close when done to run its destroy witness.
+// NamespaceID holds a live Swift SwiftUI.Namespace.ID value. Call Close when done to run its destroy witness.
 type NamespaceID struct {
 	lib *Library
 	val *swiftgo.Value
 }
 
-// Close destroys the underlying Swift SwiftUICore.Namespace.ID value and releases its pinned storage.
+// Close destroys the underlying Swift SwiftUI.Namespace.ID value and releases its pinned storage.
 // Close is idempotent and safe to call on a nil or zero NamespaceID.
 func (v *NamespaceID) Close() error {
 	if v == nil {
@@ -49,7 +54,7 @@ func (v *NamespaceID) Close() error {
 	return v.val.Close()
 }
 
-// String formats the underlying Swift SwiftUICore.Namespace.ID value via CustomStringConvertible.
+// String formats the underlying Swift SwiftUI.Namespace.ID value via CustomStringConvertible.
 func (v *NamespaceID) String() string {
 	if v == nil || v.val == nil {
 		return ""
@@ -65,10 +70,164 @@ func (v *NamespaceID) SwiftValue() *swiftgo.Value {
 	return v.val
 }
 
-// SwiftType returns the Swift runtime type metadata for SwiftUICore.Namespace.ID.
+// SwiftType returns the Swift runtime type metadata for SwiftUI.Namespace.ID.
 func (v *NamespaceID) SwiftType() (swiftruntime.Type, error) {
 	if v == nil || v.val == nil {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
 	return v.val.Type(), nil
+}
+
+// Equal calls the corresponding Swift operator.
+func (v *NamespaceID) Equal(rhs *NamespaceID) (bool, error) {
+	if v == nil || v.val == nil {
+		return false, swiftgo.ErrClosed
+	}
+	return v.lib.NamespaceID().Equal(v, rhs)
+}
+
+var planNamespaceIDTypeEqual = swiftcall.Plan{
+	Symbol: "$s7SwiftUI9NamespaceV2IDV2eeoiySbAE_AEtFZ",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// Equal calls Swift Namespace.ID.==(a:b:).
+func (t NamespaceIDType) Equal(lhs *NamespaceID, rhs *NamespaceID) (bool, error) {
+	if err := t.lib.ready(); err != nil {
+		return false, err
+	}
+	bp, err := t.lib.bind(planNamespaceIDTypeEqual)
+	if err != nil {
+		return false, err
+	}
+	if lhs == nil || lhs.val == nil {
+		return false, swiftgo.ErrClosed
+	}
+	vptr0, err := lhs.val.PointerFor(t.lib.lib)
+	if err != nil {
+		return false, err
+	}
+	if rhs == nil || rhs.val == nil {
+		return false, swiftgo.ErrClosed
+	}
+	vptr1, err := rhs.val.PointerFor(t.lib.lib)
+	if err != nil {
+		return false, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(*(*uintptr)(vptr0)),
+		swiftcall.Int(*(*uintptr)(vptr1)),
+	}
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(lhs.val)
+	runtime.KeepAlive(rhs.val)
+	if err != nil {
+		return false, err
+	}
+	return res.R1&1 != 0, nil
+}
+
+// NamespaceIDEqual calls Swift Namespace.ID.==(a:b:).
+func NamespaceIDEqual(lhs *NamespaceID, rhs *NamespaceID) (bool, error) {
+	return Default().NamespaceID().Equal(lhs, rhs)
+}
+
+var planNamespaceIDHash = swiftcall.Plan{
+	Symbol: "$s7SwiftUI9NamespaceV2IDV4hash4intoys6HasherVz_tF",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, InOut: true},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1},
+	},
+}
+
+// Hash calls Swift method Namespace.ID.hash(into:).
+// The inout value must belong to the calling Library and must not alias the receiver.
+// Swift callbacks must not reenter the inout value while the call is active.
+func (v *NamespaceID) Hash(hasher *swiftgo.Value) error {
+	if v == nil || v.val == nil {
+		return swiftgo.ErrClosed
+	}
+	if v.val == hasher {
+		return fmt.Errorf("swiftgen: inout value aliases its receiver")
+	}
+	bp, err := v.lib.bind(planNamespaceIDHash)
+	if err != nil {
+		return err
+	}
+	inoutStorage, err := hasher.PointerFor(v.lib.lib)
+	if err != nil {
+		return err
+	}
+	receiverStorage, err := v.val.PointerFor(v.lib.lib)
+	if err != nil {
+		return err
+	}
+	if inoutStorage == receiverStorage {
+		return fmt.Errorf("swiftgen: inout value aliases its receiver")
+	}
+	inoutType, err := v.lib.lib.TypeByAccessor("$ss6HasherVMa")
+	if err != nil {
+		return err
+	}
+	if actual := hasher.Type(); !actual.Valid() {
+		return swiftgo.ErrClosed
+	} else if actual.Pointer() != inoutType.Pointer() {
+		return fmt.Errorf("swiftgen: inout type is %s, want %s", actual.Name(), inoutType.Name())
+	}
+	receiverCopy, err := v.val.Clone()
+	if err != nil {
+		return err
+	}
+	defer receiverCopy.Close()
+	receiverPtr, err := receiverCopy.PointerFor(v.lib.lib)
+	if err != nil {
+		return err
+	}
+	return hasher.Mutate(func(inoutPtr unsafe.Pointer) error {
+		args := []swiftcall.Arg{
+			swiftcall.Int(uintptr(inoutPtr)),
+			swiftcall.Int(*(*uintptr)(receiverPtr)),
+		}
+		_, err := bp.Execute(0, 0, args)
+		return err
+	})
+}
+
+var planNamespaceIDHashValue = swiftcall.Plan{
+	Symbol: "$s7SwiftUI9NamespaceV2IDV9hashValueSivg",
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultInt},
+}
+
+// HashValue reads Swift property Namespace.ID.hashValue.
+func (v *NamespaceID) HashValue() (int, error) {
+	if v == nil || v.val == nil {
+		return 0, swiftgo.ErrClosed
+	}
+	if err := v.lib.ready(); err != nil {
+		return 0, err
+	}
+	bp, err := v.lib.bind(planNamespaceIDHashValue)
+	if err != nil {
+		return 0, err
+	}
+	vptr0, err := v.val.PointerFor(v.lib.lib)
+	if err != nil {
+		return 0, err
+	}
+	args := []swiftcall.Arg{
+		swiftcall.Int(*(*uintptr)(vptr0)),
+	}
+	res, err := bp.Execute(0, 0, args)
+	runtime.KeepAlive(v.val)
+	if err != nil {
+		return 0, err
+	}
+	return int(res.R1), nil
 }
