@@ -3,6 +3,7 @@
 package pure
 
 import (
+	"errors"
 	"fmt"
 	"slices"
 	"unsafe"
@@ -35,7 +36,16 @@ func (v View) ChartSeriesColors(colors []ChartSeriesColor) View {
 	return withChartSeriesColors(v, colors)
 }
 
+// ChartCategoricalSeriesColors applies an explicit categorical foreground scale.
+func (v View) ChartCategoricalSeriesColors(colors []ChartSeriesColor) View {
+	return withChartSeriesColorsType(v, colors, true)
+}
+
 func withChartSeriesColors(chart View, colors []ChartSeriesColor) View {
+	return withChartSeriesColorsType(chart, colors, false)
+}
+
+func withChartSeriesColorsType(chart View, colors []ChartSeriesColor, category bool) View {
 	colors = slices.Clone(colors)
 	names := make([]string, len(colors))
 	for i, color := range colors {
@@ -62,7 +72,17 @@ func withChartSeriesColors(chart View, colors []ChartSeriesColor) View {
 			return nil, err
 		}
 		defer root.Close()
-		out, err := c.ChartForegroundStyleScaleDefault(swiftValue{root}, swiftValue{domain}, swiftValue{palette})
+		var out *chartsdomain.SwiftOpaqueValue
+		if category {
+			scale := c.ScaleType().Category()
+			if scale == nil {
+				return nil, fmt.Errorf("ui: categorical foreground scale: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
+			}
+			defer scale.Close()
+			out, err = c.ChartForegroundStyleScale(swiftValue{root}, swiftValue{domain}, swiftValue{palette}, scale)
+		} else {
+			out, err = c.ChartForegroundStyleScaleDefault(swiftValue{root}, swiftValue{domain}, swiftValue{palette})
+		}
 		if err != nil {
 			return nil, fmt.Errorf("ui: set chart foreground style scale: %w", err)
 		}
