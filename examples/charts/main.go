@@ -1,5 +1,4 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && (!chartssectorpure || !arm64)
 
 // Command charts showcases native Swift Charts bindings generated for Go.
 //
@@ -110,11 +109,6 @@ type matrixCell struct {
 	Score float64
 }
 
-type sectorShare struct {
-	Label string
-	Value float64
-}
-
 type backlogPoint struct {
 	Load    int
 	Backlog float64
@@ -182,9 +176,9 @@ func highlightsScreen() swiftui.View {
 				chartView(mixedTrainingChart(), tallChart),
 			),
 			compactCard(
-				"Token Share By Workload",
-				"Sector marks summarize how training, serving, and evaluation tokens are distributed across the stack.",
-				"SectorMark, ForegroundStyleScale, AngularInset, CornerRadius, Annotation, legend placement.",
+				tokenShareTitle,
+				tokenShareSummary,
+				tokenShareFeatures,
 				chartView(sectorShareChart(), shortChart),
 			),
 		),
@@ -757,15 +751,11 @@ func mixedTrainingChart() charts.ChartView {
 }
 
 func sectorShareChart() charts.ChartView {
-	data := []sectorShare{
-		{Label: "training", Value: 46},
-		{Label: "serving", Value: 28},
-		{Label: "evaluation", Value: 14},
-		{Label: "retrieval", Value: 7},
-		{Label: "cache", Value: 5},
-	}
+	data := tokenWorkloads()
+	colors := make([]charts.StyleScaleEntry, 0, len(data))
 	marks := make([]charts.Mark, 0, len(data))
 	for _, item := range data {
+		colors = append(colors, charts.StyleScale(item.Label, swiftui.RGB(item.Color[0], item.Color[1], item.Color[2])))
 		mark := charts.SectorMark(
 			charts.Angle(charts.NumberValue("Tokens", item.Value)),
 			charts.InnerRadiusRatio(0.55),
@@ -780,13 +770,7 @@ func sectorShareChart() charts.ChartView {
 	}
 	return plotChrome(
 		charts.Chart(marks...).
-			ChartForegroundStyleScale(
-				charts.StyleScale("training", blue),
-				charts.StyleScale("serving", teal),
-				charts.StyleScale("evaluation", amber),
-				charts.StyleScale("retrieval", plum),
-				charts.StyleScale("cache", muted),
-			).
+			ChartForegroundStyleScale(colors...).
 			ChartLegend(charts.LegendVisible(charts.LegendPositionTrailing, charts.LegendAlignmentTop, 8)),
 		"sector marks",
 	)
