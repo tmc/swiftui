@@ -85,7 +85,7 @@ func TestNativeViewSwiftUILifecycle(t *testing.T) {
 		show := true
 		host, err := ui.NewHost(lib, func() ui.Viewable {
 			if show {
-				return v
+				return ui.VStack(ui.Text("Native view"), v)
 			}
 			return ui.Text("Unmounted")
 		})

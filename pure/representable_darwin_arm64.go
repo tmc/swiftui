@@ -82,8 +82,19 @@ func (v *NativeView) view() View {
 		if err != nil {
 			return nil, err
 		}
+		lib := s.lib.SwiftLibrary()
+		rt, err := lib.Runtime()
+		if err != nil {
+			return nil, err
+		}
+		// The conformance is process-wide. The host must see its metadata
+		// through the same runtime as the other views in the render scope.
+		typ, err := rt.TypeFromPointer(r.typ.Pointer())
+		if err != nil {
+			return nil, err
+		}
 		v.revision++
-		val, err := s.lib.SwiftLibrary().NewValue(r.typ, func(p unsafe.Pointer) error {
+		val, err := lib.NewValue(typ, func(p unsafe.Pointer) error {
 			*(*uint64)(unsafe.Add(p, r.idOffset)) = v.id
 			*(*uint64)(unsafe.Add(p, r.revisionOffset)) = v.revision
 			return nil
