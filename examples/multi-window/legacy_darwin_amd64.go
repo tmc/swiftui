@@ -1,5 +1,4 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && amd64
 
 // Command multi-window demonstrates a multi-window SwiftUI app driven from Go.
 //

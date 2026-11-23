@@ -117,7 +117,8 @@ A menu-bar (status-bar) app sets `App.MenuBar` instead of (or alongside)
 for the common cases.
 
 ```sh
-go run ./examples/multi-window
+cd examples/multi-window
+go run .
 ```
 
 ## Disclaimer
