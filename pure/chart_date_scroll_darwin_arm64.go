@@ -69,12 +69,12 @@ func (v View) ChartHorizontalDateScroll(start time.Time, interval time.Duration)
 
 // ChartXScalePadding applies a numeric X domain with native plot padding.
 func (v View) ChartXScalePadding(domain Chart3DNumericDomain, lower, upper float64) View {
-	return v.chartScalePadding(true, domain.materialize, lower, upper)
+	return v.chartScalePadding(true, domain.materialize, lower, upper, nil)
 }
 
 // ChartYScalePadding applies a numeric Y domain with native plot padding.
 func (v View) ChartYScalePadding(domain Chart3DNumericDomain, lower, upper float64) View {
-	return v.chartScalePadding(false, domain.materialize, lower, upper)
+	return v.chartScalePadding(false, domain.materialize, lower, upper, nil)
 }
 
 // ChartYIntegerScalePadding applies an integral Y domain with native plot padding.
@@ -84,10 +84,10 @@ func (v View) ChartYIntegerScalePadding(minimum, maximum int, lower, upper float
 			return nil, 0, fmt.Errorf("ui: reversed integer chart domain [%d, %d]", minimum, maximum)
 		}
 		return materializeChart3DScaleDomain(lib, "SNySiG", minimum, maximum)
-	}, lower, upper)
+	}, lower, upper, nil)
 }
 
-func (v View) chartScalePadding(x bool, domain chart3DDomain, lower, upper float64) View {
+func (v View) chartScalePadding(x bool, domain chart3DDomain, lower, upper float64, scale func(*chartstraining.Library) (*chartstraining.ScaleType, error)) View {
 	return View{build: func(s *Scope) (swiftui.View, error) {
 		if !finiteChartCoordinate(lower) || !finiteChartCoordinate(upper) {
 			return nil, fmt.Errorf("ui: chart padding must be finite")
@@ -116,7 +116,15 @@ func (v View) chartScalePadding(x bool, domain chart3DDomain, lower, upper float
 		if x {
 			apply = c.ChartXScaleDomainRange[swiftValue, swiftValue, *chartstraining.PlotDimensionScaleRange]
 		}
-		out, err := apply(swiftValue{base}, swiftValue{values}, span, nil)
+		var scaleType *chartstraining.ScaleType
+		if scale != nil {
+			scaleType, err = scale(c)
+			if err != nil {
+				return nil, err
+			}
+			defer scaleType.Close()
+		}
+		out, err := apply(swiftValue{base}, swiftValue{values}, span, scaleType)
 		if err != nil {
 			return nil, fmt.Errorf("ui: set padded chart scale: %w", err)
 		}

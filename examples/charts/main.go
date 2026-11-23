@@ -56,11 +56,6 @@ type latencySpread struct {
 	Max     float64
 }
 
-type backlogPoint struct {
-	Load    int
-	Backlog float64
-}
-
 func main() {
 	section := swiftui.NewIntState(0)
 	if err := swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
@@ -1202,16 +1197,7 @@ func distributionChart() charts.ChartView {
 }
 
 func backlogChart() charts.ChartView {
-	data := []backlogPoint{
-		{Load: 1, Backlog: 14},
-		{Load: 2, Backlog: 27},
-		{Load: 3, Backlog: 46},
-		{Load: 4, Backlog: 74},
-		{Load: 5, Backlog: 113},
-		{Load: 6, Backlog: 164},
-		{Load: 7, Backlog: 211},
-		{Load: 8, Backlog: 238},
-	}
+	data := backlogData()
 	marks := make([]charts.Mark, 0, len(data)*2+1)
 	for _, item := range data {
 		marks = append(marks,
