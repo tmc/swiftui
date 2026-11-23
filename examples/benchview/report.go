@@ -850,3 +850,10 @@ func benchviewWidth(n int) float64 {
 	}
 	return float64(width)
 }
+
+func shouldAnnotateSingleInput(table tableView, index int) bool {
+	if len(table.Rows) <= 4 {
+		return true
+	}
+	return index < 3
+}

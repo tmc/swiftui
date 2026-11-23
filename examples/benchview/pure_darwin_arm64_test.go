@@ -57,6 +57,65 @@ func TestPurePresenterRendersReportAndAppliedPreview(t *testing.T) {
 	}
 }
 
+func TestPureChartAnnotationPlans(t *testing.T) {
+	value := valueCellView{HasValue: true, Value: "10.00n", Stat: metricStat{OK: true, Min: 9, Max: 11, Mean: 10}}
+	single := tableView{Metric: "ns/op", Configs: []string{"base"}, Rows: []rowView{
+		{Name: "A", Cells: []valueCellView{value}},
+		{Name: "B"},
+		{Name: "C", Cells: []valueCellView{value}},
+		{Name: "D", Cells: []valueCellView{value}},
+		{Name: "E", Cells: []valueCellView{value}},
+	}}
+	series, _, _, abs := absoluteMarks(single)
+	if len(series[0].Whiskers) != 4 || len(abs) != 2 {
+		t.Fatalf("marks = %v, annotations = %v", series, abs)
+	}
+	for i, label := range abs {
+		want := ui.ChartIntervalAnnotation{Index: i, Target: ui.ChartAnnotationWhiskerPoint, Text: value.Value, Placement: ui.ChartAnnotationTrailing, OffsetX: 8, FitPlot: true}
+		if label != want {
+			t.Fatalf("absolute annotation %d = %+v, want %+v", i, label, want)
+		}
+	}
+	_, _, _, small := absoluteMarks(tableView{Configs: single.Configs, Rows: single.Rows[:4]})
+	if len(small) != 3 {
+		t.Fatalf("four-row case should annotate all three present values, got %v", small)
+	}
+
+	makeDelta := func(pct float64, change int) valueCellView {
+		return valueCellView{HasDelta: true, DeltaPct: pct, Change: change}
+	}
+	delta := tableView{Configs: []string{"base", "one", "two"}, Domain: metricDomain{MaxDelta: 100}, Rows: []rowView{
+		{Name: "A", Cells: []valueCellView{{}, makeDelta(59, 1), makeDelta(90, 0)}},
+		{Name: "B", Cells: []valueCellView{{}, makeDelta(-60, -1), makeDelta(89, 0)}},
+		{Name: "C", Cells: []valueCellView{{}, makeDelta(0, 0)}},
+	}}
+	ranges, _, labels, bound := deltaMarks(delta)
+	if bound != 100 || len(labels) != 2 {
+		t.Fatalf("delta bound = %g, annotations = %v", bound, labels)
+	}
+	for i, want := range []struct {
+		label ui.ChartIntervalAnnotation
+		rng   ui.CategoryRange
+	}{
+		{ui.ChartIntervalAnnotation{Series: 1, Index: 0, Target: ui.ChartAnnotationRange, Text: formatDeltaPercent(90), Placement: ui.ChartAnnotationTrailing, OffsetX: 8, FitPlot: true}, ui.CategoryRange{Category: "A", Start: 0, End: 90}},
+		{ui.ChartIntervalAnnotation{Series: 0, Index: 1, Target: ui.ChartAnnotationRange, Text: formatDeltaPercent(-60), Placement: ui.ChartAnnotationLeading, OffsetX: -8, FitPlot: true}, ui.CategoryRange{Category: "B", Start: -60, End: 0}},
+	} {
+		if labels[i] != want.label || ranges[want.label.Series].Ranges[want.label.Index] != want.rng {
+			t.Fatalf("delta annotation %d = %+v in %v, want %+v", i, labels[i], ranges, want)
+		}
+	}
+
+	path := t.TempDir()
+	if err := onBenchviewMain(func() error {
+		if err := ui.RenderPNG(filepath.Join(path, "single.png"), absolutePreview(single), 960, 300, 1); err != nil {
+			return err
+		}
+		return ui.RenderPNG(filepath.Join(path, "delta.png"), deltaPreview(delta), 960, 300, 1)
+	}); err != nil {
+		t.Fatal(err)
+	}
+}
+
 var benchviewMainWork = make(chan func())
 
 func TestMain(m *testing.M) {

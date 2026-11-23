@@ -18,7 +18,8 @@ examples/benchview/build-pure.sh test
 
 Both builds use the same command-line input, live stream, reload and
 benchstat analysis. The generated backend includes the report table,
-options and text/CSV previews. Its absolute chart uses the generated
-grouped marks and series styling with automatic numeric axes. The
-delta section shows values in text while grouped delta chart styling
-and annotations are being ported.
+options and text/CSV previews. The absolute chart shows grouped ranges
+and points, with formatted point labels in the single-input case.
+The delta chart shows grouped changes from zero with signed range labels.
+Both use the report's explicit scale domains. Axis tick formatting, the
+delta reference line, and legacy mark styling are still pending.

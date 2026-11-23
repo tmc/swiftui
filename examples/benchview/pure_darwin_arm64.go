@@ -200,7 +200,7 @@ func (p *benchPresenter) dashboard(v comparisonView) []ui.Viewable {
 			items = append(items, absolutePreview(chartTable))
 		}
 		if table.HasComparisons && shouldShowCharts(chartTable) && p.display[5].Get() {
-			items = append(items, deltaReport(chartTable))
+			items = append(items, deltaPreview(chartTable))
 		}
 		if len(rows) < len(table.Rows) {
 			items = append(items, ui.Textf("Showing %d of %d rows", len(rows), len(table.Rows)))
@@ -248,57 +248,125 @@ func resultTable(table tableView, rows []rowView, compact bool) ui.View {
 }
 
 func absolutePreview(table tableView) ui.View {
-	series, categories, style := absoluteMarks(table)
-	chart := ui.GroupedCategoryIntervalChartWithStyle(table.Metric, "Benchmark", "Input", series, style).
-		ChartYDomain(categories)
-	height := math.Min(320, math.Max(180, 90+30*float64(len(categories))))
+	series, categories, style, labels := absoluteMarks(table)
+	maxValue := table.Domain.MaxValue
+	if len(series) == 1 && maxValue <= 0 {
+		maxValue = 1
+	}
+	if len(series) != 1 {
+		for _, input := range series {
+			for _, mark := range input.Whiskers {
+				maxValue = math.Max(maxValue, mark.End)
+			}
+		}
+		if maxValue <= 0 {
+			maxValue = 1
+		}
+	}
+	chart := ui.GroupedCategoryIntervalChartWithAnnotations(table.Metric, "Benchmark", "Input", series, style, labels).
+		ChartYDomain(categories).
+		ChartXScale(&ui.Chart3DNumericDomain{Lower: 0, Upper: maxValue * 1.08}, ui.Chart3DScaleAutomatic)
+	spacing := 30.0
+	if len(series) == 1 {
+		spacing = 28
+	}
+	height := math.Min(320, math.Max(180, 90+spacing*float64(len(categories))))
 	return ui.VStack(
-		ui.Text("Absolute preview • automatic numeric axis"),
+		ui.Text("Absolute preview • automatic tick labels"),
 		chart.Frame(nil, &height, ui.AlignCenter),
 	).Alignment(ui.HorizontalLeading).View
 }
 
-func absoluteMarks(table tableView) ([]ui.CategoryIntervalSeries, []string, ui.ChartSeriesStyle) {
-	palette := [...]ui.RGBA{
-		{Red: 0.35, Green: 0.65, Blue: 1, Alpha: 1}, {Red: 0.95, Green: 0.6, Blue: 0.2, Alpha: 1},
-		{Red: 0.3, Green: 0.8, Blue: 0.4, Alpha: 1}, {Red: 0.88, Green: 0.42, Blue: 0.52, Alpha: 1},
-		{Red: 0.62, Green: 0.66, Blue: 0.9, Alpha: 1}, {Red: 0.5, Green: 0.78, Blue: 0.78, Alpha: 1},
+func benchChartStyle(configs []string, start int) ui.ChartSeriesStyle {
+	palette := [...][3]float64{
+		{0.35, 0.65, 1}, {0.95, 0.6, 0.2}, {0.3, 0.8, 0.4},
+		{0.88, 0.42, 0.52}, {0.62, 0.66, 0.9}, {0.5, 0.78, 0.78},
 	}
 	symbols := [...]ui.ChartSymbol{ui.ChartSymbolCircle, ui.ChartSymbolDiamond, ui.ChartSymbolTriangle, ui.ChartSymbolSquare, ui.ChartSymbolPentagon, ui.ChartSymbolPlus}
-	series := make([]ui.CategoryIntervalSeries, len(table.Configs))
 	style := ui.ChartSeriesStyle{}
+	for i, name := range configs {
+		rgb := palette[(start+i)%len(palette)]
+		style.Colors = append(style.Colors, ui.ChartSeriesColor{Name: name, Color: ui.ColorRGB(rgb[0], rgb[1], rgb[2])})
+		if start == 0 {
+			style.Symbols = append(style.Symbols, ui.ChartSeriesSymbol{Name: name, Symbol: symbols[i%len(symbols)]})
+		}
+	}
+	return style
+}
+
+func absoluteMarks(table tableView) ([]ui.CategoryIntervalSeries, []string, ui.ChartSeriesStyle, []ui.ChartIntervalAnnotation) {
+	series := make([]ui.CategoryIntervalSeries, len(table.Configs))
 	for i, name := range table.Configs {
 		series[i].Name = name
-		style.Colors = append(style.Colors, ui.ChartSeriesColor{Name: name, Color: ui.ColorRGBA(palette[i%len(palette)].Red, palette[i%len(palette)].Green, palette[i%len(palette)].Blue, 1)})
-		style.Symbols = append(style.Symbols, ui.ChartSeriesSymbol{Name: name, Symbol: symbols[i%len(symbols)]})
 	}
 	categories := make([]string, 0, len(table.Rows))
-	for _, row := range table.Rows {
+	var annotations []ui.ChartIntervalAnnotation
+	for rowIndex, row := range table.Rows {
 		category := chartRowLabel(row.Name)
 		categories = append(categories, category)
 		for i, cell := range row.Cells {
-			if !cell.Stat.OK || i >= len(series) {
+			if !cell.HasValue || !cell.Stat.OK || i >= len(series) {
 				continue
+			}
+			if len(series) == 1 && shouldAnnotateSingleInput(table, rowIndex) {
+				annotations = append(annotations, ui.ChartIntervalAnnotation{
+					Series: i, Index: len(series[i].Whiskers), Target: ui.ChartAnnotationWhiskerPoint,
+					Text: cell.Value, Placement: ui.ChartAnnotationTrailing, OffsetX: 8, FitPlot: true,
+				})
 			}
 			stat := cell.Stat
 			series[i].Whiskers = append(series[i].Whiskers, ui.CategoryWhisker{Category: category, Start: stat.Min, End: stat.Max, Point: stat.Mean})
 		}
 	}
-	return series, categories, style
+	return series, categories, benchChartStyle(table.Configs, 0), annotations
 }
 
-func deltaReport(table tableView) ui.View {
-	lines := []ui.Viewable{ui.Text("Delta values • grouped delta chart unavailable in this backend")}
+func deltaPreview(table tableView) ui.View {
+	series, categories, labels, maxAbs := deltaMarks(table)
+	height := math.Min(300, math.Max(170, 90+26*float64(len(categories))))
+	chart := ui.GroupedCategoryIntervalChartWithAnnotations("Delta", "Benchmark", "Input", series, benchChartStyle(table.Configs[1:], 1), labels).
+		ChartYDomain(categories).
+		ChartXScale(&ui.Chart3DNumericDomain{Lower: -maxAbs * 1.15, Upper: maxAbs * 1.15}, ui.Chart3DScaleAutomatic)
+	return ui.VStack(
+		ui.Text("Delta vs baseline (%) • preview without reference line"),
+		chart.Frame(nil, &height, ui.AlignCenter),
+	).Alignment(ui.HorizontalLeading).View
+}
+
+func deltaMarks(table tableView) ([]ui.CategoryIntervalSeries, []string, []ui.ChartIntervalAnnotation, float64) {
+	series := make([]ui.CategoryIntervalSeries, max(0, len(table.Configs)-1))
+	for i := range series {
+		series[i].Name = table.Configs[i+1]
+	}
+	maxAbs := table.Domain.MaxDelta
+	categories := make([]string, 0, len(table.Rows))
+	var annotations []ui.ChartIntervalAnnotation
 	for _, row := range table.Rows {
-		var values []string
-		for i, cell := range row.Cells {
-			if i != 0 && i < len(table.Configs) && cell.HasDelta {
-				values = append(values, table.Configs[i]+" "+cell.Delta)
+		category := chartRowLabel(row.Name)
+		categories = append(categories, category)
+		for i := range series {
+			if i+1 >= len(row.Cells) || !row.Cells[i+1].HasDelta {
+				continue
 			}
-		}
-		if len(values) != 0 {
-			lines = append(lines, ui.Textf("%s: %s", chartRowLabel(row.Name), strings.Join(values, ", ")))
+			cell := row.Cells[i+1]
+			maxAbs = math.Max(maxAbs, math.Abs(cell.DeltaPct))
+			start, end := 0.0, cell.DeltaPct
+			placement, offset := ui.ChartAnnotationTrailing, 8.0
+			if cell.DeltaPct < 0 {
+				start, end = cell.DeltaPct, 0
+				placement, offset = ui.ChartAnnotationLeading, -8
+			}
+			if shouldAnnotateDelta(table, cell) {
+				annotations = append(annotations, ui.ChartIntervalAnnotation{
+					Series: i, Index: len(series[i].Ranges), Target: ui.ChartAnnotationRange,
+					Text: formatDeltaPercent(cell.DeltaPct), Placement: placement, OffsetX: offset, FitPlot: true,
+				})
+			}
+			series[i].Ranges = append(series[i].Ranges, ui.CategoryRange{Category: category, Start: start, End: end})
 		}
 	}
-	return ui.VStack(lines...).Alignment(ui.HorizontalLeading).View
+	if maxAbs == 0 {
+		maxAbs = 0.01
+	}
+	return series, categories, annotations, maxAbs
 }

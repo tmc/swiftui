@@ -1390,13 +1390,6 @@ func metricLegend(table tableView) swcharts.LegendConfig {
 	return swcharts.LegendCompact(swcharts.LegendPositionTop, swcharts.LegendAlignmentLeading)
 }
 
-func shouldAnnotateSingleInput(table tableView, index int) bool {
-	if len(table.Rows) <= 4 {
-		return true
-	}
-	return index < 3
-}
-
 func metricCellView(cell valueCellView, width float64) swiftui.View {
 	if !cell.HasValue {
 		return monoText("n/a", width)
