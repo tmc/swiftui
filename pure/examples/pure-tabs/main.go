@@ -65,7 +65,7 @@ func homeTab() pure.View {
 				pure.HStack(
 					pure.Text("A tabbed shell with overview cards, shared controls, and compact supporting detail.").
 						Font(pure.FontCallout).
-						ForegroundStyle(pure.ColorSecondary),
+						SecondaryForeground(),
 					pure.Spacer(),
 				),
 			),
@@ -119,7 +119,7 @@ func (w *workspace) settingsTab() pure.View {
 				pure.HStack(
 					pure.Text("Form controls do not need to be bare. Group them around real decisions and visible outcomes.").
 						Font(pure.FontCallout).
-						ForegroundStyle(pure.ColorSecondary),
+						SecondaryForeground(),
 					pure.Spacer(),
 				),
 			),
@@ -163,6 +163,8 @@ func aboutTab() pure.View {
 			pure.Circle().
 				ForegroundStyle(pure.ColorRGBA(0.2, 0.45, 0.9, 0.16)).
 				FrameSize(132, 132),
+			pure.CircleStroke(pure.ColorRGBA(0.2, 0.45, 0.9, 0.35), 1.5).
+				FrameSize(132, 132),
 			pure.ImageSystem("swift").
 				ForegroundStyle(pure.ColorRGBA(0.3, 0.6, 1.0, 1.0)).
 				ImageScale(pure.ImageScaleLarge),
@@ -172,7 +174,8 @@ func aboutTab() pure.View {
 			FontWeight(pure.WeightBold),
 		pure.Text("Native macOS interfaces from plain Go.\nThe point is not novelty. The point is staying productive without giving up platform quality.").
 			Font(pure.FontBody).
-			ForegroundStyle(pure.ColorSecondary),
+			SecondaryForeground().
+			CenterMultilineText(),
 		hStack(12,
 			aboutPillar("No cgo", "purego bridge"),
 			aboutPillar("Native", "SwiftUI surfaces"),
@@ -202,13 +205,13 @@ func summaryCard(icon, label, value, note string, r, g, b float64) pure.View {
 		pure.HStack(
 			pure.Text(label).
 				Font(pure.FontCaption).
-				ForegroundStyle(pure.ColorSecondary),
+				SecondaryForeground(),
 			pure.Spacer(),
 		),
 		pure.HStack(
 			pure.Text(note).
 				Font(pure.FontCaption2).
-				ForegroundStyle(pure.ColorSecondary),
+				TertiaryForeground(),
 			pure.Spacer(),
 		),
 	).Padding(12).
@@ -235,7 +238,7 @@ func flowRow(step, title, body string) pure.View {
 			pure.HStack(
 				pure.Text(body).
 					Font(pure.FontCaption).
-					ForegroundStyle(pure.ColorSecondary),
+					SecondaryForeground(),
 				pure.Spacer(),
 			),
 		).MaxFrame(-1, 0),
@@ -250,7 +253,7 @@ func architectureStep(title, body string) pure.View {
 			FontWeight(pure.WeightBold),
 		pure.Text(body).
 			Font(pure.FontCaption).
-			ForegroundStyle(pure.ColorSecondary),
+			SecondaryForeground(),
 	).MaxFrame(-1, 0).
 		AccessibilityLabel(title).
 		AccessibilityValue(body)
@@ -258,7 +261,7 @@ func architectureStep(title, body string) pure.View {
 
 func architectureArrow() pure.View {
 	return pure.ImageSystem("arrow.right").
-		ForegroundStyle(pure.ColorSecondary).
+		TertiaryForeground().
 		ImageScale(pure.ImageScaleSmall).
 		AccessibilityHidden(true)
 }
@@ -270,7 +273,7 @@ func aboutPillar(title, body string) pure.View {
 			FontWeight(pure.WeightSemibold),
 		pure.Text(body).
 			Font(pure.FontCaption).
-			ForegroundStyle(pure.ColorSecondary),
+			SecondaryForeground(),
 	).Padding(12).
 		BackgroundStyle("thinMaterial").
 		CornerRadius(10).
@@ -294,7 +297,7 @@ func onOffLabel(v bool, on, off string) string {
 func infoRow(label, value string) pure.View {
 	return pure.HStack(
 		pure.Text(label).
-			ForegroundStyle(pure.ColorSecondary),
+			SecondaryForeground(),
 		pure.Spacer(),
 		pure.Text(value).
 			FontWeight(pure.WeightMedium),
