@@ -86,36 +86,10 @@ func planIntervalAnnotations(series []CategoryIntervalSeries, annotations []Char
 }
 
 func annotateIntervalMark(s *Scope, charts *chartsbind.Library, mark chartsbind.ChartContent, spec ChartIntervalAnnotation) (chartsbind.ChartContent, error) {
-	a := chartsannotation.Default()
-	if err := a.Err(); err != nil {
-		return nil, fmt.Errorf("open Charts annotation bindings: %w", err)
-	}
-	erased := charts.AnyChartContent().New(mark)
-	if erased == nil {
-		return nil, fmt.Errorf("erase annotation mark: %w", errors.Join(charts.Err(), swiftgo.ErrClosed))
-	}
-	defer erased.Close()
-	source, err := copyChartValue(a.SwiftLibrary(), erased.SwiftValue())
-	if err != nil {
-		return nil, err
-	}
-	defer source.Close()
-
-	position := a.AnnotationPosition().Trailing
+	position := AnnotationTrailing
 	if spec.Placement == ChartAnnotationLeading {
-		position = a.AnnotationPosition().Leading
+		position = AnnotationLeading
 	}
-	edge := position()
-	if edge == nil {
-		return nil, fmt.Errorf("annotation position: %w", errors.Join(a.Err(), swiftgo.ErrClosed))
-	}
-	defer edge.Close()
-	align := a.Alignment().Center()
-	if align == nil {
-		return nil, fmt.Errorf("annotation alignment: %w", errors.Join(a.Err(), swiftgo.ErrClosed))
-	}
-	defer align.Close()
-
 	font := Text(spec.Text).Font(FontCaption2)
 	text := View{build: func(s *Scope) (swiftui.View, error) {
 		v, err := font.Materialize(s)
@@ -132,6 +106,46 @@ func annotateIntervalMark(s *Scope, charts *chartsbind.Library, mark chartsbind.
 	if spec.OffsetX != 0 || spec.OffsetY != 0 {
 		text = text.Offset(spec.OffsetX, spec.OffsetY)
 	}
+	return annotateChartMark(s, charts, mark, position, text, spec.FitPlot)
+}
+
+func annotateChartMark(s *Scope, charts *chartsbind.Library, mark chartsbind.ChartContent, position AnnotationPosition, text View, fitPlot bool) (chartsbind.ChartContent, error) {
+	a := chartsannotation.Default()
+	if err := a.Err(); err != nil {
+		return nil, fmt.Errorf("open Charts annotation bindings: %w", err)
+	}
+	erased := charts.AnyChartContent().New(mark)
+	if erased == nil {
+		return nil, fmt.Errorf("erase annotation mark: %w", errors.Join(charts.Err(), swiftgo.ErrClosed))
+	}
+	defer erased.Close()
+	source, err := copyChartValue(a.SwiftLibrary(), erased.SwiftValue())
+	if err != nil {
+		return nil, err
+	}
+	defer source.Close()
+
+	var edge *chartsannotation.AnnotationPosition
+	switch position {
+	case AnnotationLeading:
+		edge = a.AnnotationPosition().Leading()
+	case AnnotationTrailing:
+		edge = a.AnnotationPosition().Trailing()
+	case AnnotationOverlay:
+		edge = a.AnnotationPosition().Overlay()
+	default:
+		return nil, fmt.Errorf("unsupported chart annotation position %d", position)
+	}
+	if edge == nil {
+		return nil, fmt.Errorf("annotation position: %w", errors.Join(a.Err(), swiftgo.ErrClosed))
+	}
+	defer edge.Close()
+	align := a.Alignment().Center()
+	if align == nil {
+		return nil, fmt.Errorf("annotation alignment: %w", errors.Join(a.Err(), swiftgo.ErrClosed))
+	}
+	defer align.Close()
+
 	body, err := erasedChartView(s, a.SwiftLibrary(), text)
 	if err != nil {
 		return nil, err
@@ -140,7 +154,7 @@ func annotateIntervalMark(s *Scope, charts *chartsbind.Library, mark chartsbind.
 
 	builder := chartsannotation.ValueBuilder[swiftValue]{Fallback: swiftValue{body}}
 	var result *chartsannotation.SwiftOpaqueValue
-	if spec.FitPlot {
+	if fitPlot {
 		overflow, err := chartFitPlot(a)
 		if err != nil {
 			return nil, err

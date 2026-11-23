@@ -1,0 +1,101 @@
+//go:build darwin && arm64
+
+package pure
+
+import (
+	"errors"
+	"fmt"
+
+	"github.com/tmc/swiftgo"
+	"github.com/tmc/swiftui/pure/internal/chartssector"
+	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
+)
+
+// ChartPlotStyle styles only the plot area of a chart. Build receives the plot
+// view at render time. Its argument may only be used to build the result.
+func (v View) ChartPlotStyle(build func(plot View) View) View {
+	if build == nil {
+		return v
+	}
+	return View{build: func(s *Scope) (swiftui.View, error) {
+		c := chartssector.Default()
+		if err := c.Err(); err != nil {
+			return nil, err
+		}
+		lib := c.SwiftLibrary()
+		root, err := erasedChartView(s, lib, v)
+		if err != nil {
+			return nil, err
+		}
+		defer root.Close()
+		fallback, err := erasedChartView(s, lib, Empty())
+		if err != nil {
+			return nil, err
+		}
+		defer fallback.Close()
+		out, err := c.ChartPlotStyle(swiftValue{root}, chartssector.BorrowedValueBuilder[*chartssector.ChartPlotContent, swiftValue]{
+			Fallback: swiftValue{fallback},
+			BuildOwned: func(native *chartssector.ChartPlotContent) (swiftValue, error) {
+				if !onAppMainThread() {
+					return swiftValue{}, ErrMainThread
+				}
+				scope := NewScope(swiftui.Default())
+				defer scope.Close()
+				plot := View{build: func(s *Scope) (swiftui.View, error) {
+					copy, err := copyChartValue(s.lib.SwiftLibrary(), native.SwiftValue())
+					if err != nil {
+						return nil, err
+					}
+					s.Track(copy)
+					return swiftValue{copy}, nil
+				}}
+				result, err := erasedChartView(scope, lib, build(plot))
+				return swiftValue{result}, err
+			},
+		})
+		if err != nil {
+			return nil, fmt.Errorf("ui: chart plot style: %w", err)
+		}
+		defer out.Close()
+		return copySectorView(s, out.SwiftValue())
+	}}
+}
+
+// ChartTrailingLegend places the legend at the trailing edge, aligned to the top.
+func (v View) ChartTrailingLegend(spacing float64) View {
+	return View{build: func(s *Scope) (swiftui.View, error) {
+		c := chartssector.Default()
+		if err := c.Err(); err != nil {
+			return nil, err
+		}
+		pos := c.AnnotationPosition().Trailing()
+		align := c.Alignment().Top()
+		if pos == nil || align == nil {
+			_ = pos.Close()
+			_ = align.Close()
+			return nil, errors.Join(c.Err(), swiftgo.ErrClosed)
+		}
+		defer pos.Close()
+		defer align.Close()
+		root, err := erasedChartView(s, c.SwiftLibrary(), v)
+		if err != nil {
+			return nil, err
+		}
+		defer root.Close()
+		out, err := c.ChartLegend(swiftValue{root}, pos, align, &spacing)
+		if err != nil {
+			return nil, fmt.Errorf("ui: chart legend: %w", err)
+		}
+		defer out.Close()
+		return copySectorView(s, out.SwiftValue())
+	}}
+}
+
+func copySectorView(s *Scope, value *swiftgo.Value) (swiftui.View, error) {
+	out, err := copyChartValue(s.lib.SwiftLibrary(), value)
+	if err != nil {
+		return nil, err
+	}
+	s.Track(out)
+	return swiftValue{out}, nil
+}
