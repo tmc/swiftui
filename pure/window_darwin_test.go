@@ -11,3 +11,7 @@ import (
 func TestWindowRenderLifetime(t *testing.T) {
 	runOnMain(t, pure.ExerciseWindowLifetime)
 }
+
+func TestRunWindowRestartsAfterDispatchClose(t *testing.T) {
+	runOnMain(t, pure.ExerciseRunWindowRestart)
+}

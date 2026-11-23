@@ -135,9 +135,25 @@ func registerWindowDelegate() (objc.Class, error) {
 	return objc.RegisterClass("TMCPureSwiftUIWindowDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{{
 		Cmd: objc.RegisterName("windowWillClose:"),
 		Fn: func(_ objc.ID, _ objc.SEL, _ objc.ID) {
-			sharedApplication().Send(objc.RegisterName("stop:"), objc.ID(0))
+			stopApplicationLoop()
 		},
 	}})
+}
+
+func stopApplicationLoop() {
+	app := sharedApplication()
+	app.Send(objc.RegisterName("stop:"), objc.ID(0))
+
+	// A close issued by a dispatch callback can leave AppKit waiting for
+	// the next event after stop:. Post a wake event to finish that iteration.
+	const applicationDefined = 15 // NSEventTypeApplicationDefined
+	event := objc.ID(objc.GetClass("NSEvent")).Send(
+		objc.RegisterName("otherEventWithType:location:modifierFlags:timestamp:windowNumber:context:subtype:data1:data2:"),
+		uint(applicationDefined), swiftui.CGPoint{}, uint(0), float64(0), 0, objc.ID(0), int16(0), 0, 0,
+	)
+	if event != 0 {
+		app.Send(objc.RegisterName("postEvent:atStart:"), event, true)
+	}
 }
 
 func openMainQueue() (func(uintptr), error) {

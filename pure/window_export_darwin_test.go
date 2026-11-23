@@ -5,6 +5,9 @@ package pure
 import (
 	"errors"
 	"fmt"
+	"time"
+
+	"github.com/ebitengine/purego"
 
 	"github.com/ebitengine/purego/objc"
 	swiftui "github.com/tmc/swiftui/pure/internal/swiftuibind"
@@ -93,4 +96,54 @@ func exerciseWindow(previous uintptr) (id uintptr, err error) {
 		return 0, fmt.Errorf("callback entered closed host: %w", route.err)
 	}
 	return id, nil
+}
+
+// ExerciseRunWindowRestart closes two real windows from the main dispatch queue
+// without a mouse event to wake the AppKit event loop.
+func ExerciseRunWindowRestart() error {
+	queue, err := purego.Dlsym(purego.RTLD_DEFAULT, "_dispatch_main_q")
+	if err != nil {
+		return err
+	}
+	var when func(uint64, int64) uint64
+	purego.RegisterLibFunc(&when, purego.RTLD_DEFAULT, "dispatch_time")
+	var after func(uint64, uintptr, uintptr, uintptr)
+	purego.RegisterLibFunc(&after, purego.RTLD_DEFAULT, "dispatch_after_f")
+
+	titles := [...]string{"SwiftUI restart test first", "SwiftUI restart test second"}
+	var closed [len(titles)]bool
+	var failure error
+	callback := purego.NewCallback(func(context uintptr) {
+		title := titles[context]
+		app := sharedApplication()
+		windows := app.Send(objc.RegisterName("windows"))
+		for i := range objc.Send[uint](windows, objc.RegisterName("count")) {
+			window := windows.Send(objc.RegisterName("objectAtIndex:"), i)
+			label := window.Send(objc.RegisterName("title"))
+			if objc.Send[string](label, objc.RegisterName("UTF8String")) != title {
+				continue
+			}
+			if !objc.Send[bool](window, objc.RegisterName("isVisible")) {
+				failure = fmt.Errorf("window %q was not visible", title)
+			}
+			closed[context] = true
+			window.Send(objc.RegisterName("close"))
+			return
+		}
+		failure = fmt.Errorf("window %q was not found", title)
+		stopApplicationLoop()
+	})
+	for i, title := range titles {
+		after(when(0, int64(500*time.Millisecond)), queue, uintptr(i), callback)
+		if err := RunWindow(title, 260, 120, func() Viewable { return Text(title) }); err != nil {
+			return err
+		}
+		if failure != nil {
+			return failure
+		}
+		if !closed[i] {
+			return fmt.Errorf("window %q returned before close callback", title)
+		}
+	}
+	return nil
 }
