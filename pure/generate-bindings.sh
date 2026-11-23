@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-swiftgen_commit=8ffb85e963b943010830ea856ee617274cc63492
+swiftgen_commit=d593713a3f027c42cf0a9a97c5e8b4b262eaae74
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
@@ -42,7 +42,7 @@ extra_types=ImageRenderer,Glass,GlassEffectTransition,DefaultGlassEffectShape,Gl
 extra_types+=,Canvas,GraphicsContext,GraphicsContext.Shading,GraphicsContext.ClipOptions,ColorRenderingMode,FillStyle
 extra_types+=,RoundedCornerStyle,Namespace,Namespace.ID
 extra_types+=,Form,TextEditor,ColorPicker,NavigationStack,NavigationPath,NavigationLink,DisclosureGroup,GroupBox
-extra_types+=,LazyVStack,LazyHStack,PinnedScrollableViews,TabView
+extra_types+=,LazyVStack,LazyHStack,PinnedScrollableViews,TabView,DatePicker
 sdk_path=$(xcrun --sdk macosx --show-sdk-path)
 avkit_interface=$sdk_path/System/Library/Frameworks/_AVKit_SwiftUI.framework/Modules/_AVKit_SwiftUI.swiftmodule/arm64e-apple-macos.swiftinterface
 spritekit_interface=$sdk_path/System/Library/Frameworks/_SpriteKit_SwiftUI.framework/Modules/_SpriteKit_SwiftUI.swiftmodule/arm64e-apple-macos.swiftinterface
@@ -58,6 +58,7 @@ stage=$temp/bindings
     "$temp/swiftgen-bin" gen -framework Charts -import CoreFoundation \
         -type Chart,PointMark,LineMark,AnyChartContent,PlottableValue,Chart3D,SurfacePlot,BarMark,MarkDimension,MarkStackingMethod,RuleMark \
         -pkg chartsbind -out-dir "$stage"
+    "$temp/swiftgen-bin" gen -framework Foundation -type Date -macos 26.0 -pkg foundation -out-dir "$stage"
     "$temp/swiftgen-bin" gen -framework SpriteKit -interface "$spritekit_interface" \
         -import SwiftUI -type SpriteView -macos 26.0 -pkg spritekitbind -out-dir "$stage"
 )
@@ -66,8 +67,9 @@ stage=$temp/bindings
 test -f "$stage/swiftui/image_renderer.gen.go"
 test -f "$stage/avkit/video_player.gen.go"
 test -f "$stage/chartsbind/chart.gen.go"
+test -f "$stage/foundation/date.gen.go"
 test -f "$stage/spritekitbind/sprite_view.gen.go"
-for package in swiftui avkit chartsbind spritekitbind; do
+for package in swiftui avkit chartsbind foundation spritekitbind; do
     test -f "$stage/$package/swiftgen.manifest.gen.json"
 done
 
@@ -82,3 +84,4 @@ install_bindings swiftui swiftuibind
 install_bindings avkit avkitbind
 install_bindings chartsbind chartsbind
 install_bindings spritekitbind spritekitbind
+install_bindings foundation foundationdatebind

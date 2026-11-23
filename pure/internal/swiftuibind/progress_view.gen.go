@@ -6,6 +6,7 @@ package swiftui
 
 import (
 	"fmt"
+	"unsafe"
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
@@ -110,6 +111,257 @@ func (v *ProgressView[Label, CurrentValueLabel]) SwiftType() (swiftruntime.Type,
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
 	return v.val.Type(), nil
+}
+
+var planProgressViewTypeNewTimerIntervalCountsDownLabelCurrentValueLabel = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI12ProgressViewV13timerInterval10countsDown5label17currentValueLabelACyxq_GSNy10Foundation4DateVG_SbxyXEq_yXEtcfC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipBorrow},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 6, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 7, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 0},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: -1, Stack: 1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewTimerIntervalCountsDownLabelCurrentValueLabel calls Swift ProgressView.init(timerInterval:countsDown:label:currentValueLabel:).
+func (t ProgressViewType) NewTimerIntervalCountsDownLabelCurrentValueLabel[Label View, CurrentValueLabel View](timerInterval *ClosedRangeDate, countsDown bool, label ValueBuilder[Label], currentValueLabel ValueBuilder[CurrentValueLabel]) (*ProgressView[Label, CurrentValueLabel], error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planProgressViewTypeNewTimerIntervalCountsDownLabelCurrentValueLabel)
+	if err != nil {
+		return nil, err
+	}
+	var lentLoans []interface{ Err() error }
+	called := false
+	if timerInterval == nil || timerInterval.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := timerInterval.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy0, err := timerInterval.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := vcopy0.Pointer()
+	if err != nil {
+		_ = vcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy0.Close()
+		} else {
+			vcopy0.Discard()
+		}
+	}()
+	carg2, carg2Fallback, err := lendValueBuilder(label)
+	if err != nil {
+		return nil, err
+	}
+	defer carg2Fallback.Close()
+	defer carg2.Close()
+	lentLoans = append(lentLoans, carg2)
+	carg3, carg3Fallback, err := lendValueBuilder(currentValueLabel)
+	if err != nil {
+		return nil, err
+	}
+	defer carg3Fallback.Close()
+	defer carg3.Close()
+	lentLoans = append(lentLoans, carg3)
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Bool(countsDown),
+		{Lo: carg2.Function(), Hi: carg2.Context(), Kind: swiftcall.KindInt},
+		{Lo: carg3.Function(), Hi: carg3.Context(), Kind: swiftcall.KindInt},
+	}
+	genMeta0, err := label.Fallback.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	genMeta1, err := currentValueLabel.Fallback.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta1.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 4)
+	hidden = append(hidden, genMeta0.Pointer())
+	hidden = append(hidden, genMeta1.Pointer())
+	genProto0, err := t.lib.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	genProto1, err := t.lib.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT1, err := genMeta1.WitnessTable(genProto1)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT1)
+	if carg2Fallback.Type().Pointer() != genMeta0.Pointer() {
+		return nil, fmt.Errorf("swiftgen: builder metadata differs from the generic argument")
+	}
+	if carg3Fallback.Type().Pointer() != genMeta1.Pointer() {
+		return nil, fmt.Errorf("swiftgen: builder metadata differs from the generic argument")
+	}
+	retType, err := t.lib.ProgressView().SwiftType(genMeta0, genMeta1)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, ln := range lentLoans {
+		if lErr := ln.Err(); lErr != nil {
+			_ = retVal.Close()
+			return nil, lErr
+		}
+	}
+	return &ProgressView[Label, CurrentValueLabel]{lib: t.lib, val: retVal, typeArgs: [2]swiftruntime.Type{genMeta0, genMeta1}}, nil
+}
+
+// NewProgressViewTimerIntervalCountsDownLabelCurrentValueLabel calls Swift ProgressView.init(timerInterval:countsDown:label:currentValueLabel:).
+func NewProgressViewTimerIntervalCountsDownLabelCurrentValueLabel[Label View, CurrentValueLabel View](timerInterval *ClosedRangeDate, countsDown bool, label ValueBuilder[Label], currentValueLabel ValueBuilder[CurrentValueLabel]) (*ProgressView[Label, CurrentValueLabel], error) {
+	return Default().ProgressView().NewTimerIntervalCountsDownLabelCurrentValueLabel[Label, CurrentValueLabel](timerInterval, countsDown, label, currentValueLabel)
+}
+
+var planProgressViewTypeNewTimerIntervalCountsDownLabel = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI12ProgressViewVA2A011DefaultDateC5LabelVRs_rlE13timerInterval10countsDown5labelACyxAEGSNy10Foundation0F0VG_SbxyXEtcfC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 1, Align: 1, Reg: 1, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 2, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 5, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewTimerIntervalCountsDownLabel calls Swift ProgressView.init(timerInterval:countsDown:label:).
+func (t ProgressViewType) NewTimerIntervalCountsDownLabel[Label View](timerInterval *ClosedRangeDate, countsDown bool, label ValueBuilder[Label]) (*ProgressView[Label, *DefaultDateProgressLabel], error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planProgressViewTypeNewTimerIntervalCountsDownLabel)
+	if err != nil {
+		return nil, err
+	}
+	var lentLoans []interface{ Err() error }
+	called := false
+	if timerInterval == nil || timerInterval.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := timerInterval.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy0, err := timerInterval.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := vcopy0.Pointer()
+	if err != nil {
+		_ = vcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy0.Close()
+		} else {
+			vcopy0.Discard()
+		}
+	}()
+	carg2, carg2Fallback, err := lendValueBuilder(label)
+	if err != nil {
+		return nil, err
+	}
+	defer carg2Fallback.Close()
+	defer carg2.Close()
+	lentLoans = append(lentLoans, carg2)
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		swiftcall.Bool(countsDown),
+		{Lo: carg2.Function(), Hi: carg2.Context(), Kind: swiftcall.KindInt},
+	}
+	genMeta0, err := label.Fallback.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	fixedResultType1, err := t.lib.lib.TypeByAccessor("$s7SwiftUI24DefaultDateProgressLabelVMa")
+	if err != nil {
+		return nil, err
+	}
+	if carg2Fallback.Type().Pointer() != genMeta0.Pointer() {
+		return nil, fmt.Errorf("swiftgen: builder metadata differs from the generic argument")
+	}
+	retType, err := t.lib.ProgressView().SwiftType(genMeta0, fixedResultType1)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, ln := range lentLoans {
+		if lErr := ln.Err(); lErr != nil {
+			_ = retVal.Close()
+			return nil, lErr
+		}
+	}
+	return &ProgressView[Label, *DefaultDateProgressLabel]{lib: t.lib, val: retVal, typeArgs: [2]swiftruntime.Type{genMeta0, fixedResultType1}}, nil
+}
+
+// NewProgressViewTimerIntervalCountsDownLabel calls Swift ProgressView.init(timerInterval:countsDown:label:).
+func NewProgressViewTimerIntervalCountsDownLabel[Label View](timerInterval *ClosedRangeDate, countsDown bool, label ValueBuilder[Label]) (*ProgressView[Label, *DefaultDateProgressLabel], error) {
+	return Default().ProgressView().NewTimerIntervalCountsDownLabel[Label](timerInterval, countsDown, label)
 }
 
 var planProgressViewBody = swiftcall.Plan{

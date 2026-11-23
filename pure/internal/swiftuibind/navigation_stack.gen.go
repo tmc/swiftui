@@ -6,6 +6,7 @@ package swiftui
 
 import (
 	"fmt"
+	"unsafe"
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
@@ -181,6 +182,116 @@ func (t NavigationStackType) NewRoot[Root View](root ValueBuilder[Root]) (*Navig
 // NewNavigationStackRoot calls Swift NavigationStack.init(root:). Call on the macOS main thread.
 func NewNavigationStackRoot[Root View](root ValueBuilder[Root]) (*NavigationStack[*NavigationPath, Root], error) {
 	return Default().NavigationStack().NewRoot[Root](root)
+}
+
+var planNavigationStackTypeNewPath = swiftcall.Plan{
+	Symbol:         "$s7SwiftUI15NavigationStackV4path4rootACyAA0C4PathVq_GAA7BindingVyAGG_q_yXEtcAGRszrlufC",
+	IndirectResult: true,
+	Args: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 0, Stack: -1, Ownership: swiftcall.OwnershipTake},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 1, Stack: -1, Count: 2, Ownership: swiftcall.OwnershipBorrow},
+	},
+	Hidden: []swiftcall.ArgSpec{
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 3, Stack: -1},
+		{Kind: swiftcall.KindInt, Width: 8, Align: 8, Reg: 4, Stack: -1},
+	},
+	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
+}
+
+// NewPath calls Swift NavigationStack.init(path:root:). Call on the macOS main thread.
+func (t NavigationStackType) NewPath[Root View](path *BindingNavigationPath, root ValueBuilder[Root]) (*NavigationStack[*NavigationPath, Root], error) {
+	if err := t.lib.ready(); err != nil {
+		return nil, err
+	}
+	bp, err := t.lib.bind(planNavigationStackTypeNewPath)
+	if err != nil {
+		return nil, err
+	}
+	var lentLoans []interface{ Err() error }
+	called := false
+	if path == nil || path.val == nil {
+		return nil, swiftgo.ErrClosed
+	}
+	if _, err := path.val.PointerFor(t.lib.lib); err != nil {
+		return nil, err
+	}
+	vcopy0, err := path.val.Clone()
+	if err != nil {
+		return nil, err
+	}
+	vptr0, err := vcopy0.Pointer()
+	if err != nil {
+		_ = vcopy0.Close()
+		return nil, err
+	}
+	defer func() {
+		if !called {
+			_ = vcopy0.Close()
+		} else {
+			vcopy0.Discard()
+		}
+	}()
+	carg1, carg1Fallback, err := lendValueBuilder(root)
+	if err != nil {
+		return nil, err
+	}
+	defer carg1Fallback.Close()
+	defer carg1.Close()
+	lentLoans = append(lentLoans, carg1)
+	args := []swiftcall.Arg{
+		swiftcall.Int(uintptr(vptr0)),
+		{Lo: carg1.Function(), Hi: carg1.Context(), Kind: swiftcall.KindInt},
+	}
+	genMeta0, err := root.Fallback.SwiftType()
+	if err != nil {
+		return nil, err
+	}
+	if !genMeta0.Valid() {
+		return nil, swiftgo.ErrClosed
+	}
+	hidden := make([]uintptr, 0, 2)
+	hidden = append(hidden, genMeta0.Pointer())
+	genProto0, err := t.lib.Protocol("$s7SwiftUI4ViewMp")
+	if err != nil {
+		return nil, err
+	}
+	genWT0, err := genMeta0.WitnessTable(genProto0)
+	if err != nil {
+		return nil, err
+	}
+	hidden = append(hidden, genWT0)
+	fixedResultType0, err := t.lib.lib.TypeByAccessor("$s7SwiftUI14NavigationPathVMa")
+	if err != nil {
+		return nil, err
+	}
+	if carg1Fallback.Type().Pointer() != genMeta0.Pointer() {
+		return nil, fmt.Errorf("swiftgen: builder metadata differs from the generic argument")
+	}
+	retType, err := t.lib.NavigationStack().SwiftType(fixedResultType0, genMeta0)
+	if err != nil {
+		return nil, err
+	}
+	retVal, err := t.lib.lib.NewValue(retType, func(dst unsafe.Pointer) error {
+		called = true
+		called = true
+		_, callErr := bp.Execute(0, uintptr(dst), args, hidden...)
+		return callErr
+	})
+	if err != nil {
+		return nil, err
+	}
+	for _, ln := range lentLoans {
+		if lErr := ln.Err(); lErr != nil {
+			_ = retVal.Close()
+			return nil, lErr
+		}
+	}
+	return &NavigationStack[*NavigationPath, Root]{lib: t.lib, val: retVal, typeArgs: [2]swiftruntime.Type{fixedResultType0, genMeta0}}, nil
+}
+
+// NewNavigationStackPath calls Swift NavigationStack.init(path:root:). Call on the macOS main thread.
+func NewNavigationStackPath[Root View](path *BindingNavigationPath, root ValueBuilder[Root]) (*NavigationStack[*NavigationPath, Root], error) {
+	return Default().NavigationStack().NewPath[Root](path, root)
 }
 
 var planNavigationStackBody = swiftcall.Plan{
