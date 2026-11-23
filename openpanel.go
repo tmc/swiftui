@@ -1,7 +1,5 @@
 package swiftui
 
-import "strings"
-
 // OpenPanelOptions configures OpenPanel.
 type OpenPanelOptions struct {
 	Title                string
@@ -22,62 +20,25 @@ type SavePanelOptions struct {
 	Name      string
 }
 
-// OpenPanel presents a file picker and returns selected paths.
+// OpenPanel presents a modal file picker and returns its selected paths.
+// If neither CanChoose field is set, the panel selects files. Call OpenPanel
+// on the macOS main thread or while its event loop services the main queue.
+// Cancellation or failure returns nil, false.
 func OpenPanel(opts OpenPanelOptions) ([]string, bool) {
-	canFiles := opts.CanChooseFiles
-	canDirs := opts.CanChooseDirectories
-	if !canFiles && !canDirs {
-		canFiles = true
-	}
-	var ret *byte
-	withCString(opts.Title, func(titleC *byte) {
-		withCString(opts.Message, func(messageC *byte) {
-			withCString(opts.Prompt, func(promptC *byte) {
-				withCString(opts.Directory, func(directoryC *byte) {
-					ret = _SUIOpenPanel(titleC, messageC, promptC, directoryC, boolInt(opts.AllowsMultiple), boolInt(canFiles), boolInt(canDirs))
-				})
-			})
-		})
-	})
-	if ret == nil {
+	paths, ok, err := openFilePanel(opts)
+	if err != nil || !ok {
 		return nil, false
 	}
-	defer _SUIFreeString(ret)
-	s := cStringToGoString(ret)
-	if s == "" {
-		return nil, false
-	}
-	return strings.Split(s, "\n"), true
+	return paths, true
 }
 
-// SavePanel presents a save-location picker and returns the selected path.
+// SavePanel presents a modal save-location picker and returns its selected
+// path. Call SavePanel on the macOS main thread or while its event loop
+// services the main queue. Cancellation or failure returns "", false.
 func SavePanel(opts SavePanelOptions) (string, bool) {
-	var ret *byte
-	withCString(opts.Title, func(titleC *byte) {
-		withCString(opts.Message, func(messageC *byte) {
-			withCString(opts.Prompt, func(promptC *byte) {
-				withCString(opts.Directory, func(directoryC *byte) {
-					withCString(opts.Name, func(nameC *byte) {
-						ret = _SUISavePanel(titleC, messageC, promptC, directoryC, nameC)
-					})
-				})
-			})
-		})
-	})
-	if ret == nil {
+	path, ok, err := saveFilePanel(opts)
+	if err != nil || !ok {
 		return "", false
 	}
-	defer _SUIFreeString(ret)
-	s := cStringToGoString(ret)
-	if s == "" {
-		return "", false
-	}
-	return s, true
-}
-
-func boolInt(v bool) int32 {
-	if v {
-		return 1
-	}
-	return 0
+	return path, true
 }
