@@ -263,7 +263,15 @@ func absolutePreview(table tableView) ui.View {
 			maxValue = 1
 		}
 	}
-	chart := ui.GroupedCategoryIntervalChartWithAnnotations(table.Metric, "Benchmark", "Input", series, style, labels).
+	whiskerOpacity, pointArea := 0.55, math.Pi*25
+	opts := ui.ChartIntervalOptions{
+		Annotations: labels, WhiskerOpacity: &whiskerOpacity, PointArea: &pointArea, HideWhiskersFromAccessibility: true,
+	}
+	if len(series) > 1 {
+		pointOpacity := 0.95
+		opts.PointOpacity = &pointOpacity
+	}
+	chart := ui.GroupedCategoryIntervalChartWithOptions(table.Metric, "Benchmark", "Input", series, style, opts).
 		ChartYDomain(categories).
 		ChartXScale(&ui.Chart3DNumericDomain{Lower: 0, Upper: maxValue * 1.08}, ui.Chart3DScaleAutomatic)
 	spacing := 30.0
@@ -324,11 +332,18 @@ func absoluteMarks(table tableView) ([]ui.CategoryIntervalSeries, []string, ui.C
 func deltaPreview(table tableView) ui.View {
 	series, categories, labels, maxAbs := deltaMarks(table)
 	height := math.Min(300, math.Max(170, 90+26*float64(len(categories))))
-	chart := ui.GroupedCategoryIntervalChartWithAnnotations("Delta", "Benchmark", "Input", series, benchChartStyle(table.Configs[1:], 1), labels).
+	rangeOpacity := 0.9
+	chart := ui.GroupedCategoryIntervalChartWithOptions("Delta", "Benchmark", "Input", series, benchChartStyle(table.Configs[1:], 1), ui.ChartIntervalOptions{
+		Annotations: labels, RangeOpacity: &rangeOpacity,
+		Reference: &ui.ChartVerticalReference{
+			Label: "Baseline", X: 0, Color: ui.ColorRGBA(1, 1, 1, 0.35),
+			LineWidth: 1, Dash: []float64{3, 3}, AccessibilityHidden: true,
+		},
+	}).
 		ChartYDomain(categories).
 		ChartXScale(&ui.Chart3DNumericDomain{Lower: -maxAbs * 1.15, Upper: maxAbs * 1.15}, ui.Chart3DScaleAutomatic)
 	return ui.VStack(
-		ui.Text("Delta vs baseline (%) • preview without reference line"),
+		ui.Text("Delta vs baseline (%) • automatic tick labels"),
 		chart.Frame(nil, &height, ui.AlignCenter),
 	).Alignment(ui.HorizontalLeading).View
 }

@@ -5,6 +5,7 @@ package pure
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
@@ -35,7 +36,7 @@ type CategoryWhisker struct {
 // whiskers and their points. It copies both inputs and preserves endpoint
 // order. The whisker caps use the benchmark chart dimensions.
 func CategoryIntervalChart(xLabel, yLabel string, ranges []CategoryRange, whiskers []CategoryWhisker) View {
-	return categoryIntervalChart(xLabel, yLabel, "", []CategoryIntervalSeries{{Ranges: ranges, Whiskers: whiskers}}, false, false, false, nil)
+	return categoryIntervalChart(xLabel, yLabel, "", []CategoryIntervalSeries{{Ranges: ranges, Whiskers: whiskers}}, false, false, false, ChartIntervalOptions{})
 }
 
 // CategoryIntervalSeries holds one group of horizontal ranges and whiskers.
@@ -48,11 +49,22 @@ type CategoryIntervalSeries struct {
 // GroupedCategoryIntervalChart positions the marks by series name using
 // the vertical axis and Charts' automatic span. It copies the series and their marks.
 func GroupedCategoryIntervalChart(xLabel, yLabel, seriesLabel string, series []CategoryIntervalSeries) View {
-	return categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true, false, false, nil)
+	return categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true, false, false, ChartIntervalOptions{})
 }
 
-func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryIntervalSeries, grouped, colored, symbolized bool, annotations []ChartIntervalAnnotation) View {
-	annotationPlan, annotationErr := planIntervalAnnotations(input, annotations)
+func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryIntervalSeries, grouped, colored, symbolized bool, opts ChartIntervalOptions) View {
+	annotationPlan, annotationErr := planIntervalAnnotations(input, opts.Annotations)
+	if opts.Reference != nil {
+		ref := *opts.Reference
+		ref.Dash = slices.Clone(ref.Dash)
+		opts.Reference = &ref
+	}
+	for _, option := range []**float64{&opts.RangeOpacity, &opts.WhiskerOpacity, &opts.PointOpacity, &opts.PointArea} {
+		if *option != nil {
+			value := **option
+			*option = &value
+		}
+	}
 	series := make([]CategoryIntervalSeries, len(input))
 	hasMarks := false
 	for i, row := range input {
@@ -67,7 +79,7 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 		if annotationErr != nil {
 			return nil, annotationErr
 		}
-		if !hasMarks {
+		if !hasMarks && opts.Reference == nil {
 			return Empty().Materialize(s)
 		}
 		for _, row := range series {
@@ -101,6 +113,9 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 					return nil, err
 				}
 			}
+			if err := styleIntervalMarks(s, c, parts, len(row.Ranges), opts); err != nil {
+				return nil, err
+			}
 			for _, a := range annotationPlan[i] {
 				result, err := annotateIntervalMark(s, c, parts[a.mark], a.annotation)
 				if err != nil {
@@ -109,6 +124,13 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 				parts[a.mark] = result
 			}
 			marks = append(marks, parts...)
+		}
+		if opts.Reference != nil {
+			rule, err := verticalChartRule(s, c, *opts.Reference)
+			if err != nil {
+				return nil, fmt.Errorf("ui: vertical chart reference: %w", err)
+			}
+			marks = append(marks, rule)
 		}
 		return renderChartMarks(s, c, marks)
 	}}

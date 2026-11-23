@@ -48,8 +48,14 @@ func GroupedCategoryIntervalChartWithStyle(xLabel, yLabel, seriesLabel string, s
 // GroupedCategoryIntervalChartWithAnnotations adds text to the specified ranges
 // and whisker points. It copies the series, scales and annotation options.
 func GroupedCategoryIntervalChartWithAnnotations(xLabel, yLabel, seriesLabel string, series []CategoryIntervalSeries, style ChartSeriesStyle, annotations []ChartIntervalAnnotation) View {
+	return GroupedCategoryIntervalChartWithOptions(xLabel, yLabel, seriesLabel, series, style, ChartIntervalOptions{Annotations: annotations})
+}
+
+// GroupedCategoryIntervalChartWithOptions styles grouped intervals and adds
+// optional annotations and a vertical reference rule.
+func GroupedCategoryIntervalChartWithOptions(xLabel, yLabel, seriesLabel string, series []CategoryIntervalSeries, style ChartSeriesStyle, opts ChartIntervalOptions) View {
 	colored, symbolized := len(style.Colors) != 0, len(style.Symbols) != 0
-	chart := categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true, colored, symbolized, annotations)
+	chart := categoryIntervalChart(xLabel, yLabel, seriesLabel, series, true, colored, symbolized, opts)
 	if colored {
 		chart = withChartSeriesColors(chart, style.Colors)
 	}
