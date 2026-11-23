@@ -202,8 +202,8 @@ func opsScreen() swiftui.View {
 		operationsSummary,
 		[]string{"latency", "slos", "distributions", "power scale", "reference lines", "box plots"},
 		section(
-			"Latency Reviews",
-			"Latency percentiles and service spread are presented as first-class operational views instead of generic chart samples.",
+			operationsLatencyTitle,
+			operationsLatencySummary,
 			featuredCard(
 				latencyPercentileTitle,
 				latencyPercentileSummary,
