@@ -347,3 +347,70 @@ func ExerciseMenuBarPolicyRestoration() (err error) {
 	}
 	return nil
 }
+
+// ExerciseMenuBarDelayedAnchor keeps the native positioning view hidden
+// across application activation, then reveals it while Run is still active.
+func ExerciseMenuBarDelayedAnchor() error {
+	sel := objc.RegisterName
+	queue, err := purego.Dlsym(purego.RTLD_DEFAULT, "_dispatch_main_q")
+	if err != nil {
+		return err
+	}
+	var when func(uint64, int64) uint64
+	purego.RegisterLibFunc(&when, purego.RTLD_DEFAULT, "dispatch_time")
+	var after func(uint64, uintptr, uintptr, uintptr)
+	purego.RegisterLibFunc(&after, purego.RTLD_DEFAULT, "dispatch_after_f")
+	token, err := newDispatchID()
+	if err != nil {
+		return err
+	}
+	defer delete(statusTestRoutes, token)
+
+	var fixtureErr error
+	var item *statusItem
+	var active time.Time
+	var revealed bool
+	statusTestRoutes[token] = func() {
+		if !objc.Send[bool](item.app, sel("isActive")) {
+			after(when(0, int64(10*time.Millisecond)), queue, token, statusTestCallback())
+			return
+		}
+		if active.IsZero() {
+			active = time.Now()
+		}
+		if time.Since(active) < 100*time.Millisecond {
+			after(when(0, int64(10*time.Millisecond)), queue, token, statusTestCallback())
+			return
+		}
+		if !item.opening || objc.Send[bool](item.popover, sel("isShown")) {
+			fixtureErr = fmt.Errorf("popover launch did not wait for its hidden positioning view")
+		}
+		item.button.Send(sel("setHidden:"), false)
+		revealed = true
+	}
+
+	return statusTestRun(func() error {
+		hideID, err := queueAppTask(func() {
+			item = activeStatus.Load()
+			if item == nil {
+				fixtureErr = fmt.Errorf("status item missing before hiding the positioning view")
+				return
+			}
+			item.button.Send(sel("setHidden:"), true)
+			after(when(0, int64(10*time.Millisecond)), queue, token, statusTestCallback())
+		})
+		if err != nil {
+			return err
+		}
+		defer mainTasks.Delete(hideID)
+		return RunMenuBar(MenuBarConfig{Label: "Delayed anchor", OpenOnLaunch: true}, Text("Popover"))
+	}, func() error {
+		if fixtureErr != nil {
+			return fixtureErr
+		}
+		if !revealed || !objc.Send[bool](item.popover, sel("isShown")) {
+			return fmt.Errorf("popover launch did not finish after showing the positioning view")
+		}
+		return nil
+	})
+}

@@ -49,3 +49,7 @@ func TestMenuBarQueueTeardown(t *testing.T) {
 func TestMenuBarActivationPolicyRestoration(t *testing.T) {
 	runOnMain(t, pure.ExerciseMenuBarPolicyRestoration)
 }
+
+func TestMenuBarLaunchWaitsForVisibleAnchor(t *testing.T) {
+	runOnMain(t, pure.ExerciseMenuBarDelayedAnchor)
+}

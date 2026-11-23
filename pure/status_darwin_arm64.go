@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 	"unsafe"
 
 	"github.com/ebitengine/purego"
@@ -114,15 +115,17 @@ func validateMenuBar(config *MenuBarConfig) error {
 // View and target access are main-thread only. Pending routes are shared by
 // worker-side updates and teardown. A route holds no native ownership.
 type statusItem struct {
-	app     objc.ID
-	bar     objc.ID
-	item    objc.ID
-	button  objc.ID
-	target  objc.ID
-	popover objc.ID
-	host    *Host
-	render  *windowRender
-	opening bool
+	app            objc.ID
+	bar            objc.ID
+	item           objc.ID
+	button         objc.ID
+	target         objc.ID
+	popover        objc.ID
+	host           *Host
+	render         *windowRender
+	opening        bool
+	anchorTimer    objc.ID
+	anchorDeadline time.Time
 
 	mu      sync.Mutex
 	closed  bool
@@ -147,6 +150,11 @@ func registerStatusTarget() (objc.Class, error) {
 		{Cmd: sel("pureStatusAppActive:"), Fn: func(target objc.ID, _ objc.SEL, _ objc.ID) {
 			if item := statusTargets[target]; item != nil && item.opening {
 				item.post(item.openWhenActive)
+			}
+		}},
+		{Cmd: sel("pureStatusAnchorTimer:"), Fn: func(target objc.ID, _ objc.SEL, timer objc.ID) {
+			if item := statusTargets[target]; item != nil && item.anchorTimer == timer {
+				item.checkAnchor()
 			}
 		}},
 	})
@@ -280,9 +288,64 @@ func (s *statusItem) openWhenActive() {
 		s.app.Send(sel("activateIgnoringOtherApps:"), true)
 		return
 	}
+	s.checkAnchor()
+}
+
+func (s *statusItem) checkAnchor() {
+	if !s.anchorDeadline.IsZero() && time.Now().After(s.anchorDeadline) {
+		s.stopOpening()
+		return
+	}
+	sel := objc.RegisterName
+	if !objc.Send[bool](s.app, sel("isActive")) {
+		return
+	}
+	if bounds, visible := statusAnchor(s.button); visible {
+		s.stopOpening()
+		s.showPopover(bounds)
+		return
+	}
+	if s.anchorTimer == 0 {
+		// A status item's window can exist before AppKit lays out the
+		// button. NSPopover refuses a positioning rectangle outside its
+		// visible rect. Wait for that rect before making the show call.
+		s.anchorDeadline = time.Now().Add(time.Second)
+		s.anchorTimer = objc.ID(objc.GetClass("NSTimer")).Send(
+			sel("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"),
+			0.016, s.target, sel("pureStatusAnchorTimer:"), objc.ID(0), true,
+		)
+	}
+}
+
+func (s *statusItem) stopOpening() {
+	if !s.opening {
+		return
+	}
 	s.opening = false
+	sel := objc.RegisterName
+	s.anchorTimer.Send(sel("invalidate"))
+	s.anchorTimer = 0
 	notificationCenter().Send(sel("removeObserver:"), s.target)
-	s.setPopoverShown(true)
+}
+
+func statusAnchor(button objc.ID) (windowFrame, bool) {
+	sel := objc.RegisterName
+	if !objc.Send[bool](button.Send(sel("window")), sel("isVisible")) ||
+		objc.Send[bool](button, sel("isHiddenOrHasHiddenAncestor")) {
+		return windowFrame{}, false
+	}
+	bounds := objc.Send[windowFrame](button, sel("bounds"))
+	visible := objc.Send[windowFrame](button, sel("visibleRect"))
+	x := max(bounds.Origin.X, visible.Origin.X)
+	y := max(bounds.Origin.Y, visible.Origin.Y)
+	w := min(bounds.Origin.X+bounds.Size.Width, visible.Origin.X+visible.Size.Width) - x
+	h := min(bounds.Origin.Y+bounds.Size.Height, visible.Origin.Y+visible.Size.Height) - y
+	if w <= 0 || h <= 0 {
+		return windowFrame{}, false
+	}
+	bounds.Origin.X, bounds.Origin.Y = x, y
+	bounds.Size.Width, bounds.Size.Height = w, h
+	return bounds, true
 }
 
 func (s *statusItem) setPopoverShown(show bool) {
@@ -297,8 +360,18 @@ func (s *statusItem) setPopoverShown(show bool) {
 		s.popover.Send(sel("performClose:"), objc.ID(0))
 		return
 	}
-	s.app.Send(sel("activateIgnoringOtherApps:"), true)
-	bounds := objc.Send[windowFrame](s.button, sel("bounds"))
+	bounds, visible := statusAnchor(s.button)
+	if !visible {
+		return
+	}
+	if !objc.Send[bool](s.app, sel("isActive")) {
+		s.app.Send(sel("activateIgnoringOtherApps:"), true)
+	}
+	s.showPopover(bounds)
+}
+
+func (s *statusItem) showPopover(bounds windowFrame) {
+	sel := objc.RegisterName
 	const minY = 1 // NSRectEdgeMinY
 	s.popover.Send(sel("showRelativeToRect:ofView:preferredEdge:"), bounds, s.button, uint(minY))
 	s.popover.Send(sel("contentViewController")).Send(sel("view")).Send(sel("window")).Send(sel("makeKeyWindow"))
@@ -401,10 +474,7 @@ func (s *statusItem) close() error {
 	s.mu.Unlock()
 	sel := objc.RegisterName
 	delete(statusTargets, s.target)
-	if s.opening {
-		notificationCenter().Send(sel("removeObserver:"), s.target)
-		s.opening = false
-	}
+	s.stopOpening()
 	s.button.Send(sel("setTarget:"), objc.ID(0))
 	s.button.Send(sel("setAction:"), objc.SEL(0))
 	s.target.Send(sel("release"))
