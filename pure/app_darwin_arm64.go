@@ -38,6 +38,7 @@ type WindowConfig struct {
 	HiddenTitleBar bool
 	Utility        bool
 	Centered       bool
+	RestoreFrame   bool // Save and restore AppKit frames by ID across runs unless Centered.
 }
 
 // SettingsConfig describes a fixed-size window opened through Settings…
@@ -56,6 +57,8 @@ type App struct {
 	Settings *SettingsConfig
 	Commands []CommandGroup
 	Policy   ActivationPolicy
+	// AlternateQuit adds the Option-Command-Q Quit and Close All Windows command.
+	AlternateQuit bool
 }
 
 var (
@@ -199,8 +202,8 @@ func Run(app App) (err error) {
 		}
 		defer func() { err = errors.Join(err, status.close()) }()
 	}
-	if len(app.Commands) != 0 || app.MenuBar != nil {
-		closeCommands, err := installCommandMenus(run, app.Commands, app.Settings != nil, len(app.Windows) != 0)
+	if len(app.Commands) != 0 || app.MenuBar != nil || app.AlternateQuit {
+		closeCommands, err := installCommandMenus(run, app)
 		if err != nil {
 			return err
 		}
@@ -357,10 +360,16 @@ func (a *appRun) open(id string, focus bool) (*appWindow, error) {
 	a.ids[idObj] = id
 	a.windows[id] = win
 	idObj.Send(objc.RegisterName("setDelegate:"), a.delegate)
-	if point, ok := a.positions[id]; ok && !config.Centered {
-		idObj.Send(objc.RegisterName("setFrameOrigin:"), point)
-	} else {
-		idObj.Send(objc.RegisterName("center"))
+	sel := objc.RegisterName
+	switch {
+	case config.Centered:
+		idObj.Send(sel("center"))
+	default:
+		if point, ok := a.positions[id]; ok {
+			idObj.Send(sel("setFrameOrigin:"), point)
+		} else if !config.RestoreFrame || !objc.Send[bool](idObj, sel("setFrameUsingName:"), windowString(id)) {
+			idObj.Send(sel("center"))
+		}
 	}
 	if focus {
 		idObj.Send(objc.RegisterName("makeKeyAndOrderFront:"), objc.ID(0))
@@ -371,11 +380,20 @@ func (a *appRun) open(id string, focus bool) (*appWindow, error) {
 	return win, nil
 }
 
+func (a *appRun) saveWindowFrame(window objc.ID) {
+	if id := a.ids[window]; id != "" {
+		if config := a.configs[id]; config.RestoreFrame && !config.Centered {
+			window.Send(objc.RegisterName("saveFrameUsingName:"), windowString(id))
+		}
+	}
+}
+
 func (a *appRun) windowWillClose(idObj objc.ID) {
 	id, ok := a.ids[idObj]
 	if !ok {
 		return
 	}
+	a.saveWindowFrame(idObj)
 	frame := objc.Send[windowFrame](idObj, objc.RegisterName("frame"))
 	a.positions[id] = frame.Origin
 	win := a.windows[id]
@@ -397,6 +415,20 @@ func (a *appRun) windowWillClose(idObj objc.ID) {
 		})
 		a.err = errors.Join(a.err, err)
 	}
+}
+
+func (a *appRun) quit() {
+	for _, window := range a.windows {
+		a.saveWindowFrame(window.id)
+	}
+	stopApplicationLoop()
+}
+
+func (a *appRun) quitAndCloseWindows() {
+	for _, window := range a.windows {
+		window.id.Send(objc.RegisterName("close"))
+	}
+	stopApplicationLoop()
 }
 
 func (a *appRun) drainRetiring() {

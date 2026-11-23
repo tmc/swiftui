@@ -98,3 +98,31 @@ func (v View) ControlSize(size ControlSize) View {
 		return out, nil
 	}}
 }
+
+// MinFrame constrains the view's minimum dimensions. A nonpositive dimension
+// leaves it unspecified.
+func (v View) MinFrame(minWidth, minHeight float64) View {
+	return View{build: func(s *Scope) (swiftui.View, error) {
+		inner, err := v.Materialize(s)
+		if err != nil {
+			return nil, err
+		}
+		align, err := AlignCenter.materialize(s)
+		if err != nil {
+			return nil, err
+		}
+		var w, h *float64
+		if minWidth > 0 {
+			w = &minWidth
+		}
+		if minHeight > 0 {
+			h = &minHeight
+		}
+		out, err := s.lib.FrameMinWidth(inner, w, nil, nil, h, nil, nil, align)
+		if err != nil {
+			return nil, fmt.Errorf("ui: MinFrame: %w", err)
+		}
+		s.Track(out)
+		return out, nil
+	}}
+}

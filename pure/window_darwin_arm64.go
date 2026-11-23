@@ -136,7 +136,14 @@ func windowString(value string) objc.ID {
 
 func registerWindowDelegate() (objc.Class, error) {
 	sel := objc.RegisterName
+	saveFrame := func(_ objc.ID, _ objc.SEL, notification objc.ID) {
+		if app := runningApp.Load(); app != nil {
+			app.saveWindowFrame(notification.Send(sel("object")))
+		}
+	}
 	return objc.RegisterClass("TMCPureSwiftUIWindowDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
+		{Cmd: sel("windowDidMove:"), Fn: saveFrame},
+		{Cmd: sel("windowDidResize:"), Fn: saveFrame},
 		{Cmd: sel("windowWillClose:"), Fn: func(_ objc.ID, _ objc.SEL, notification objc.ID) {
 			if app := runningApp.Load(); app != nil {
 				app.windowWillClose(notification.Send(sel("object")))

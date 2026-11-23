@@ -16,7 +16,6 @@ var (
 	sceneButton        = ui.Button
 	sceneTitleFont     = ui.FontTitle
 	sceneVStack        = ui.VStack
-	runSceneApp        = ui.Run
 	sceneOpenWindow    = ui.OpenWindow
 	errSceneNotRunning = ui.ErrAppNotRunning
 	errSceneNoWindow   = ui.ErrNoWindow
@@ -24,4 +23,23 @@ var (
 
 func sceneVStackSpaced(spacing float64, children ...ui.Viewable) ui.VStackView {
 	return ui.VStack(children...).Spacing(spacing)
+}
+
+func runSceneApp(app sceneApp) error {
+	app.AlternateQuit = true
+	for i := range app.Windows {
+		w := &app.Windows[i]
+		w.RestoreFrame = true
+		root, render := w.Root, w.Render
+		width, height := w.Width, w.Height
+		w.Render = func() ui.Viewable {
+			content := root
+			if render != nil {
+				content = render()
+			}
+			return ui.Group(content).MinFrame(width, height)
+		}
+
+	}
+	return ui.Run(app)
 }

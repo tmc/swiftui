@@ -294,7 +294,7 @@ func isWindowAction(name string) bool {
 	return false
 }
 
-func installCommandMenus(run *appRun, groups []CommandGroup, settings, windows bool) (cleanup func(), err error) {
+func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 	class, err := commandTargetClass()
 	if err != nil {
 		return nil, err
@@ -330,7 +330,7 @@ func installCommandMenus(run *appRun, groups []CommandGroup, settings, windows b
 		return nil, err
 	}
 	hasEdit, hasWindow := false, false
-	for _, group := range groups {
+	for _, group := range app.Commands {
 		if group.AppMenu {
 			if err := menus.add(appMenu, group.Items); err != nil {
 				return nil, err
@@ -343,7 +343,7 @@ func installCommandMenus(run *appRun, groups []CommandGroup, settings, windows b
 			return nil, err
 		}
 	}
-	if settings {
+	if app.Settings != nil {
 		item := newMenuItem("Settings…", sel("pureOpenSettings:"), ",")
 		if item == 0 {
 			return nil, fmt.Errorf("pure: create AppKit Settings command")
@@ -354,9 +354,20 @@ func installCommandMenus(run *appRun, groups []CommandGroup, settings, windows b
 		addSeparator(appMenu)
 	}
 	if err := menus.addItem(appMenu, CommandItem{
-		Title: "Quit " + name, ShortcutKey: "q", Action: stopApplicationLoop,
+		Title: "Quit " + name, ShortcutKey: "q", Action: run.quit,
 	}); err != nil {
 		return nil, err
+	}
+	if app.AlternateQuit {
+		if err := menus.addItem(appMenu, CommandItem{
+			Title: "Quit and Close All Windows", ShortcutKey: "q",
+			ShortcutModifiers: ShortcutModifierCommand | ShortcutModifierOption,
+			Action:            run.quitAndCloseWindows,
+		}); err != nil {
+			return nil, err
+		}
+		count := objc.Send[int](appMenu, sel("numberOfItems"))
+		appMenu.Send(sel("itemAtIndex:"), count-1).Send(sel("setAlternate:"), true)
 	}
 	if !hasEdit {
 		if err := menus.addTopLevel(mainMenu, "Edit", []CommandItem{
@@ -371,7 +382,7 @@ func installCommandMenus(run *appRun, groups []CommandGroup, settings, windows b
 			return nil, err
 		}
 	}
-	if windows && !hasWindow {
+	if len(app.Windows) != 0 && !hasWindow {
 		if err := menus.addTopLevel(mainMenu, "Window", []CommandItem{
 			{Title: "Minimize", SystemAction: "minimizeWindow", ShortcutKey: "m"},
 			{Title: "Zoom", SystemAction: "zoomWindow"},
