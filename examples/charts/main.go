@@ -48,12 +48,6 @@ type regionError struct {
 	Errors int
 }
 
-type throughputPoint struct {
-	Stage      string
-	Throughput float64
-	LossX100   float64
-}
-
 type benchCase struct {
 	Name string
 	Old  int
@@ -164,9 +158,9 @@ func highlightsScreen() swiftui.View {
 				chartView(trainingLossChart(), tallChart),
 			),
 			compactCard(
-				"Training Throughput And Deploy Gate",
-				"Mixed marks compose throughput bars, smoothed loss, and a labeled threshold line on one review card.",
-				"BarMark, LineMark, PointMark, RuleMark, interpolation, plot overlay hooks.",
+				trainingThroughputTitle,
+				trainingThroughputSummary,
+				trainingThroughputFeatures,
 				chartView(mixedTrainingChart(), tallChart),
 			),
 			compactCard(
@@ -233,9 +227,9 @@ func researchScreen() swiftui.View {
 				),
 			),
 			compactCard(
-				"Training Throughput And Deploy Gate",
-				"Mixed marks compose throughput bars, smoothed loss, and a labeled threshold line on one review card.",
-				"BarMark, LineMark, PointMark, RuleMark, interpolation, plot overlay hooks.",
+				trainingThroughputTitle,
+				trainingThroughputSummary,
+				trainingThroughputFeatures,
 				chartView(mixedTrainingChart(), tallChart),
 			),
 			coverageBand(
@@ -658,14 +652,7 @@ func trainingLossChart() charts.ChartView {
 }
 
 func mixedTrainingChart() charts.ChartView {
-	data := []throughputPoint{
-		{Stage: "960", Throughput: 122, LossX100: 94},
-		{Stage: "1080", Throughput: 129, LossX100: 83},
-		{Stage: "1200", Throughput: 133, LossX100: 76},
-		{Stage: "1320", Throughput: 139, LossX100: 69},
-		{Stage: "1440", Throughput: 146, LossX100: 61},
-		{Stage: "1560", Throughput: 151, LossX100: 55},
-	}
+	data := trainingThroughputData()
 	marks := make([]charts.Mark, 0, len(data)*3+1)
 	for _, item := range data {
 		marks = append(marks,

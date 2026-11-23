@@ -13,11 +13,17 @@ func main() {
 	output := flag.String("render-sector", "", "render the Token Share chart to a PNG and exit")
 	trainOutput := flag.String("render-training", "", "render the Training Loss chart to a PNG and exit")
 	training := flag.Bool("training", false, "show the Training Loss Rollup card")
+	mixed := flag.Bool("throughput", false, "show the Training Throughput And Deploy Gate card")
+	mixedOutput := flag.String("render-throughput", "", "render the Training Throughput chart to a PNG and exit")
 	flag.Parse()
 	ui.Main(func() {
 		card := tokenShareCard()
 		renderPath := *output
-		if *trainOutput != "" || (*training && renderPath == "") {
+		switch {
+		case *mixedOutput != "" || (*mixed && *trainOutput == "" && renderPath == ""):
+			card = trainingThroughputCard()
+			renderPath = *mixedOutput
+		case *trainOutput != "" || (*training && renderPath == ""):
 			card = trainingLossCard()
 			renderPath = *trainOutput
 		}

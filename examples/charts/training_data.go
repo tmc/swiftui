@@ -37,3 +37,26 @@ func trainingLossData() (time.Time, []lossPoint) {
 	}
 	return start, data
 }
+
+const (
+	trainingThroughputTitle    = "Training Throughput And Deploy Gate"
+	trainingThroughputSummary  = "Mixed marks compose throughput bars, smoothed loss, and a labeled threshold line on one review card."
+	trainingThroughputFeatures = "BarMark, LineMark, PointMark, RuleMark, interpolation, plot overlay hooks."
+)
+
+type throughputPoint struct {
+	Stage      string
+	Throughput float64
+	LossX100   float64
+}
+
+func trainingThroughputData() []throughputPoint {
+	return []throughputPoint{
+		{Stage: "960", Throughput: 122, LossX100: 94},
+		{Stage: "1080", Throughput: 129, LossX100: 83},
+		{Stage: "1200", Throughput: 133, LossX100: 76},
+		{Stage: "1320", Throughput: 139, LossX100: 69},
+		{Stage: "1440", Throughput: 146, LossX100: 61},
+		{Stage: "1560", Throughput: 151, LossX100: 55},
+	}
+}
