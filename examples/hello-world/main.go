@@ -1,51 +1,41 @@
 //go:build darwin
-// +build darwin
 
-// Command hello-world is a minimal but polished SwiftUI app from Go.
+// Command hello-world shows a native SwiftUI window from Go.
 //
-// Usage:
-//
-//	go run .
+// Run go run . for the root backend, or ./build-pure.sh run to use stock
+// SwiftUI bindings on macOS arm64.
 package main
 
 import (
 	"log"
 	"runtime"
+)
 
-	"github.com/tmc/swiftui"
+const (
+	helloTitle  = "Hello World"
+	helloWidth  = 500
+	helloHeight = 320
 )
 
 func init() { runtime.LockOSThread() }
 
 func main() {
-	if err := swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
-		Title:  "Hello World",
-		Width:  500,
-		Height: 320,
-		Root: swiftui.VStackSpaced(18,
-			swiftui.Spacer(),
-			swiftui.ZStack(
-				swiftui.Circle().
-					Fill(swiftui.RGBA(0.28, 0.55, 1.0, 0.14)).
-					Frame(112, 112).
-					AsView(),
-				swiftui.Image("hand.wave.fill").
-					ForegroundStyle(swiftui.RGBA(0.35, 0.65, 1.0, 1.0)).
-					ImageScale(swiftui.ImageScaleLarge),
-			),
-			swiftui.Text("Hello from Go!").
-				Font(swiftui.FontLargeTitle).
-				FontWeight(swiftui.WeightBold),
-			swiftui.Text("A native macOS window rendered through SwiftUI and driven from Go.").
-				Font(swiftui.FontBody).
-				ForegroundStyleNamed("secondary").
-				MultilineTextAlignment(swiftui.TextAlignmentCenter),
-			swiftui.Label("purego bridge", "sparkles").
-				Font(swiftui.FontCaption).
-				ForegroundStyle(swiftui.RGBA(0.3, 0.8, 0.4, 1.0)),
-			swiftui.Spacer(),
-		).Padding(28),
-	}}}); err != nil {
+	if err := runHello(helloContent()); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func helloContent() helloView {
+	return helloVStack(18,
+		helloSpacer(),
+		helloZStack(
+			helloCircle(112, helloRGBA(0.28, 0.55, 1.0, 0.14)),
+			helloLargeImage("hand.wave.fill", helloRGBA(0.35, 0.65, 1.0, 1.0)),
+		),
+		helloText("Hello from Go!").Font(helloLargeTitle).FontWeight(helloBold),
+		helloSecondaryCentered(helloText("A native macOS window rendered through SwiftUI and driven from Go.").Font(helloBody)),
+		helloLabel("purego bridge", "sparkles").Font(helloCaption).
+			ForegroundStyle(helloRGBA(0.3, 0.8, 0.4, 1.0)),
+		helloSpacer(),
+	).Padding(28)
 }
