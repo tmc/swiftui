@@ -1,5 +1,4 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && amd64
 
 // Command dynamic-list demonstrates reactive list updates with SwiftUI from Go.
 //

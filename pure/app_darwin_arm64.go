@@ -57,6 +57,9 @@ type App struct {
 	Settings *SettingsConfig
 	Commands []CommandGroup
 	Policy   ActivationPolicy
+	// StandardMenus installs the App and Edit menus and the Window menu
+	// for a windowed app.
+	StandardMenus bool
 	// AlternateQuit adds the Option-Command-Q Quit and Close All Windows command.
 	AlternateQuit bool
 }
@@ -202,7 +205,7 @@ func Run(app App) (err error) {
 		}
 		defer func() { err = errors.Join(err, status.close()) }()
 	}
-	if len(app.Commands) != 0 || app.MenuBar != nil || app.AlternateQuit {
+	if len(app.Commands) != 0 || app.MenuBar != nil || app.StandardMenus || app.AlternateQuit {
 		closeCommands, err := installCommandMenus(run, app)
 		if err != nil {
 			return err

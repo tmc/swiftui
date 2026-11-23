@@ -1,6 +1,6 @@
 //go:build darwin && arm64
 
-// Command pure-dynamic-list demonstrates reactive SwiftUI list updates.
+// Command dynamic-list demonstrates reactive SwiftUI list updates.
 package main
 
 import (
@@ -78,7 +78,7 @@ func (l *todoList) view() ui.Viewable {
 			ui.Button("Clear All", l.clear).ButtonStyle(ui.ButtonStyleBordered).
 				ForegroundStyle(ui.ColorRGBA(1, 0.35, 0.35, 1)),
 		),
-	).Spacing(12).Padding(20)
+	).Spacing(12).Padding(20).MinFrame(500, 600)
 }
 
 func taskRows(items []task) ui.View {
@@ -137,7 +137,12 @@ func statCard(label string, value ui.View) ui.View {
 func main() {
 	runtime.LockOSThread()
 	list := newTodoList()
-	if err := ui.RunWindow("Todo List", 500, 600, list.view); err != nil {
+	if err := ui.Run(ui.App{
+		Windows: []ui.WindowConfig{{
+			Title: "Todo List", Width: 500, Height: 600, Centered: true, Render: list.view,
+		}},
+		StandardMenus: true,
+	}); err != nil {
 		log.Fatal(err)
 	}
 }
