@@ -1,9 +1,7 @@
 //go:build darwin
 // +build darwin
 
-// Command scene-smoke exercises the parts of the bridge that cannot be
-// covered by go test, which cannot drive AppKit because it does not own the
-// main thread.
+// Command scene-smoke exercises native AppKit window and menu behavior.
 //
 // It installs an application menu and three windows that between them use
 // every WindowConfig presentation option, then reports on the behavior that
@@ -17,6 +15,8 @@
 //
 //	go run ./examples/scene-smoke
 //
+// On arm64, run ./examples/scene-smoke/build-pure.sh run to use the generated
+// SwiftUI bindings and the Go AppKit runner.
 // Pass -auto to run only the unattended checks and exit non-zero on failure.
 package main
 
@@ -26,8 +26,6 @@ import (
 	"os"
 	"runtime"
 	"sync/atomic"
-
-	"github.com/tmc/swiftui"
 )
 
 func init() { runtime.LockOSThread() }
@@ -46,16 +44,16 @@ func main() {
 
 	resizable := false
 
-	app := swiftui.App{
-		Windows: []swiftui.WindowConfig{{
+	app := sceneApp{
+		Windows: []sceneWindow{{
 			ID:     "main",
 			Title:  "Scene Smoke",
 			Width:  520,
 			Height: 320,
-			Root: swiftui.VStackSpaced(14,
-				swiftui.Text("Scene smoke harness").Font(swiftui.FontTitle),
-				swiftui.Text("Work through the checklist printed on stdout."),
-				swiftui.Button("Run window checks", windowChecks),
+			Root: sceneVStackSpaced(14,
+				sceneText("Scene smoke harness").Font(sceneTitleFont),
+				sceneText("Work through the checklist printed on stdout."),
+				sceneButton("Run window checks", windowChecks),
 			).Padding(24),
 		}, {
 			// Fixed size, centered every time, and drawing its own header:
@@ -67,9 +65,9 @@ func main() {
 			Resizable:      &resizable,
 			HiddenTitleBar: true,
 			Centered:       true,
-			Root: swiftui.VStack(
-				swiftui.Text("Scene Smoke").Font(swiftui.FontTitle),
-				swiftui.Text("Fixed 360x200, no title bar, always centered."),
+			Root: sceneVStack(
+				sceneText("Scene Smoke").Font(sceneTitleFont),
+				sceneText("Fixed 360x200, no title bar, always centered."),
 			).Padding(24),
 		}, {
 			// Floating utility panel, below the 300x200 floor that used to be
@@ -79,16 +77,16 @@ func main() {
 			Width:   260,
 			Height:  180,
 			Utility: true,
-			Root: swiftui.VStack(
-				swiftui.Text("Utility"),
-				swiftui.Text("260x180"),
+			Root: sceneVStack(
+				sceneText("Utility"),
+				sceneText("260x180"),
 			).Padding(16),
 		}},
-		Commands: []swiftui.CommandGroup{{
+		Commands: []sceneCommandGroup{{
 			// AppMenu puts these items in the application's menu.
 			Title:   appName(),
 			AppMenu: true,
-			Items: []swiftui.CommandItem{{
+			Items: []sceneCommandItem{{
 				Title: "About Scene Smoke",
 				Action: func() {
 					actionFired.Add(1)
@@ -118,7 +116,7 @@ func main() {
 				},
 			}, {
 				Title: "Nested",
-				Children: []swiftui.CommandItem{{
+				Children: []sceneCommandItem{{
 					Title: "Nested Action",
 					Action: func() {
 						actionFired.Add(1)
@@ -128,12 +126,12 @@ func main() {
 			}},
 		}, {
 			Title: "Smoke",
-			Items: []swiftui.CommandItem{{
+			Items: []sceneCommandItem{{
 				Title:       "Open Tools",
 				ShortcutKey: "t",
 				Action: func() {
 					actionFired.Add(1)
-					if err := swiftui.OpenWindow("tools"); err != nil {
+					if err := sceneOpenWindow("tools"); err != nil {
 						fail("OpenWindow(tools): %v", err)
 						return
 					}
@@ -145,7 +143,7 @@ func main() {
 
 	// OpenWindow before Run crosses no bridge call, so this one check is
 	// safe to make here, off the AppKit main thread.
-	if err := swiftui.OpenWindow("about"); err == swiftui.ErrAppNotRunning {
+	if err := sceneOpenWindow("about"); err == errSceneNotRunning {
 		report("OpenWindow before Run refused: %v", err)
 	} else {
 		fail("OpenWindow before Run returned %v, want ErrAppNotRunning", err)
@@ -157,19 +155,16 @@ func main() {
 	}
 	fmt.Print(checklist)
 
-	if err := swiftui.Run(app); err != nil {
+	if err := runSceneApp(app); err != nil {
 		fmt.Fprintln(os.Stderr, "run:", err)
 		os.Exit(1)
 	}
 }
 
-// windowChecks runs the checks that must happen on the AppKit main thread.
-// It is wired to a button, because a button action is already on it; calling
-// OpenWindow from a goroutine traps inside the Swift runtime, which annotates
-// the bridge entry point @MainActor.
+// windowChecks runs on the AppKit main thread in the button action.
 func windowChecks() {
 	for i := 0; i < 5; i++ {
-		if err := swiftui.OpenWindow("about"); err != nil {
+		if err := sceneOpenWindow("about"); err != nil {
 			fail("OpenWindow(about) #%d: %v", i+1, err)
 		} else {
 			aboutOpened.Add(1)
@@ -181,13 +176,13 @@ func windowChecks() {
 		fail("repeated About activation: %d/5 returned nil", got)
 	}
 
-	if err := swiftui.OpenWindow("nonexistent"); err == swiftui.ErrNoWindow {
+	if err := sceneOpenWindow("nonexistent"); err == errSceneNoWindow {
 		report("OpenWindow of an unknown id refused: %v", err)
 	} else {
 		fail("OpenWindow(nonexistent) returned %v, want ErrNoWindow", err)
 	}
 
-	if err := swiftui.OpenWindow("tools"); err != nil {
+	if err := sceneOpenWindow("tools"); err != nil {
 		fail("OpenWindow(tools): %v", err)
 	} else {
 		report("utility panel opened")
@@ -217,7 +212,7 @@ Press Ctrl-C when done.
 `
 
 func openAbout() {
-	if err := swiftui.OpenWindow("about"); err != nil {
+	if err := sceneOpenWindow("about"); err != nil {
 		fail("OpenWindow(about): %v", err)
 	}
 }
