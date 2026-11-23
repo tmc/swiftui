@@ -28,6 +28,26 @@ func (v View) ChartYNumberValues(values []float64) View {
 	return chartExplicitAxis(v, chartExplicitNumericY, "Sd", values)
 }
 
+// ChartXCategoryLabels draws native labels without tick strokes at values.
+func (v View) ChartXCategoryLabels(values []string) View {
+	return chartExplicitAxis(v, chartExplicitXLabels, "SS", values)
+}
+
+// ChartXCategoryTicksAt draws default ticks and labels at explicit categories.
+func (v View) ChartXCategoryTicksAt(values []string) View {
+	return chartExplicitAxis(v, chartExplicitNumericX, "SS", values)
+}
+
+// ChartYGridAxis draws dashed grid lines and labels at automatic Y positions.
+func (v View) ChartYGridAxis(count int) View {
+	return v.chartTrainingAxis(chartAutomaticGridLabels, count)
+}
+
+// ChartYGridStrideLabels draws dashed grid lines and labels at rounded Y strides.
+func (v View) ChartYGridStrideLabels(step int) View {
+	return v.chartTrainingAxis(chartRoundedGridLabels, step)
+}
+
 func chartExplicitAxis[T string | int | float64](v View, style chartAxisStyle, metadata string, values []T) View {
 	values = slices.Clone(values)
 	return v.chartStyledAxis(style, func(s *Scope, c *chartsaxis.Library, preset *chartsaxis.AxisMarkPreset, position *chartsaxis.AxisMarkPosition, builder chartAxisBuilder) (*chartAxisMarks, error) {

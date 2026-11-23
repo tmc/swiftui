@@ -24,10 +24,13 @@ const (
 	chartExplicitY
 	chartExplicitNumericX
 	chartExplicitNumericY
+	chartExplicitXLabels
+	chartAutomaticGridLabels
+	chartRoundedGridLabels
 )
 
 func (style chartAxisStyle) xAxis() bool {
-	return style == chartDateTicks || style == chartCategoryTicks || style == chartExplicitX || style == chartExplicitNumericX
+	return style == chartDateTicks || style == chartCategoryTicks || style == chartExplicitX || style == chartExplicitNumericX || style == chartExplicitXLabels
 }
 
 // ChartXHourMinuteAxis uses native calendar minute ticks and Foundation
@@ -86,8 +89,8 @@ func (v View) chartStyledAxis(style chartAxisStyle, makeMarks func(*Scope, *char
 		if err != nil {
 			return nil, err
 		}
-		defer pack.Close()
-		marks, err := makeMarks(s, c, preset, position, chartAxisBuilder{Fallback: swiftValue{pack.SwiftValue()}})
+		defer pack.Value.Close()
+		marks, err := makeMarks(s, c, preset, position, chartAxisBuilder{Fallback: pack})
 		if err != nil {
 			return nil, fmt.Errorf("ui: build chart axis: %w", err)
 		}
@@ -119,11 +122,11 @@ func trainingAxisValues(c *chartsaxis.Library, style chartAxisStyle, count int) 
 		}
 		return values, nil
 	}
-	if style == chartRoundedGrid {
+	if style == chartRoundedGrid || style == chartRoundedGridLabels {
 		return trainingAxisRoundedStride(c, count)
 	}
 	round := false
-	if style == chartAutomaticGrid {
+	if style == chartAutomaticGrid || style == chartAutomaticGridLabels {
 		return c.AxisMarkValues().AutomaticDesiredCount(&count, &round, &round)
 	}
 	lib := c.SwiftLibrary()
@@ -150,48 +153,77 @@ func trainingAxisValues(c *chartsaxis.Library, style chartAxisStyle, count int) 
 	return c.AxisMarkValues().StrideByCount(component, count, &round, &round, nil)
 }
 
-func trainingAxisMark(c *chartsaxis.Library, style chartAxisStyle) (*chartsaxis.SwiftOpaqueValue, error) {
+func trainingAxisMark(c *chartsaxis.Library, style chartAxisStyle) (swiftValue, error) {
 	native := chartstrainingaxis.Default()
 	if err := native.Err(); err != nil {
-		return nil, err
+		return swiftValue{}, err
 	}
+	label, err := trainingAxisLabel(native, style == chartDateTicks)
+	if err != nil {
+		return swiftValue{}, err
+	}
+	defer label.Close()
+	rawLabel, err := copyChartValue(c.SwiftLibrary(), label)
+	if err != nil {
+		return swiftValue{}, err
+	}
+	if style == chartExplicitXLabels {
+		return swiftValue{rawLabel}, nil
+	}
+	defer rawLabel.Close()
+
+	yGrid := !style.xAxis() && style != chartExplicitNumericY
+	if yGrid {
+		stroke := c.StrokeStyle().NewLineWidthLineCapLineJoinMiterLimitDashDashPhase(1, 0, 0, 10, []float64{3, 5}, 0)
+		defer stroke.Close()
+		if stroke == nil {
+			return swiftValue{}, fmt.Errorf("ui: chart axis grid stroke: %w", chartAxisError(c))
+		}
+		center := false
+		grid := c.AxisGridLine().NewCenteredStroke(&center, stroke)
+		defer grid.Close()
+		if grid == nil {
+			return swiftValue{}, fmt.Errorf("ui: chart axis grid: %w", chartAxisError(c))
+		}
+		if style == chartAutomaticGridLabels || style == chartRoundedGridLabels {
+			return packChartAxis(c, grid, swiftValue{rawLabel})
+		}
+		tick, err := copiedTrainingAxisTick(c, native, style)
+		if err != nil {
+			return swiftValue{}, err
+		}
+		defer tick.Close()
+		pair, err := c.BuildAxisMarkPair(grid, swiftValue{tick})
+		if err != nil {
+			return swiftValue{}, err
+		}
+		defer pair.Close()
+		return packChartAxis(c, pair, swiftValue{rawLabel})
+	}
+
+	tick, err := copiedTrainingAxisTick(c, native, style)
+	if err != nil {
+		return swiftValue{}, err
+	}
+	defer tick.Close()
+	return packChartAxis(c, swiftValue{tick}, swiftValue{rawLabel})
+}
+
+func packChartAxis(c *chartsaxis.Library, first, second chartsaxis.AxisMark) (swiftValue, error) {
+	pack, err := c.BuildAxisMarkPair(first, second)
+	if err != nil {
+		return swiftValue{}, err
+	}
+	return swiftValue{pack.SwiftValue()}, nil
+}
+
+func copiedTrainingAxisTick(c *chartsaxis.Library, native *chartstrainingaxis.Library, style chartAxisStyle) (*swiftgo.Value, error) {
 	tick, err := trainingAxisTick(native, style)
 	if err != nil {
 		return nil, err
 	}
 	defer tick.Close()
-	rawTick, err := copyChartValue(c.SwiftLibrary(), tick.SwiftValue())
-	if err != nil {
-		return nil, err
-	}
-	defer rawTick.Close()
-	label, err := trainingAxisLabel(native, style == chartDateTicks)
-	if err != nil {
-		return nil, err
-	}
-	defer label.Close()
-	rawLabel, err := copyChartValue(c.SwiftLibrary(), label)
-	if err != nil {
-		return nil, err
-	}
-	defer rawLabel.Close()
-	if style.xAxis() || style == chartExplicitNumericY {
-		return c.BuildAxisMarkPair(swiftValue{rawTick}, swiftValue{rawLabel})
-	}
-	stroke := c.StrokeStyle().NewLineWidthLineCapLineJoinMiterLimitDashDashPhase(1, 0, 0, 10, []float64{3, 5}, 0)
-	defer stroke.Close()
-	center := false
-	grid := c.AxisGridLine().NewCenteredStroke(&center, stroke)
-	defer grid.Close()
-	if stroke == nil || grid == nil {
-		return nil, fmt.Errorf("ui: chart axis grid: %w", chartAxisError(c))
-	}
-	pair, err := c.BuildAxisMarkPair(grid, swiftValue{rawTick})
-	if err != nil {
-		return nil, err
-	}
-	defer pair.Close()
-	return c.BuildAxisMarkPair(pair, swiftValue{rawLabel})
+	return copyChartValue(c.SwiftLibrary(), tick.SwiftValue())
 }
 
 func trainingAxisTick(c *chartstrainingaxis.Library, style chartAxisStyle) (*chartstrainingaxis.AxisTick, error) {
