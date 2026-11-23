@@ -28,9 +28,9 @@ func showcaseStockShell() ui.View {
 }
 
 func researchStockScreen() ui.View {
-	return showcaseScreen(researchTitle, researchSummary, []string{"matrix"},
+	return showcaseScreen(researchTitle, researchSummary, []string{"evaluation", "matrix"},
 		highlightsSection(evaluationTitle, evaluationSummary,
-			matrixStockCard().contents(false, matrixStockLegend()), trainingThroughputCard().contents(false)))
+			evaluationStockCard().contents(false), matrixStockCard().contents(false, matrixStockLegend()), trainingThroughputCard().contents(false)))
 }
 
 func operationsStockScreen() ui.View {
