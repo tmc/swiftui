@@ -1,4 +1,4 @@
-// Command checkpayload checks pure-module release archives for native payloads.
+// Command checkpayload checks pure-module release archives for native payloads and SwiftPM manifests.
 package main
 
 import (
@@ -27,7 +27,7 @@ func main() {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
-		fmt.Printf("%s: no native payloads\n", name)
+		fmt.Printf("%s: no native payloads or SwiftPM manifests\n", name)
 	}
 }
 
@@ -36,6 +36,8 @@ const maxDepth = 16
 func check(name string, data []byte, depth int) error {
 	lower := strings.ToLower(name)
 	switch {
+	case swiftManifest(lower):
+		return fmt.Errorf("%s: SwiftPM manifest", name)
 	case nativePath(lower) || nativeHeader(data):
 		return fmt.Errorf("%s: native payload", name)
 	case depth > maxDepth:
@@ -116,8 +118,10 @@ func checkZip(name string, data []byte, depth int) error {
 		if err != nil {
 			return fmt.Errorf("%s: read entry: %w", path, err)
 		}
-		if entry.Mode()&os.ModeSymlink != 0 && nativePath(strings.ToLower(string(body))) {
-			return fmt.Errorf("%s: native payload link", path)
+		if entry.Mode()&os.ModeSymlink != 0 {
+			if err := checkLink(path, string(body)); err != nil {
+				return err
+			}
 		}
 		if err := check(path, body, depth+1); err != nil {
 			return err
@@ -144,8 +148,8 @@ func checkTar(name string, data []byte, depth int) error {
 		}
 		path := name + "!/" + entry.Name
 		if entry.Typeflag == tar.TypeSymlink || entry.Typeflag == tar.TypeLink {
-			if nativePath(strings.ToLower(path)) || nativePath(strings.ToLower(entry.Linkname)) {
-				return fmt.Errorf("%s: native payload link", path)
+			if err := checkLink(path, entry.Linkname); err != nil {
+				return err
 			}
 			continue
 		}
@@ -160,6 +164,23 @@ func checkTar(name string, data []byte, depth int) error {
 			return err
 		}
 	}
+}
+
+func checkLink(path, target string) error {
+	name, target := strings.ToLower(path), strings.ToLower(target)
+	switch {
+	case swiftManifest(name) || swiftManifest(target):
+		return fmt.Errorf("%s: SwiftPM manifest link", path)
+	case nativePath(name) || nativePath(target):
+		return fmt.Errorf("%s: native payload link", path)
+	}
+	return nil
+}
+
+func swiftManifest(name string) bool {
+	base := name[strings.LastIndexByte(name, '/')+1:]
+	return base == "package.swift" ||
+		strings.HasPrefix(base, "package@swift-") && strings.HasSuffix(base, ".swift")
 }
 
 func nativePath(name string) bool {

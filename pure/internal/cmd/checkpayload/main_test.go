@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"compress/gzip"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 )
@@ -106,6 +107,43 @@ func TestArchiveIdentification(t *testing.T) {
 			err := check("module.zip", zipEntry(t, test.name, test.body), 0)
 			if test.want == "" && err != nil ||
 				test.want != "" && (err == nil || !strings.Contains(err.Error(), "module.zip!/"+test.want)) {
+				t.Fatalf("check returned %v, want %q", err, test.want)
+			}
+		})
+	}
+}
+
+func TestSwiftPMManifest(t *testing.T) {
+	var archive bytes.Buffer
+	z := zip.NewWriter(&archive)
+	entry := &zip.FileHeader{Name: "source"}
+	entry.SetMode(os.ModeSymlink | 0777)
+	w, err := z.CreateHeader(entry)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := fmt.Fprint(w, "../bridge/Package.swift"); err != nil {
+		t.Fatal(err)
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, test := range []struct {
+		name string
+		body []byte
+		want string
+	}{
+		{"manifest", zipEntry(t, "bridge/Package.swift", nil), "bridge/Package.swift: SwiftPM manifest"},
+		{"versioned", zipEntry(t, "bridge/Package@swift-6.0.swift", nil), "bridge/Package@swift-6.0.swift: SwiftPM manifest"},
+		{"nested", zipEntry(t, "nested.zip", zipEntry(t, "Package.swift", nil)), "nested.zip!/Package.swift: SwiftPM manifest"},
+		{"link", archive.Bytes(), "source: SwiftPM manifest link"},
+		{"probe", zipEntry(t, "probe.swift.txt", nil), ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			err := check("module.zip", test.body, 0)
+			if test.want == "" && err != nil ||
+				test.want != "" && (err == nil || err.Error() != "module.zip!/"+test.want) {
 				t.Fatalf("check returned %v, want %q", err, test.want)
 			}
 		})
