@@ -1,5 +1,4 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && amd64
 
 // Command modals demonstrates modal presentations in SwiftUI from Go.
 //
