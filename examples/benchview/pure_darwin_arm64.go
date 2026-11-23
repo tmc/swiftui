@@ -148,12 +148,12 @@ func (p *benchPresenter) options() ui.View {
 		benchH(8, benchButton("Apply", p.apply, ui.ColorRGBA(0.35, 0.65, 1, 0.18)),
 			benchButton("Defaults", p.defaults, ui.ColorRGBA(1, 1, 1, 0.06)), ui.Spacer()),
 	)
+	message := ui.Text("Defaults mirror benchstat: .config / .fullname / .file / * / α 0.05 / CI 95%.").
+		Font(ui.FontCaption2).SecondaryForegroundStyle()
 	if msg := p.optionErr.Get(); msg != "" {
-		fields = append(fields, ui.Text(msg).Font(ui.FontCaption2).ForegroundStyle(ui.ColorRGB(0.9, 0.5, 0.2)))
-	} else {
-		fields = append(fields, ui.Text("Defaults mirror benchstat: .config / .fullname / .file / * / α 0.05 / CI 95%.").
-			Font(ui.FontCaption2).SecondaryForegroundStyle())
+		message = ui.Text(msg).Font(ui.FontCaption2).ForegroundStyle(ui.ColorRGB(0.9, 0.5, 0.2))
 	}
+	fields = append(fields, message.Erased())
 	toggles := make([]ui.Viewable, 0, len(p.display)+1)
 	for i, label := range displayLabels {
 		toggles = append(toggles, ui.Toggle(label, p.display[i].Binding()))
@@ -207,11 +207,12 @@ func (p *benchPresenter) render() ui.Viewable {
 	if status.err != "" {
 		stream = status.err
 	}
-	body := []ui.Viewable{title, benchH(8, append(tokens,
+	meta := benchH(8, append(tokens,
 		compactStat("status", status.status, 0.35, 0.65, 1),
 		ui.Text(p.sources).Font(ui.FontCaption).SecondaryForegroundStyle().LineLimit(1), ui.Spacer(),
 		ui.Text(stream).Font(ui.FontCaption2).TertiaryForegroundStyle().LineLimit(1),
-	)...).Padding(8).BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.03)).CornerRadius(10)}
+	)...).Padding(8).BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.03)).CornerRadius(10)
+	var body []ui.Viewable
 	if prefs.ShowSummaryCards || prefs.ShowChangeBar || prefs.ShowHighlights {
 		body = append(body, overviewStrip(v, prefs))
 	}
@@ -223,7 +224,7 @@ func (p *benchPresenter) render() ui.Viewable {
 	default:
 		body = append(body, previewPanel(v))
 	}
-	return ui.ScrollView(benchV(14, body...).Padding(20)).View.
+	return ui.ScrollView(benchV(14, title, meta.Erased(), benchV(12, body...).Erased()).Padding(20)).View.
 		Popover(p.optionsOpen.Binding(), p.options())
 }
 
