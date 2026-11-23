@@ -22,5 +22,5 @@ options and text/CSV previews. The absolute chart shows grouped ranges
 and points, with formatted point labels in the single-input case.
 The delta chart shows grouped changes from zero with signed range labels.
 Both use the report's explicit scale domains, and the delta chart has
-a dashed zero reference line. Tick formatting and some legacy mark
-styling remain pending.
+a dashed zero reference line. The X axes use the legacy compact and percent formatters, with
+monospaced labels and native grid lines. Some legacy styling remains pending.

@@ -136,3 +136,26 @@ func onBenchviewMain(fn func() error) error {
 	benchviewMainWork <- func() { done <- fn() }
 	return <-done
 }
+
+func TestPureChartLegacyNumericLabels(t *testing.T) {
+	for _, tc := range []struct {
+		value float64
+		want  string
+	}{
+		{0, "0.0"}, {1.25, "1.2"}, {-1200, "-1.2K"}, {1e6, "1.0M"}, {1e9, "1.0B"}, {1e12, "1.0T"},
+	} {
+		if got := compactAxisValue(tc.value); got != tc.want {
+			t.Errorf("compact axis value %g = %q, want %q", tc.value, got, tc.want)
+		}
+	}
+	for _, tc := range []struct {
+		value float64
+		want  string
+	}{
+		{-20, "-2000%"}, {-0.125, "-12%"}, {0, "0%"}, {0.125, "12%"}, {20, "2000%"},
+	} {
+		if got := percentAxisValue(tc.value); got != tc.want {
+			t.Errorf("percent axis value %g = %q, want %q", tc.value, got, tc.want)
+		}
+	}
+}

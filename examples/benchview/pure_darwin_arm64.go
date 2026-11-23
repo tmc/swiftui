@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"strconv"
 	"strings"
 
 	ui "github.com/tmc/swiftui/pure"
@@ -273,16 +274,35 @@ func absolutePreview(table tableView) ui.View {
 	}
 	chart := ui.GroupedCategoryIntervalChartWithOptions(table.Metric, "Benchmark", "Input", series, style, opts).
 		ChartYDomain(categories).
-		ChartXScale(&ui.Chart3DNumericDomain{Lower: 0, Upper: maxValue * 1.08}, ui.Chart3DScaleAutomatic)
+		ChartXScale(&ui.Chart3DNumericDomain{Lower: 0, Upper: maxValue * 1.08}, ui.Chart3DScaleAutomatic).
+		ChartXNumericAxis(compactAxisValue)
 	spacing := 30.0
 	if len(series) == 1 {
 		spacing = 28
 	}
 	height := math.Min(320, math.Max(180, 90+spacing*float64(len(categories))))
 	return ui.VStack(
-		ui.Text("Absolute preview • automatic tick labels"),
+		ui.Text("Absolute"),
 		chart.Frame(nil, &height, ui.AlignCenter),
 	).Alignment(ui.HorizontalLeading).View
+}
+
+func compactAxisValue(value float64) string {
+	magnitude := math.Abs(value)
+	for _, scale := range [...]struct {
+		unit   float64
+		suffix string
+	}{{1e12, "T"}, {1e9, "B"}, {1e6, "M"}, {1e3, "K"}} {
+		if magnitude >= scale.unit {
+			return strconv.FormatFloat(value/scale.unit, 'f', 1, 64) + scale.suffix
+		}
+	}
+	return strconv.FormatFloat(value, 'f', 1, 64)
+}
+
+func percentAxisValue(value float64) string {
+	// The legacy PercentFormat multiplies the raw axis value by 100.
+	return strconv.FormatFloat(value*100, 'f', 0, 64) + "%"
 }
 
 func benchChartStyle(configs []string, start int) ui.ChartSeriesStyle {
@@ -341,9 +361,10 @@ func deltaPreview(table tableView) ui.View {
 		},
 	}).
 		ChartYDomain(categories).
-		ChartXScale(&ui.Chart3DNumericDomain{Lower: -maxAbs * 1.15, Upper: maxAbs * 1.15}, ui.Chart3DScaleAutomatic)
+		ChartXScale(&ui.Chart3DNumericDomain{Lower: -maxAbs * 1.15, Upper: maxAbs * 1.15}, ui.Chart3DScaleAutomatic).
+		ChartXNumericAxis(percentAxisValue)
 	return ui.VStack(
-		ui.Text("Delta vs baseline (%) • automatic tick labels"),
+		ui.Text("Delta vs baseline (%)"),
 		chart.Frame(nil, &height, ui.AlignCenter),
 	).Alignment(ui.HorizontalLeading).View
 }
