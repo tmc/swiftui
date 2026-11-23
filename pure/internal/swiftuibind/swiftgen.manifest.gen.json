@@ -278,6 +278,8 @@
   "spring.gen.go",
   "spring_loading_behavior.gen.go",
   "static_string.gen.go",
+  "stepper.gen.go",
+  "stepper_text.gen.go",
   "stroke_style.gen.go",
   "structs.gen.go",
   "submit_label.gen.go",

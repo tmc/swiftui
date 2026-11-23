@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-swiftgen_commit=d593713a3f027c42cf0a9a97c5e8b4b262eaae74
+swiftgen_commit=e7267887c79b172ec8a23307efa2124508ddd796
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
@@ -42,7 +42,7 @@ extra_types=ImageRenderer,Glass,GlassEffectTransition,DefaultGlassEffectShape,Gl
 extra_types+=,Canvas,GraphicsContext,GraphicsContext.Shading,GraphicsContext.ClipOptions,ColorRenderingMode,FillStyle
 extra_types+=,RoundedCornerStyle,Namespace,Namespace.ID
 extra_types+=,Form,TextEditor,ColorPicker,NavigationStack,NavigationPath,NavigationLink,DisclosureGroup,GroupBox
-extra_types+=,LazyVStack,LazyHStack,PinnedScrollableViews,TabView,DatePicker
+extra_types+=,LazyVStack,LazyHStack,PinnedScrollableViews,TabView,DatePicker,Stepper
 sdk_path=$(xcrun --sdk macosx --show-sdk-path)
 avkit_interface=$sdk_path/System/Library/Frameworks/_AVKit_SwiftUI.framework/Modules/_AVKit_SwiftUI.swiftmodule/arm64e-apple-macos.swiftinterface
 spritekit_interface=$sdk_path/System/Library/Frameworks/_SpriteKit_SwiftUI.framework/Modules/_SpriteKit_SwiftUI.swiftmodule/arm64e-apple-macos.swiftinterface
