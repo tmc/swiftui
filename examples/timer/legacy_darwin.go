@@ -1,16 +1,5 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && (amd64 || legacy)
 
-// Command timer demonstrates Go goroutines driving reactive SwiftUI updates.
-//
-// A background goroutine ticks every second, updating elapsed time and progress
-// state. Start, stop, and reset buttons control the timer. The key insight:
-// State.Set() is safe to call from any goroutine, so a time.Ticker goroutine
-// can update the UI in real time without synchronization.
-//
-// Usage:
-//
-//	go run .
 package main
 
 import (
