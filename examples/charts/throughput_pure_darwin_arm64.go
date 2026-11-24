@@ -2,7 +2,7 @@
 
 package main
 
-import ui "github.com/tmc/swiftui/pure"
+import ui "github.com/tmc/swiftui"
 
 func trainingThroughputCard() showcaseCard {
 	return showcaseCard{trainingThroughputTitle, trainingThroughputSummary, trainingThroughputFeatures, trainingThroughputStockChart(), 760, 240}

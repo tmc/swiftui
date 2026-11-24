@@ -8,7 +8,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/tmc/swiftui/pure"
+	pure "github.com/tmc/swiftui"
 )
 
 const (

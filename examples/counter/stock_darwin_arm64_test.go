@@ -8,7 +8,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 func TestCounterAnimations(t *testing.T) {

@@ -10,7 +10,7 @@ import (
 	"runtime"
 	"testing"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 var latencyRasterDir = flag.String("latency-raster-dir", "", "save the rendered Ops latency fixture to this directory")

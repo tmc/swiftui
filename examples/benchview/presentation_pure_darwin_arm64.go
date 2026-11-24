@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 func benchH(spacing float64, views ...ui.Viewable) ui.View {

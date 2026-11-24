@@ -2,7 +2,7 @@
 
 package main
 
-import ui "github.com/tmc/swiftui/pure"
+import ui "github.com/tmc/swiftui"
 
 func highlightsStockCards() [4]showcaseCard {
 	return [4]showcaseCard{trainingLossCard(), trainingThroughputCard(), tokenShareCard(), regionalErrorsCard()}

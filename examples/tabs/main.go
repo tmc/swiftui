@@ -1,50 +1,43 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && arm64
 
-// Command tabs demonstrates a polished tabbed workspace built with SwiftUI
-// from Go.
-//
-// It combines overview cards, configurable preferences, and a concise about
-// page to show how TabView can hold distinct but related product surfaces.
-//
-// Usage:
-//
-//	go run .
+// Command tabs demonstrates a polished tabbed workspace built with pure-Go SwiftUI.
 package main
 
 import (
 	"fmt"
 	"log"
-	"runtime"
 
 	"github.com/tmc/swiftui"
 )
 
-func init() { runtime.LockOSThread() }
-
 func main() {
-	darkMode := swiftui.NewIntState(1)
-	fontSize := swiftui.NewIntState(15)
-	compactMode := swiftui.NewIntState(0)
-	notifications := swiftui.NewIntState(1)
-	if err := swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
-		Title:  "Tabs Demo",
-		Width:  720,
-		Height: 560,
-		Root: swiftui.TabView(
-			homeTab(),
-			settingsTab(darkMode, fontSize, compactMode, notifications),
-			aboutTab(),
-		),
-	}}}); err != nil {
-		log.Fatal(err)
-	}
+	darkMode := swiftui.NewState(true)
+	fontSize := swiftui.NewState(15.0)
+	compactMode := swiftui.NewState(false)
+	notifications := swiftui.NewState(true)
+
+	swiftui.Main(func() {
+		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
+			Title:  "Tabs Demo",
+			Width:  720,
+			Height: 560,
+			Render: func() swiftui.Viewable {
+				return swiftui.TabView(
+					homeTab(),
+					settingsTab(darkMode, fontSize, compactMode, notifications),
+					aboutTab(),
+				)
+			},
+		}}}); err != nil {
+			log.Fatal(err)
+		}
+	})
 }
 
 func homeTab() swiftui.View {
 	return swiftui.ScrollView(
-		swiftui.VStackSpaced(18,
-			swiftui.VStackSpaced(4,
+		swiftui.VStack(
+			swiftui.VStack(
 				swiftui.HStack(
 					swiftui.Text("Workspace").
 						Font(swiftui.FontTitle).
@@ -54,51 +47,51 @@ func homeTab() swiftui.View {
 				swiftui.HStack(
 					swiftui.Text("A tabbed shell with overview cards, shared controls, and compact supporting detail.").
 						Font(swiftui.FontCallout).
-						ForegroundStyleNamed("secondary"),
+						SecondaryForeground(),
 					swiftui.Spacer(),
 				),
-			),
+			).Spacing(4),
 
-			swiftui.HStackSpaced(12,
+			swiftui.HStack(
 				summaryCard("bolt.fill", "Launch Time", "280 ms", "Cold start", 0.35, 0.65, 1.0),
-				summaryCard("shippingbox.fill", "Bridges", "14", "Loaded overlays", 0.95, 0.55, 0.25),
-				summaryCard("checkmark.seal.fill", "Checks", "26", "Example suite", 0.3, 0.8, 0.4),
-			),
+				summaryCard("shippingbox.fill", "Bindings", "Pure Go", "Zero bridge", 0.95, 0.55, 0.25),
+				summaryCard("checkmark.seal.fill", "Checks", "32", "Example suite", 0.3, 0.8, 0.4),
+			).Spacing(12),
 
-			swiftui.HStackSpaced(12,
+			swiftui.HStack(
 				swiftui.GroupBox("Flow",
-					swiftui.VStackSpaced(10,
+					swiftui.VStack(
 						flowRow("1", "Build in Go", "Compose native views with familiar structs and functions."),
-						flowRow("2", "Bridge through purego", "State updates cross into Swift without cgo."),
-						flowRow("3", "Render in SwiftUI", "macOS layout, animation, and controls stay native."),
-					).Padding(10),
-				).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
+						flowRow("2", "Call stock SwiftUI", "State updates cross into SwiftUI via swiftgo without cgo."),
+						flowRow("3", "Render natively", "macOS layout, animation, and controls stay native."),
+					).Spacing(10).Padding(10),
+				).MaxFrame(-1, 0),
 				swiftui.GroupBox("Active Surfaces",
-					swiftui.VStackSpaced(10,
+					swiftui.VStack(
 						infoRow("Overview", "High-level status and quick context"),
 						infoRow("Preferences", "Controls that reshape the current workspace"),
 						infoRow("About", "Purpose, constraints, and provenance"),
-					).Padding(10),
-				).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-			),
+					).Spacing(10).Padding(10),
+				).MaxFrame(-1, 0),
+			).Spacing(12),
 
 			swiftui.GroupBox("Architecture Snapshot",
-				swiftui.HStackSpaced(18,
+				swiftui.HStack(
 					architectureStep("Go", "State + layout"),
 					architectureArrow(),
-					architectureStep("Bridge", "Callbacks + views"),
+					architectureStep("SwiftGo", "Direct ABI calls"),
 					architectureArrow(),
 					architectureStep("SwiftUI", "Native rendering"),
-				).Padding(12),
-			).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-		).Padding(24),
+				).Spacing(18).Padding(12),
+			).MaxFrame(-1, 0),
+		).Spacing(18).Padding(24),
 	).TabItem("Home", "square.grid.2x2.fill")
 }
 
-func settingsTab(darkMode, fontSize, compactMode, notifications *swiftui.IntState) swiftui.View {
+func settingsTab(darkMode *swiftui.State[bool], fontSize *swiftui.State[float64], compactMode, notifications *swiftui.State[bool]) swiftui.View {
 	return swiftui.ScrollView(
-		swiftui.VStackSpaced(16,
-			swiftui.VStackSpaced(4,
+		swiftui.VStack(
+			swiftui.VStack(
 				swiftui.HStack(
 					swiftui.Text("Preferences").
 						Font(swiftui.FontTitle2).
@@ -108,57 +101,54 @@ func settingsTab(darkMode, fontSize, compactMode, notifications *swiftui.IntStat
 				swiftui.HStack(
 					swiftui.Text("Form controls do not need to be bare. Group them around real decisions and visible outcomes.").
 						Font(swiftui.FontCallout).
-						ForegroundStyleNamed("secondary"),
+						SecondaryForeground(),
 					swiftui.Spacer(),
 				),
-			),
+			).Spacing(4),
 
-			swiftui.HStackSpaced(12,
+			swiftui.HStack(
 				swiftui.GroupBox("Appearance",
-					swiftui.VStackSpaced(12,
-						swiftui.Toggle("Dark palette", darkMode, func() {}),
-						swiftui.Slider("Font size", fontSize, 11, 24, func() {}),
-						swiftui.Toggle("Compact density", compactMode, func() {}),
+					swiftui.VStack(
+						swiftui.Toggle("Dark palette", darkMode.Binding()),
+						swiftui.Slider("Font size", fontSize.Binding(), 11, 24),
+						swiftui.Toggle("Compact density", compactMode.Binding()),
 						infoRow("Preview", previewSummary(darkMode, fontSize, compactMode)),
-					).Padding(10),
-				).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
+					).Spacing(12).Padding(10),
+				).MaxFrame(-1, 0),
 
 				swiftui.GroupBox("Behavior",
-					swiftui.VStackSpaced(12,
-						swiftui.Toggle("Notifications", notifications, func() {}),
+					swiftui.VStack(
+						swiftui.Toggle("Notifications", notifications.Binding()),
 						infoRow("Autosave", "Enabled every 30 seconds"),
 						infoRow("Sync", "Local-first with remote replay"),
 						infoRow("Keyboard", "Command palette + tab navigation"),
-					).Padding(10),
-				).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-			),
+					).Spacing(12).Padding(10),
+				).MaxFrame(-1, 0),
+			).Spacing(12),
 
 			swiftui.GroupBox("Current Selection",
-				swiftui.VStackSpaced(10,
-					infoRow("Theme", onOffLabel(darkMode.Get() != 0, "Dark", "Light")),
-					infoRow("Type Scale", fmt.Sprintf("%d pt", fontSize.Get())),
-					infoRow("Density", onOffLabel(compactMode.Get() != 0, "Compact", "Comfortable")),
-					infoRow("Notifications", onOffLabel(notifications.Get() != 0, "Enabled", "Muted")),
-				).Padding(10),
-			).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-		).Padding(24),
+				swiftui.VStack(
+					infoRow("Theme", onOffLabel(darkMode.Get(), "Dark", "Light")),
+					infoRow("Type Scale", fmt.Sprintf("%.0f pt", fontSize.Get())),
+					infoRow("Density", onOffLabel(compactMode.Get(), "Compact", "Comfortable")),
+					infoRow("Notifications", onOffLabel(notifications.Get(), "Enabled", "Muted")),
+				).Spacing(10).Padding(10),
+			).MaxFrame(-1, 0),
+		).Spacing(16).Padding(24),
 	).TabItem("Settings", "slider.horizontal.3")
 }
 
 func aboutTab() swiftui.View {
-	return swiftui.VStackSpaced(20,
+	return swiftui.VStack(
 		swiftui.Spacer(),
 		swiftui.ZStack(
 			swiftui.Circle().
-				Fill(swiftui.RGBA(0.2, 0.45, 0.9, 0.16)).
-				Frame(132, 132).
-				AsView(),
-			swiftui.Circle().
-				Stroke(swiftui.RGBA(0.2, 0.45, 0.9, 0.35), 1.5).
-				Frame(132, 132).
-				AsView(),
-			swiftui.Image("swift").
-				ForegroundStyle(swiftui.RGBA(0.3, 0.6, 1.0, 1.0)).
+				ForegroundStyle(swiftui.ColorRGBA(0.2, 0.45, 0.9, 0.16)).
+				FrameSize(132, 132),
+			swiftui.CircleStroke(swiftui.ColorRGBA(0.2, 0.45, 0.9, 0.35), 1.5).
+				FrameSize(132, 132),
+			swiftui.ImageSystem("swift").
+				ForegroundStyle(swiftui.ColorRGBA(0.3, 0.6, 1.0, 1.0)).
 				ImageScale(swiftui.ImageScaleLarge),
 		),
 		swiftui.Text("SwiftUI for Go").
@@ -166,24 +156,24 @@ func aboutTab() swiftui.View {
 			FontWeight(swiftui.WeightBold),
 		swiftui.Text("Native macOS interfaces from plain Go.\nThe point is not novelty. The point is staying productive without giving up platform quality.").
 			Font(swiftui.FontBody).
-			ForegroundStyleNamed("secondary").
-			MultilineTextAlignment(swiftui.TextAlignmentCenter),
-		swiftui.HStackSpaced(12,
-			aboutPillar("No cgo", "purego bridge"),
+			SecondaryForeground().
+			CenterMultilineText(),
+		swiftui.HStack(
+			aboutPillar("No cgo", "pure-Go swiftgo"),
 			aboutPillar("Native", "SwiftUI surfaces"),
 			aboutPillar("Runnable", "go run examples"),
-		),
+		).Spacing(12),
 		swiftui.Link("View Repository", "https://github.com/tmc/swiftui").
 			ButtonStyle(swiftui.ButtonStyleBordered),
 		swiftui.Spacer(),
-	).Padding(40).TabItem("About", "info.circle.fill")
+	).Spacing(20).Padding(40).TabItem("About", "info.circle.fill")
 }
 
 func summaryCard(icon, label, value, note string, r, g, b float64) swiftui.View {
-	return swiftui.VStackSpaced(8,
+	return swiftui.VStack(
 		swiftui.HStack(
-			swiftui.Image(icon).
-				ForegroundStyle(swiftui.RGBA(r, g, b, 1.0)).
+			swiftui.ImageSystem(icon).
+				ForegroundStyle(swiftui.ColorRGBA(r, g, b, 1.0)).
 				ImageScale(swiftui.ImageScaleSmall).
 				AccessibilityHidden(true),
 			swiftui.Spacer(),
@@ -197,16 +187,16 @@ func summaryCard(icon, label, value, note string, r, g, b float64) swiftui.View 
 		swiftui.HStack(
 			swiftui.Text(label).
 				Font(swiftui.FontCaption).
-				ForegroundStyleNamed("secondary"),
+				SecondaryForeground(),
 			swiftui.Spacer(),
 		),
 		swiftui.HStack(
 			swiftui.Text(note).
 				Font(swiftui.FontCaption2).
-				ForegroundStyleNamed("tertiary"),
+				TertiaryForeground(),
 			swiftui.Spacer(),
 		),
-	).Padding(12).
+	).Spacing(8).Padding(12).
 		BackgroundStyle("regularMaterial").
 		CornerRadius(10).
 		AccessibilityLabel(label).
@@ -214,13 +204,13 @@ func summaryCard(icon, label, value, note string, r, g, b float64) swiftui.View 
 }
 
 func flowRow(step, title, body string) swiftui.View {
-	return swiftui.HStackSpaced(10,
+	return swiftui.HStack(
 		swiftui.Text(step).
 			Font(swiftui.FontCaption).
 			FontWeight(swiftui.WeightBold).
-			ForegroundStyle(swiftui.RGBA(0.3, 0.6, 1.0, 1.0)).
-			Frame(18, 18),
-		swiftui.VStackSpaced(2,
+			ForegroundStyle(swiftui.ColorRGBA(0.3, 0.6, 1.0, 1.0)).
+			FrameSize(18, 18),
+		swiftui.VStack(
 			swiftui.HStack(
 				swiftui.Text(title).
 					Font(swiftui.FontCallout).
@@ -230,53 +220,53 @@ func flowRow(step, title, body string) swiftui.View {
 			swiftui.HStack(
 				swiftui.Text(body).
 					Font(swiftui.FontCaption).
-					ForegroundStyleNamed("secondary"),
+					SecondaryForeground(),
 				swiftui.Spacer(),
 			),
-		).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-	).AccessibilityLabel(fmt.Sprintf("Step %s: %s", step, title)).
+		).Spacing(2).MaxFrame(-1, 0),
+	).Spacing(10).AccessibilityLabel(fmt.Sprintf("Step %s: %s", step, title)).
 		AccessibilityValue(body)
 }
 
 func architectureStep(title, body string) swiftui.View {
-	return swiftui.VStackSpaced(6,
+	return swiftui.VStack(
 		swiftui.Text(title).
 			Font(swiftui.FontHeadline).
 			FontWeight(swiftui.WeightBold),
 		swiftui.Text(body).
 			Font(swiftui.FontCaption).
-			ForegroundStyleNamed("secondary"),
-	).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset).
+			SecondaryForeground(),
+	).Spacing(6).MaxFrame(-1, 0).
 		AccessibilityLabel(title).
 		AccessibilityValue(body)
 }
 
 func architectureArrow() swiftui.View {
-	return swiftui.Image("arrow.right").
-		ForegroundStyleNamed("tertiary").
+	return swiftui.ImageSystem("arrow.right").
+		TertiaryForeground().
 		ImageScale(swiftui.ImageScaleSmall).
 		AccessibilityHidden(true)
 }
 
 func aboutPillar(title, body string) swiftui.View {
-	return swiftui.VStackSpaced(6,
+	return swiftui.VStack(
 		swiftui.Text(title).
 			Font(swiftui.FontHeadline).
 			FontWeight(swiftui.WeightSemibold),
 		swiftui.Text(body).
 			Font(swiftui.FontCaption).
-			ForegroundStyleNamed("secondary"),
-	).Padding(12).
+			SecondaryForeground(),
+	).Spacing(6).Padding(12).
 		BackgroundStyle("thinMaterial").
 		CornerRadius(10).
 		AccessibilityLabel(title).
 		AccessibilityValue(body)
 }
 
-func previewSummary(darkMode, fontSize, compactMode *swiftui.IntState) string {
-	theme := onOffLabel(darkMode.Get() != 0, "dark", "light")
-	density := onOffLabel(compactMode.Get() != 0, "compact", "comfortable")
-	return fmt.Sprintf("%s, %d pt, %s", theme, fontSize.Get(), density)
+func previewSummary(darkMode *swiftui.State[bool], fontSize *swiftui.State[float64], compactMode *swiftui.State[bool]) string {
+	theme := onOffLabel(darkMode.Get(), "dark", "light")
+	density := onOffLabel(compactMode.Get(), "compact", "comfortable")
+	return fmt.Sprintf("%s, %.0f pt, %s", theme, fontSize.Get(), density)
 }
 
 func onOffLabel(v bool, on, off string) string {
@@ -288,11 +278,9 @@ func onOffLabel(v bool, on, off string) string {
 
 func infoRow(label, value string) swiftui.View {
 	return swiftui.HStack(
-		swiftui.Text(label).
-			ForegroundStyleNamed("secondary"),
+		swiftui.Text(label).SecondaryForeground(),
 		swiftui.Spacer(),
-		swiftui.Text(value).
-			FontWeight(swiftui.WeightMedium),
+		swiftui.Text(value).FontWeight(swiftui.WeightMedium),
 	).AccessibilityLabel(label).
 		AccessibilityValue(value)
 }

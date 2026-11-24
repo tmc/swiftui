@@ -15,7 +15,7 @@ import (
 	"testing"
 
 	"github.com/ebitengine/purego"
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 func init() { runtime.LockOSThread() }

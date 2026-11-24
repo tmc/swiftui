@@ -2,7 +2,7 @@
 
 package main
 
-import ui "github.com/tmc/swiftui/pure"
+import ui "github.com/tmc/swiftui"
 
 func evaluationStockCard() showcaseCard {
 	return showcaseCard{evaluationCardTitle, evaluationCardSummary, evaluationCardFeatures, evaluationStockChart(), chartWidth, tallChart}

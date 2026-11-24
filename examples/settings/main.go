@@ -1,154 +1,137 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && arm64
 
 // Command settings demonstrates a comprehensive macOS settings panel built
-// with SwiftUI from Go. It uses TabView with three tabs (General, Appearance,
-// Advanced), each containing Form sections with various input controls.
-//
-// Usage:
-//
-//	go run .
+// with pure-Go SwiftUI.
 package main
 
 import (
-	"fmt"
 	"log"
-	"runtime"
+	"math"
 	"time"
 
 	"github.com/tmc/swiftui"
 )
 
-func init() { runtime.LockOSThread() }
+type settingsSnapshot struct {
+	Username         string
+	APIKey           string
+	Bio              string
+	EmailNotif       bool
+	PushNotif        bool
+	SoundNotif       bool
+	StartTime        float64
+	EndTime          float64
+	ReminderInterval int
+	Theme            int
+	AccentColor      swiftui.RGBA
+	Opacity          float64
+	FontFamily       int
+	FontSize         float64
+	SidebarWidth     float64
+	CompactMode      bool
+	GridColumns      int
+	HWAccel          bool
+	CacheSize        float64
+	Analytics        bool
+	ProxyURL         string
+	Timeout          int
+	Protocol         int
+	VerboseLog       bool
+	DevTools         bool
+}
 
 func main() {
-	// Change tracker
-	changes := swiftui.NewIntState(0)
+	username := swiftui.NewState("taylor")
+	apiKey := swiftui.NewState("sk-live-demo-4821")
+	bio := swiftui.NewState("Designing a native control surface with SwiftUI and Go.")
+	emailNotif := swiftui.NewState(true)
+	pushNotif := swiftui.NewState(true)
+	soundNotif := swiftui.NewState(false)
+	startTime := swiftui.NewState(float64(time.Now().Unix()))
+	endTime := swiftui.NewState(float64(time.Now().Add(8 * time.Hour).Unix()))
+	reminderInterval := swiftui.NewState(15)
 
-	// General tab state
-	username := swiftui.NewStringState("taylor")
-	apiKey := swiftui.NewStringState("sk-live-demo-4821")
-	bio := swiftui.NewStringState("Designing a native control surface with SwiftUI and Go.")
-	emailNotif := swiftui.NewIntState(1)
-	pushNotif := swiftui.NewIntState(1)
-	soundNotif := swiftui.NewIntState(0)
-	startTime := swiftui.NewDateState(float64(time.Now().Unix()))
-	endTime := swiftui.NewDateState(float64(time.Now().Add(8 * time.Hour).Unix()))
-	reminderInterval := swiftui.NewIntState(15)
+	theme := swiftui.NewState(0)
+	accentColor := swiftui.NewState(swiftui.RGBA{Red: 0.2, Green: 0.5, Blue: 1.0, Alpha: 1.0})
+	opacity := swiftui.NewState(1.0)
+	fontFamily := swiftui.NewState(0)
+	fontSize := swiftui.NewState(14.0)
+	sidebarWidth := swiftui.NewState(250.0)
+	compactMode := swiftui.NewState(false)
+	gridColumns := swiftui.NewState(3)
 
-	// Appearance tab state
-	theme := swiftui.NewIntState(0)
-	accentColor := swiftui.NewColorState(0.2, 0.5, 1.0, 1.0)
-	opacity := swiftui.NewFloatState(1.0)
-	fontFamily := swiftui.NewIntState(0)
-	fontSize := swiftui.NewIntState(14)
-	sidebarWidth := swiftui.NewIntState(250)
-	compactMode := swiftui.NewIntState(0)
-	gridColumns := swiftui.NewIntState(3)
+	hwAccel := swiftui.NewState(true)
+	cacheSize := swiftui.NewState(512.0)
+	analytics := swiftui.NewState(false)
+	proxyURL := swiftui.NewState("https://proxy.example.internal")
+	timeout := swiftui.NewState(30)
+	protocol := swiftui.NewState(1)
+	verboseLog := swiftui.NewState(false)
+	devTools := swiftui.NewState(false)
+	showResetConfirm := swiftui.NewState(false)
+	showClearAlert := swiftui.NewState(false)
+	showDeleteConfirm := swiftui.NewState(false)
 
-	// Advanced tab state
-	hwAccel := swiftui.NewIntState(1)
-	cacheSize := swiftui.NewIntState(512)
-	analytics := swiftui.NewIntState(0)
-	proxyURL := swiftui.NewStringState("https://proxy.example.internal")
-	timeout := swiftui.NewIntState(30)
-	protocol := swiftui.NewIntState(1)
-	verboseLog := swiftui.NewIntState(0)
-	devTools := swiftui.NewIntState(0)
-	showResetConfirm := swiftui.NewIntState(0)
-	showClearAlert := swiftui.NewIntState(0)
-	showDeleteConfirm := swiftui.NewIntState(0)
-
-	type settingsSnapshot struct {
-		Username         string
-		APIKey           string
-		Bio              string
-		EmailNotif       bool
-		PushNotif        bool
-		SoundNotif       bool
-		StartTime        float64
-		EndTime          float64
-		ReminderInterval int
-		Theme            int
-		AccentColor      [4]float64
-		Opacity          float64
-		FontFamily       int
-		FontSize         int
-		SidebarWidth     int
-		CompactMode      bool
-		GridColumns      int
-		HWAccel          bool
-		CacheSize        int
-		Analytics        bool
-		ProxyURL         string
-		Timeout          int
-		Protocol         int
-		VerboseLog       bool
-		DevTools         bool
-	}
-
-	captureSettings := func() settingsSnapshot {
+	capture := func() settingsSnapshot {
 		return settingsSnapshot{
 			Username:         username.Get(),
 			APIKey:           apiKey.Get(),
 			Bio:              bio.Get(),
-			EmailNotif:       emailNotif.Get() != 0,
-			PushNotif:        pushNotif.Get() != 0,
-			SoundNotif:       soundNotif.Get() != 0,
+			EmailNotif:       emailNotif.Get(),
+			PushNotif:        pushNotif.Get(),
+			SoundNotif:       soundNotif.Get(),
 			StartTime:        startTime.Get(),
 			EndTime:          endTime.Get(),
 			ReminderInterval: reminderInterval.Get(),
 			Theme:            theme.Get(),
-			AccentColor: [4]float64{
-				accentColor.R(),
-				accentColor.G(),
-				accentColor.B(),
-				accentColor.A(),
-			},
-			Opacity:      opacity.Get(),
-			FontFamily:   fontFamily.Get(),
-			FontSize:     fontSize.Get(),
-			SidebarWidth: sidebarWidth.Get(),
-			CompactMode:  compactMode.Get() != 0,
-			GridColumns:  gridColumns.Get(),
-			HWAccel:      hwAccel.Get() != 0,
-			CacheSize:    cacheSize.Get(),
-			Analytics:    analytics.Get() != 0,
-			ProxyURL:     proxyURL.Get(),
-			Timeout:      timeout.Get(),
-			Protocol:     protocol.Get(),
-			VerboseLog:   verboseLog.Get() != 0,
-			DevTools:     devTools.Get() != 0,
+			AccentColor:      accentColor.Get(),
+			Opacity:          opacity.Get(),
+			FontFamily:       fontFamily.Get(),
+			FontSize:         math.Round(fontSize.Get()),
+			SidebarWidth:     math.Round(sidebarWidth.Get()),
+			CompactMode:      compactMode.Get(),
+			GridColumns:      gridColumns.Get(),
+			HWAccel:          hwAccel.Get(),
+			CacheSize:        math.Round(cacheSize.Get()),
+			Analytics:        analytics.Get(),
+			ProxyURL:         proxyURL.Get(),
+			Timeout:          timeout.Get(),
+			Protocol:         protocol.Get(),
+			VerboseLog:       verboseLog.Get(),
+			DevTools:         devTools.Get(),
 		}
 	}
 
-	applySettings := func(s settingsSnapshot) {
+	apply := func(s settingsSnapshot) {
 		username.Set(s.Username)
 		apiKey.Set(s.APIKey)
 		bio.Set(s.Bio)
-		emailNotif.Set(boolToInt(s.EmailNotif))
-		pushNotif.Set(boolToInt(s.PushNotif))
-		soundNotif.Set(boolToInt(s.SoundNotif))
+		emailNotif.Set(s.EmailNotif)
+		pushNotif.Set(s.PushNotif)
+		soundNotif.Set(s.SoundNotif)
 		startTime.Set(s.StartTime)
 		endTime.Set(s.EndTime)
 		reminderInterval.Set(s.ReminderInterval)
 		theme.Set(s.Theme)
-		accentColor.Set(s.AccentColor[0], s.AccentColor[1], s.AccentColor[2], s.AccentColor[3])
+		accentColor.Set(s.AccentColor)
 		opacity.Set(s.Opacity)
 		fontFamily.Set(s.FontFamily)
 		fontSize.Set(s.FontSize)
 		sidebarWidth.Set(s.SidebarWidth)
-		compactMode.Set(boolToInt(s.CompactMode))
+		compactMode.Set(s.CompactMode)
 		gridColumns.Set(s.GridColumns)
-		hwAccel.Set(boolToInt(s.HWAccel))
+		hwAccel.Set(s.HWAccel)
 		cacheSize.Set(s.CacheSize)
-		analytics.Set(boolToInt(s.Analytics))
+		analytics.Set(s.Analytics)
 		proxyURL.Set(s.ProxyURL)
 		timeout.Set(s.Timeout)
 		protocol.Set(s.Protocol)
-		verboseLog.Set(boolToInt(s.VerboseLog))
-		devTools.Set(boolToInt(s.DevTools))
+		verboseLog.Set(s.VerboseLog)
+		devTools.Set(s.DevTools)
 	}
+
+	saved := swiftui.NewState(capture())
+	defaults := saved.Get()
 
 	diffCount := func(a, b settingsSnapshot) int {
 		n := 0
@@ -230,177 +213,152 @@ func main() {
 		return n
 	}
 
-	saved := captureSettings()
-	defaults := saved
-	refreshChanges := func() {
-		changes.Set(diffCount(captureSettings(), saved))
-	}
-	inc := refreshChanges
-
-	generalTab := swiftui.Form(
-		swiftui.Section("Profile",
-			swiftui.VStack(
-				swiftui.TextField("Username", username, func() { inc() }),
-				swiftui.SecureField("API Key", apiKey, func() { inc() }),
-				swiftui.TextEditor(bio).Frame(520, 80),
-			),
-		),
-		swiftui.Section("Notifications",
-			swiftui.VStack(
-				swiftui.Toggle("Email notifications", emailNotif, inc),
-				swiftui.Toggle("Push notifications", pushNotif, inc),
-				swiftui.Toggle("Sound alerts", soundNotif, inc),
-			),
-		),
-		swiftui.Section("Schedule",
-			swiftui.VStack(
-				swiftui.DatePicker("Start time", startTime, inc),
-				swiftui.DatePicker("End time", endTime, inc),
-				swiftui.Stepper("Reminder interval (min)", reminderInterval, 1, 60, inc),
-			),
-		),
-	).TabItem("General", "gearshape")
-
-	appearanceTab := swiftui.Form(
-		swiftui.Section("Theme",
-			swiftui.VStack(
-				swiftui.PickerSegmented("Appearance", theme,
-					swiftui.VStack(
-						swiftui.Text("Light").AsView().Tag(int32(0)),
-						swiftui.Text("Dark").AsView().Tag(int32(1)),
-						swiftui.Text("Auto").AsView().Tag(int32(2)),
-					), inc,
-				),
-				swiftui.ColorPicker("Accent color", accentColor, inc),
-				swiftui.FloatSlider("Opacity", opacity, 0.0, 1.0, inc),
-			),
-		),
-		swiftui.Section("Typography",
-			swiftui.VStack(
-				swiftui.PickerMenu("Font family", fontFamily,
-					swiftui.VStack(
-						swiftui.Text("System").AsView().Tag(int32(0)),
-						swiftui.Text("Monospaced").AsView().Tag(int32(1)),
-						swiftui.Text("Serif").AsView().Tag(int32(2)),
-						swiftui.Text("Rounded").AsView().Tag(int32(3)),
-					), inc,
-				),
-				swiftui.Slider("Font size", fontSize, 10, 32, inc),
-				swiftui.DynamicView(fontFamily, func(fam int) swiftui.View {
-					designs := []swiftui.Design{
-						swiftui.DesignDefault,
-						swiftui.DesignMonospaced,
-						swiftui.DesignSerif,
-						swiftui.DesignRounded,
-					}
-					size := float64(fontSize.Get())
-					return swiftui.Text("The quick brown fox jumps over the lazy dog").
-						Font(swiftui.FontSystemDesign(size, swiftui.WeightRegular, designs[fam])).
-						AsView()
-				}),
-			),
-		),
-		swiftui.Section("Layout",
-			swiftui.VStack(
-				swiftui.Slider("Sidebar width", sidebarWidth, 150, 400, inc),
-				swiftui.Toggle("Compact mode", compactMode, inc),
-				swiftui.Stepper("Grid columns", gridColumns, 1, 6, inc),
-			),
-		),
-	).TabItem("Appearance", "paintbrush")
-
-	advancedTab := swiftui.Form(
-		swiftui.Section("Performance",
-			swiftui.VStack(
-				swiftui.Toggle("Hardware acceleration", hwAccel, inc),
-				swiftui.Slider("Cache size (MB)", cacheSize, 64, 2048, inc),
-				swiftui.Toggle("Analytics", analytics, inc),
-			),
-		),
-		swiftui.Section("Network",
-			swiftui.VStack(
-				swiftui.TextField("Proxy URL", proxyURL, func() { inc() }),
-				swiftui.Stepper("Timeout (seconds)", timeout, 5, 120, inc),
-				swiftui.PickerSegmented("Protocol", protocol,
-					swiftui.VStack(
-						swiftui.Text("HTTP").AsView().Tag(int32(0)),
-						swiftui.Text("HTTPS").AsView().Tag(int32(1)),
-						swiftui.Text("SOCKS5").AsView().Tag(int32(2)),
-					), inc,
-				),
-			),
-		),
-		swiftui.Section("Debug",
-			swiftui.VStack(
-				swiftui.Toggle("Verbose logging", verboseLog, inc),
-				swiftui.Toggle("Developer tools", devTools, inc),
-				swiftui.Button("Reset All Settings", func() {
-					showResetConfirm.Set(1)
-				}).ConfirmationDialog("Are you sure you want to reset all settings?", showResetConfirm,
-					swiftui.VStack(
-						swiftui.Button("Reset", func() {
-							applySettings(defaults)
-							refreshChanges()
-						}),
-					),
-				),
-			),
-		),
-		swiftui.Section("Danger Zone",
-			swiftui.VStack(
-				swiftui.Button("Clear Cache", func() {
-					showClearAlert.Set(1)
-				}).Alert("Clear Cache", "This will remove all cached data.", showClearAlert),
-				swiftui.Button("Delete Account", func() {
-					showDeleteConfirm.Set(1)
-				}).ForegroundStyle(swiftui.RGBA(1.0, 0.3, 0.3, 1.0)).
-					ConfirmationDialog("This action cannot be undone. Delete your account?", showDeleteConfirm,
+	swiftui.Main(func() {
+		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
+			Title:  "Settings",
+			Width:  660,
+			Height: 620,
+			Render: func() swiftui.Viewable {
+				generalTab := swiftui.Form(
+					swiftui.Section("Profile",
 						swiftui.VStack(
-							swiftui.Button("Delete Account", func() {}),
+							swiftui.TextField("Username", username.Binding()),
+							swiftui.SecureField("API Key", apiKey.Binding()),
+							swiftui.TextEditor(bio.Binding()).FrameSize(520, 80),
 						),
 					),
-			),
-		),
-	).TabItem("Advanced", "wrench.and.screwdriver")
+					swiftui.Section("Notifications",
+						swiftui.VStack(
+							swiftui.Toggle("Email notifications", emailNotif.Binding()),
+							swiftui.Toggle("Push notifications", pushNotif.Binding()),
+							swiftui.Toggle("Sound alerts", soundNotif.Binding()),
+						),
+					),
+					swiftui.Section("Schedule",
+						swiftui.VStack(
+							swiftui.DatePicker("Start time", startTime.Binding()),
+							swiftui.DatePicker("End time", endTime.Binding()),
+							swiftui.Stepper("Reminder interval (min)", reminderInterval.Binding(), 1, 60),
+						),
+					),
+				).TabItem("General", "gearshape")
 
-	statusBar := swiftui.HStack(
-		swiftui.DynamicView(changes, func(n int) swiftui.View {
-			return swiftui.Text(fmt.Sprintf("Settings modified: %d changes", n)).
-				Font(swiftui.FontCaption).
-				ForegroundStyleNamed("secondary").
-				AsView()
-		}),
-		swiftui.Spacer(),
-		swiftui.Button("Revert", func() {
-			applySettings(saved)
-			refreshChanges()
-		}).ButtonStyle(swiftui.ButtonStyleBordered),
-		swiftui.Button("Save", func() {
-			saved = captureSettings()
-			refreshChanges()
-		}).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
-	).Padding(12)
-	if err := swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
-		Title:  "Settings",
-		Width:  660,
-		Height: 620,
-		Root: swiftui.VStack(
-			swiftui.TabView(
-				generalTab,
-				appearanceTab,
-				advancedTab,
-			).MaxFrame(swiftui.FrameInfinity, swiftui.FrameInfinity),
-			swiftui.Divider(),
-			statusBar,
-		),
-	}}}); err != nil {
-		log.Fatal(err)
-	}
-}
+				previewText := swiftui.Text("The quick brown fox jumps over the lazy dog").
+					Font(swiftui.SystemFont(fontSize.Get()))
+				switch fontFamily.Get() {
+				case 1:
+					previewText = previewText.Monospaced(true)
+				case 3:
+					previewText = swiftui.Text("The quick brown fox jumps over the lazy dog").
+						Font(swiftui.RoundedSystemFont(fontSize.Get(), swiftui.WeightRegular))
+				}
 
-func boolToInt(v bool) int {
-	if v {
-		return 1
-	}
-	return 0
+				appearanceTab := swiftui.Form(
+					swiftui.Section("Theme",
+						swiftui.VStack(
+							swiftui.SegmentedPicker("Appearance", theme.Binding(),
+								swiftui.Text("Light").Tag(0),
+								swiftui.Text("Dark").Tag(1),
+								swiftui.Text("Auto").Tag(2),
+							),
+							swiftui.ColorPicker("Accent color", accentColor.Binding(), true),
+							swiftui.Slider("Opacity", opacity.Binding(), 0.0, 1.0),
+						),
+					),
+					swiftui.Section("Typography",
+						swiftui.VStack(
+							swiftui.Picker("Font family", fontFamily.Binding(),
+								swiftui.Text("System").Tag(0),
+								swiftui.Text("Monospaced").Tag(1),
+								swiftui.Text("Serif").Tag(2),
+								swiftui.Text("Rounded").Tag(3),
+							),
+							swiftui.Slider("Font size", fontSize.Binding(), 10, 32),
+							previewText,
+						),
+					),
+					swiftui.Section("Layout",
+						swiftui.VStack(
+							swiftui.Slider("Sidebar width", sidebarWidth.Binding(), 150, 400),
+							swiftui.Toggle("Compact mode", compactMode.Binding()),
+							swiftui.Stepper("Grid columns", gridColumns.Binding(), 1, 6),
+						),
+					),
+				).TabItem("Appearance", "paintbrush")
+
+				advancedTab := swiftui.Form(
+					swiftui.Section("Performance",
+						swiftui.VStack(
+							swiftui.Toggle("Hardware acceleration", hwAccel.Binding()),
+							swiftui.Slider("Cache size (MB)", cacheSize.Binding(), 64, 2048),
+							swiftui.Toggle("Analytics", analytics.Binding()),
+						),
+					),
+					swiftui.Section("Network",
+						swiftui.VStack(
+							swiftui.TextField("Proxy URL", proxyURL.Binding()),
+							swiftui.Stepper("Timeout (seconds)", timeout.Binding(), 5, 120),
+							swiftui.SegmentedPicker("Protocol", protocol.Binding(),
+								swiftui.Text("HTTP").Tag(0),
+								swiftui.Text("HTTPS").Tag(1),
+								swiftui.Text("SOCKS5").Tag(2),
+							),
+						),
+					),
+					swiftui.Section("Debug",
+						swiftui.VStack(
+							swiftui.Toggle("Verbose logging", verboseLog.Binding()),
+							swiftui.Toggle("Developer tools", devTools.Binding()),
+							swiftui.Button("Reset All Settings", func() {
+								showResetConfirm.Set(true)
+							}).ConfirmationDialog("Are you sure you want to reset all settings?", showResetConfirm.Binding(),
+								swiftui.VStack(
+									swiftui.Button("Reset", func() {
+										apply(defaults)
+									}),
+								),
+							),
+						),
+					),
+					swiftui.Section("Danger Zone",
+						swiftui.VStack(
+							swiftui.Button("Clear Cache", func() {
+								showClearAlert.Set(true)
+							}).Alert("Clear Cache", "This will remove all cached data.", showClearAlert.Binding()),
+							swiftui.Button("Delete Account", func() {
+								showDeleteConfirm.Set(true)
+							}).ForegroundStyle(swiftui.ColorRGBA(1.0, 0.3, 0.3, 1.0)).
+								ConfirmationDialog("This action cannot be undone. Delete your account?", showDeleteConfirm.Binding(),
+									swiftui.VStack(
+										swiftui.Button("Delete Account", func() {}),
+									),
+								),
+						),
+					),
+				).TabItem("Advanced", "wrench.and.screwdriver")
+
+				n := diffCount(capture(), saved.Get())
+				statusBar := swiftui.HStack(
+					swiftui.Textf("Settings modified: %d changes", n).
+						Font(swiftui.FontCaption).
+						SecondaryForeground(),
+					swiftui.Spacer(),
+					swiftui.Button("Revert", func() {
+						apply(saved.Get())
+					}).ButtonStyle(swiftui.ButtonStyleBordered),
+					swiftui.Button("Save", func() {
+						saved.Set(capture())
+					}).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
+				).Padding(12)
+
+				return swiftui.VStack(
+					swiftui.TabView(generalTab, appearanceTab, advancedTab).MaxFrame(-1, -1),
+					swiftui.Divider(),
+					statusBar,
+				)
+			},
+		}}}); err != nil {
+			log.Fatal(err)
+		}
+	})
 }

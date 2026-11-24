@@ -2,7 +2,7 @@
 
 package main
 
-import ui "github.com/tmc/swiftui/pure"
+import ui "github.com/tmc/swiftui"
 
 func backlogCard() showcaseCard {
 	return showcaseCard{backlogTitle, backlogSummary, backlogFeatures, backlogStockChart(), chartWidth, tallChart}

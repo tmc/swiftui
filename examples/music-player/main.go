@@ -1,23 +1,13 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && arm64
 
 // Command music-player demonstrates a rich music player UI with playlist
-// navigation, now-playing view, and audio visualizer using SwiftUI from Go.
-//
-// Background goroutines drive simulated playback (1-second ticks) and
-// visualizer bar animations (200ms updates), all through goroutine-safe
-// State.Set() calls.
-//
-// Usage:
-//
-//	go run .
+// navigation, now-playing view, and audio visualizer using pure-Go SwiftUI.
 package main
 
 import (
 	"fmt"
 	"log"
-	"math/rand"
-	"runtime"
+	"math/rand/v2"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -25,13 +15,11 @@ import (
 	"github.com/tmc/swiftui"
 )
 
-func init() { runtime.LockOSThread() }
-
 type track struct {
 	title    string
 	artist   string
 	album    string
-	duration int // seconds
+	duration int
 	genre    string
 }
 
@@ -73,17 +61,14 @@ var playlists = []playlist{
 	},
 }
 
-// Global playback state, protected by mu.
 var (
 	mu              sync.Mutex
-	currentPlaylist int // index into playlists, -1 = none
-	currentTrack    int // index into playlist tracks, -1 = none
+	currentPlaylist int
+	currentTrack    int
 	queue           []queuedTrack
 )
 
-func formatDuration(secs int) string {
-	return fmt.Sprintf("%d:%02d", secs/60, secs%60)
-}
+func formatDuration(secs int) string { return fmt.Sprintf("%d:%02d", secs/60, secs%60) }
 
 func allTracks(pl int) []track {
 	if pl < 0 || pl >= len(playlists) {
@@ -114,28 +99,18 @@ func currentTrackInfo() (track, bool) {
 }
 
 func main() {
-	// State for current track index (-1 = none).
-	trackState := swiftui.NewIntState(-1)
-	// Playing state: 0=paused, 1=playing.
-	playingState := swiftui.NewIntState(0)
-	// Playback position in seconds.
-	positionState := swiftui.NewFloatState(0)
-	// Sheet presented state: 0=hidden, 1=shown.
-	sheetState := swiftui.NewIntState(0)
-	// Popover for queue: 0=hidden, 1=shown.
-	queuePopoverState := swiftui.NewIntState(0)
-	// Volume.
-	volumeState := swiftui.NewIntState(75)
-	// Visualizer bars (8 bars).
-	var vizBars [8]*swiftui.FloatState
+	trackState := swiftui.NewState(-1)
+	playingState := swiftui.NewState(false)
+	positionState := swiftui.NewState(0.0)
+	sheetState := swiftui.NewState(false)
+	queuePopoverState := swiftui.NewState(false)
+	volumeState := swiftui.NewState(75.0)
+	var vizBars [8]*swiftui.State[float64]
 	for i := range vizBars {
-		vizBars[i] = swiftui.NewFloatState(0.1)
+		vizBars[i] = swiftui.NewState(0.1)
 	}
-	// Tick counter for visualizer redraw.
-	vizTick := swiftui.NewIntState(0)
-	// Track name for now-playing bar (rebuilt via DynamicView on trackState).
-	// Queue counter for triggering queue view rebuilds.
-	queueCount := swiftui.NewIntState(0)
+	vizTick := swiftui.NewState(0)
+	queueCount := swiftui.NewState(0)
 
 	mu.Lock()
 	currentPlaylist = 0
@@ -148,12 +123,11 @@ func main() {
 	trackState.Set(playbackKey(0, 0))
 	queueCount.Set(initialQueue)
 
-	// Playback ticker goroutine.
 	go func() {
 		ticker := time.NewTicker(time.Second)
 		defer ticker.Stop()
 		for range ticker.C {
-			if playingState.Get() != 1 {
+			if !playingState.Get() {
 				continue
 			}
 			pos := positionState.Get() + 1
@@ -162,7 +136,6 @@ func main() {
 				continue
 			}
 			if pos >= float64(t.duration) {
-				// Auto-advance.
 				mu.Lock()
 				advanced := false
 				if len(queue) > 0 {
@@ -173,22 +146,19 @@ func main() {
 					advanced = true
 				} else if currentPlaylist >= 0 {
 					next := currentTrack + 1
-					tracks := allTracks(currentPlaylist)
-					if next < len(tracks) {
+					if next < len(allTracks(currentPlaylist)) {
 						currentTrack = next
 						advanced = true
 					}
 				}
-				cp := currentPlaylist
-				ct := currentTrack
-				qc := len(queue)
+				cp, ct, qc := currentPlaylist, currentTrack, len(queue)
 				mu.Unlock()
 				if advanced {
 					positionState.Set(0)
 					trackState.Set(playbackKey(cp, ct))
 					queueCount.Set(qc)
 				} else {
-					playingState.Set(0)
+					playingState.Set(false)
 					positionState.Set(0)
 				}
 				continue
@@ -197,21 +167,19 @@ func main() {
 		}
 	}()
 
-	// Visualizer goroutine.
 	var vizTicks atomic.Int64
 	go func() {
 		ticker := time.NewTicker(200 * time.Millisecond)
 		defer ticker.Stop()
 		for range ticker.C {
-			if playingState.Get() != 1 {
+			if !playingState.Get() {
 				for i := range vizBars {
 					vizBars[i].Set(0.05)
 				}
-				vizTick.Set(int(vizTicks.Add(1)))
-				continue
-			}
-			for i := range vizBars {
-				vizBars[i].Set(0.1 + rand.Float64()*0.9)
+			} else {
+				for i := range vizBars {
+					vizBars[i].Set(0.1 + rand.Float64()*0.9)
+				}
 			}
 			vizTick.Set(int(vizTicks.Add(1)))
 		}
@@ -221,7 +189,6 @@ func main() {
 		mu.Lock()
 		currentPlaylist = pl
 		currentTrack = ti
-		// Build queue: remaining tracks after selected.
 		queue = nil
 		tracks := allTracks(pl)
 		for j := ti + 1; j < len(tracks); j++ {
@@ -231,26 +198,19 @@ func main() {
 		mu.Unlock()
 		positionState.Set(0)
 		trackState.Set(playbackKey(pl, ti))
-		playingState.Set(1)
-		sheetState.Set(1)
+		playingState.Set(true)
+		sheetState.Set(true)
 		queueCount.Set(qc)
 	}
 
-	togglePlay := func() {
-		if playingState.Get() == 0 {
-			playingState.Set(1)
-		} else {
-			playingState.Set(0)
-		}
-	}
+	togglePlay := func() { playingState.Update(func(v bool) bool { return !v }) }
 
 	prevTrack := func() {
 		mu.Lock()
 		if currentPlaylist >= 0 && currentTrack > 0 {
 			currentTrack--
 		}
-		cp := currentPlaylist
-		ct := currentTrack
+		cp, ct := currentPlaylist, currentTrack
 		mu.Unlock()
 		positionState.Set(0)
 		trackState.Set(playbackKey(cp, ct))
@@ -267,15 +227,12 @@ func main() {
 			advanced = true
 		} else if currentPlaylist >= 0 {
 			next := currentTrack + 1
-			tracks := allTracks(currentPlaylist)
-			if next < len(tracks) {
+			if next < len(allTracks(currentPlaylist)) {
 				currentTrack = next
 				advanced = true
 			}
 		}
-		cp := currentPlaylist
-		ct := currentTrack
-		qc := len(queue)
+		cp, ct, qc := currentPlaylist, currentTrack, len(queue)
 		mu.Unlock()
 		if advanced {
 			positionState.Set(0)
@@ -292,273 +249,105 @@ func main() {
 		queueCount.Set(qc)
 	}
 
-	// Build playlist browse content.
 	var playlistCards []swiftui.Viewable
 	for pi, pl := range playlists {
 		pi, pl := pi, pl
 		lead := pl.tracks[0]
 		playlistCards = append(playlistCards,
 			swiftui.GroupBox(pl.name,
-				swiftui.VStackSpaced(8,
+				swiftui.VStack(
 					infoLine("Tracks", fmt.Sprintf("%d", len(pl.tracks))),
 					infoLine("Lead", lead.title),
 					infoLine("Style", lead.genre),
-					swiftui.HStackSpaced(8,
-						swiftui.Button("Play", func() {
-							selectTrack(pi, 0)
-						}).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
+					swiftui.HStack(
+						swiftui.Button("Play", func() { selectTrack(pi, 0) }).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
 						swiftui.Button("Queue All", func() {
 							for ti := range pl.tracks {
 								addToQueue(pi, ti)
 							}
 						}).ButtonStyle(swiftui.ButtonStyleBordered),
-					),
-				).Padding(10),
-			).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
+					).Spacing(8),
+				).Spacing(8).Padding(10),
+			).MaxFrame(-1, 0),
 		)
 	}
 
-	browseContent := swiftui.ScrollView(
-		swiftui.VStackSpaced(16,
-			swiftui.HStack(
-				swiftui.VStackSpaced(4,
-					swiftui.HStack(
-						swiftui.Text("Browse").
-							Font(swiftui.FontTitle).
-							FontWeight(swiftui.WeightBold),
-						swiftui.Spacer(),
-					),
-					swiftui.HStack(
-						swiftui.Text("A compact music surface with playlists, queue context, and a persistent now-playing bar.").
-							Font(swiftui.FontCallout).
-							ForegroundStyleNamed("secondary"),
-						swiftui.Spacer(),
-					),
-				).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-			),
-			swiftui.DynamicView(trackState, func(_ int) swiftui.View {
-				t, ok := currentTrackInfo()
-				if !ok {
-					return swiftui.Text("").AsView().Frame(0, 0)
-				}
-				return swiftui.HStackSpaced(16,
-					swiftui.ZStack(
-						swiftui.RoundedRectangle(18).
-							Fill(swiftui.RGBA(0.15, 0.18, 0.28, 1.0)).
-							Frame(150, 150).
-							AsView(),
-						swiftui.Image("music.note.list").
-							ForegroundStyle(swiftui.RGBA(0.35, 0.65, 1.0, 1.0)).
-							ImageScale(swiftui.ImageScaleLarge),
-					),
-					swiftui.VStackSpaced(8,
-						swiftui.HStack(
-							swiftui.Text("Current Selection").
-								Font(swiftui.FontCaption).
-								ForegroundStyleNamed("secondary"),
-							swiftui.Spacer(),
-						),
-						swiftui.HStack(
-							swiftui.Text(t.title).
-								Font(swiftui.FontTitle2).
-								FontWeight(swiftui.WeightBold),
-							swiftui.Spacer(),
-						),
-						swiftui.HStack(
-							swiftui.Text(t.artist+" • "+t.album).
-								Font(swiftui.FontBody).
-								ForegroundStyleNamed("secondary"),
-							swiftui.Spacer(),
-						),
-						swiftui.HStackSpaced(12,
-							musicBadge("Genre", t.genre),
-							musicBadge("Length", formatDuration(t.duration)),
-						),
-						swiftui.HStackSpaced(8,
-							swiftui.Button("Play", func() {
-								playingState.Set(1)
-								sheetState.Set(1)
-							}).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
-							swiftui.Button("Open Queue", func() {
-								queuePopoverState.Set(1)
-							}).ButtonStyle(swiftui.ButtonStyleBordered),
-						),
-					).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-				).Padding(14).
-					BackgroundStyle("regularMaterial").
-					CornerRadius(16)
-			}),
-			swiftui.HStackSpaced(12,
-				musicStatCard("Playlists", fmt.Sprintf("%d", len(playlists)), "Collections"),
-				musicStatCard("Queue", fmt.Sprintf("%d", queueCount.Get()), "Up next"),
-				musicStatCard("Volume", fmt.Sprintf("%d%%", volumeState.Get()), "Output"),
-			),
-			swiftui.HStackSpaced(12,
-				swiftui.GroupBox("Up Next",
-					swiftui.DynamicView(queueCount, func(_ int) swiftui.View {
-						mu.Lock()
-						q := make([]queuedTrack, len(queue))
-						copy(q, queue)
-						mu.Unlock()
-						if len(q) == 0 {
-							return swiftui.Text("Queue empty").
-								Font(swiftui.FontCaption).
-								ForegroundStyleNamed("secondary").
-								Padding(10).
-								AsView()
-						}
-						limit := len(q)
-						if limit > 4 {
-							limit = 4
-						}
-						rows := make([]swiftui.Viewable, 0, limit)
-						for i := 0; i < limit; i++ {
-							t, ok := trackInfo(q[i].playlist, q[i].track)
-							if !ok {
-								continue
-							}
-							rows = append(rows, swiftui.HStack(
-								swiftui.Text(t.title),
-								swiftui.Spacer(),
-								swiftui.Text(t.artist).
-									Font(swiftui.FontCaption).
-									ForegroundStyleNamed("secondary"),
-							))
-						}
-						return swiftui.VStackSpaced(8, rows...).Padding(10)
-					}),
-				).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-				swiftui.GroupBox("Playback",
-					swiftui.VStackSpaced(10,
-						infoLine("State", playbackStateLabel(playingState.Get())),
-						infoLine("Current", currentTrackLabel()),
-						infoLine("Visualizer", "8 animated bars"),
-						infoLine("Sheet", "Detailed now-playing surface"),
-					).Padding(10),
-				).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-			),
-			swiftui.HStackSpaced(12, playlistCards...),
-		).Padding(20),
-	)
-
-	// Visualizer view.
+	vizH := 80.0
 	visualizer := func() swiftui.View {
 		var bars []swiftui.Viewable
 		for i := range vizBars {
 			i := i
 			bars = append(bars, swiftui.DynamicView(vizTick, func(_ int) swiftui.View {
-				h := vizBars[i].Get() * 80
-				if h < 4 {
-					h = 4
-				}
+				h := max(vizBars[i].Get()*80, 4)
 				return swiftui.RoundedRectangle(3).
-					Fill(swiftui.RGBA(0.3, 0.7, 1.0, 0.8)).
-					Frame(16, h).
-					AsView()
+					ForegroundStyle(swiftui.ColorRGBA(0.3, 0.7, 1.0, 0.8)).
+					FrameSize(16, h)
 			}))
 		}
-		return swiftui.HStackSpaced(4, bars...).Frame(0, 80)
+		return swiftui.HStack(bars...).Spacing(4).Frame(nil, &vizH, swiftui.AlignBottom)
 	}
 
-	// Now-playing sheet content.
-	sheetContent := swiftui.DynamicView(trackState, func(ti int) swiftui.View {
+	sheetContent := swiftui.DynamicView(trackState, func(_ int) swiftui.View {
 		t, ok := currentTrackInfo()
 		if !ok {
-			return swiftui.Text("No track selected").AsView()
+			return swiftui.Text("No track selected")
 		}
-		return swiftui.VStackSpaced(12,
+		return swiftui.VStack(
 			swiftui.Spacer(),
-			// Album art placeholder.
 			swiftui.ZStack(
 				swiftui.RoundedRectangle(20).
-					Fill(swiftui.RGBA(0.15, 0.15, 0.3, 1.0)).
-					Frame(200, 200).
-					AsView().
-					Shadow(swiftui.RGBA(0, 0, 0, 0.3), 10, 0, 5),
-				swiftui.Image("music.note").
-					ForegroundStyle(swiftui.RGBA(1, 1, 1, 0.4)).
+					ForegroundStyle(swiftui.ColorRGBA(0.15, 0.15, 0.3, 1.0)).
+					FrameSize(200, 200).
+					Shadow(swiftui.ColorRGBA(0, 0, 0, 0.3), 10, 0, 5),
+				swiftui.ImageSystem("music.note").
+					ForegroundStyle(swiftui.ColorRGBA(1, 1, 1, 0.4)).
 					ImageScale(swiftui.ImageScaleLarge),
 			),
-			// Track info.
-			swiftui.Text(t.title).
-				Font(swiftui.FontTitle2).
-				FontWeight(swiftui.WeightBold),
-			swiftui.Text(t.artist).
-				Font(swiftui.FontBody).
-				ForegroundStyleNamed("secondary"),
-			swiftui.Text(t.album).
-				Font(swiftui.FontCaption).
-				ForegroundStyleNamed("secondary"),
-			// Visualizer.
+			swiftui.Text(t.title).Font(swiftui.FontTitle2).FontWeight(swiftui.WeightBold),
+			swiftui.Text(t.artist).Font(swiftui.FontBody).SecondaryForeground(),
+			swiftui.Text(t.album).Font(swiftui.FontCaption).SecondaryForeground(),
 			visualizer(),
-			// Seek slider.
-			swiftui.FloatSlider("", positionState, 0, float64(t.duration), func() {}),
+			swiftui.Slider("", positionState.Binding(), 0, float64(t.duration)),
 			swiftui.HStack(
-				swiftui.DynamicView(swiftui.NewIntState(0), func(_ int) swiftui.View {
-					pos := positionState.Get()
-					return swiftui.Text(formatDuration(int(pos))).
-						Font(swiftui.FontCaption).
-						ForegroundStyleNamed("secondary").
-						AsView()
+				swiftui.DynamicView(positionState, func(pos float64) swiftui.View {
+					return swiftui.Text(formatDuration(int(pos))).Font(swiftui.FontCaption).SecondaryForeground()
 				}),
 				swiftui.Spacer(),
-				swiftui.Text(formatDuration(t.duration)).
-					Font(swiftui.FontCaption).
-					ForegroundStyleNamed("secondary"),
+				swiftui.Text(formatDuration(t.duration)).Font(swiftui.FontCaption).SecondaryForeground(),
 			),
-			// Playback controls.
-			swiftui.HStackSpaced(24,
-				swiftui.ButtonWithImage("shuffle", func() {}).
-					ForegroundStyleNamed("secondary"),
-				swiftui.ButtonWithImage("backward.fill", func() { prevTrack() }).
-					ImageScale(swiftui.ImageScaleLarge),
-				swiftui.DynamicView(playingState, func(p int) swiftui.View {
+			swiftui.HStack(
+				swiftui.ButtonView(swiftui.ImageSystem("shuffle").SecondaryForeground(), func() {}),
+				swiftui.ButtonView(swiftui.ImageSystem("backward.fill").ImageScale(swiftui.ImageScaleLarge), prevTrack),
+				swiftui.DynamicView(playingState, func(playing bool) swiftui.View {
 					icon := "play.fill"
-					if p == 1 {
+					if playing {
 						icon = "pause.fill"
 					}
-					return swiftui.ButtonWithImage(icon, func() { togglePlay() }).
-						ImageScale(swiftui.ImageScaleLarge).
-						Font(swiftui.FontTitle)
+					return swiftui.ButtonView(swiftui.ImageSystem(icon).ImageScale(swiftui.ImageScaleLarge).Font(swiftui.FontTitle), togglePlay)
 				}),
-				swiftui.ButtonWithImage("forward.fill", func() { nextTrack() }).
-					ImageScale(swiftui.ImageScaleLarge),
-				swiftui.ButtonWithImage("repeat", func() {}).
-					ForegroundStyleNamed("secondary"),
-			),
-			// Volume.
-			swiftui.HStackSpaced(8,
-				swiftui.Image("speaker.fill").
-					ForegroundStyleNamed("secondary").
-					ImageScale(swiftui.ImageScaleSmall),
-				swiftui.Slider("", volumeState, 0, 100, func() {}),
-				swiftui.Image("speaker.wave.3.fill").
-					ForegroundStyleNamed("secondary").
-					ImageScale(swiftui.ImageScaleSmall),
-			),
+				swiftui.ButtonView(swiftui.ImageSystem("forward.fill").ImageScale(swiftui.ImageScaleLarge), nextTrack),
+				swiftui.ButtonView(swiftui.ImageSystem("repeat").SecondaryForeground(), func() {}),
+			).Spacing(24),
+			swiftui.HStack(
+				swiftui.ImageSystem("speaker.fill").SecondaryForeground().ImageScale(swiftui.ImageScaleSmall),
+				swiftui.Slider("", volumeState.Binding(), 0, 100),
+				swiftui.ImageSystem("speaker.wave.3.fill").SecondaryForeground().ImageScale(swiftui.ImageScaleSmall),
+			).Spacing(8),
 			swiftui.Spacer(),
-		).Padding(24).
-			BackgroundStyle("ultraThinMaterial")
+		).Spacing(12).Padding(24).BackgroundStyle("ultraThinMaterial")
 	})
 
-	// Queue popover content.
-	queuePopover := swiftui.DynamicView(queueCount, func(qc int) swiftui.View {
+	popW := 250.0
+	queuePopover := swiftui.DynamicView(queueCount, func(_ int) swiftui.View {
 		mu.Lock()
 		q := make([]queuedTrack, len(queue))
 		copy(q, queue)
 		mu.Unlock()
 		if len(q) == 0 {
-			return swiftui.Text("Queue empty").
-				Font(swiftui.FontCaption).
-				ForegroundStyleNamed("secondary").
-				Padding(12).AsView()
+			return swiftui.Text("Queue empty").Font(swiftui.FontCaption).SecondaryForeground().Padding(12)
 		}
 		var rows []swiftui.Viewable
-		limit := 3
-		if len(q) < limit {
-			limit = len(q)
-		}
-		for i := 0; i < limit; i++ {
+		for i := range min(len(q), 3) {
 			entry := q[i]
 			t, ok := trackInfo(entry.playlist, entry.track)
 			if !ok {
@@ -571,119 +360,177 @@ func main() {
 			rows = append(rows, swiftui.HStack(
 				swiftui.Text(t.title).Font(swiftui.FontCaption),
 				swiftui.Spacer(),
-				swiftui.Text(subtitle).
-					Font(swiftui.FontCaption).
-					ForegroundStyleNamed("secondary"),
+				swiftui.Text(subtitle).Font(swiftui.FontCaption).SecondaryForeground(),
 			).Padding(4))
 		}
-		return swiftui.VStackSpaced(2, rows...).Padding(12).Frame(250, 0)
+		return swiftui.VStack(rows...).Spacing(2).Padding(12).Frame(&popW, nil, swiftui.AlignCenter)
 	})
 
-	// Now-playing bar (bottom).
-	nowPlayingBar := swiftui.DynamicView(trackState, func(ti int) swiftui.View {
+	browseContent := swiftui.ScrollView(
+		swiftui.VStack(
+			swiftui.HStack(
+				swiftui.VStack(
+					swiftui.HStack(
+						swiftui.Text("Browse").Font(swiftui.FontTitle).FontWeight(swiftui.WeightBold),
+						swiftui.Spacer(),
+					),
+					swiftui.HStack(
+						swiftui.Text("A compact music surface with playlists, queue context, and a persistent now-playing bar.").
+							Font(swiftui.FontCallout).SecondaryForeground(),
+						swiftui.Spacer(),
+					),
+				).Spacing(4).MaxFrame(-1, 0),
+			),
+			swiftui.DynamicView(trackState, func(_ int) swiftui.View {
+				t, ok := currentTrackInfo()
+				if !ok {
+					return swiftui.Empty()
+				}
+				return swiftui.HStack(
+					swiftui.ZStack(
+						swiftui.RoundedRectangle(18).ForegroundStyle(swiftui.ColorRGBA(0.15, 0.18, 0.28, 1.0)).FrameSize(150, 150),
+						swiftui.ImageSystem("music.note.list").ForegroundStyle(swiftui.ColorRGBA(0.35, 0.65, 1.0, 1.0)).ImageScale(swiftui.ImageScaleLarge),
+					),
+					swiftui.VStack(
+						swiftui.HStack(swiftui.Text("Current Selection").Font(swiftui.FontCaption).SecondaryForeground(), swiftui.Spacer()),
+						swiftui.HStack(swiftui.Text(t.title).Font(swiftui.FontTitle2).FontWeight(swiftui.WeightBold), swiftui.Spacer()),
+						swiftui.HStack(swiftui.Text(t.artist+" • "+t.album).Font(swiftui.FontBody).SecondaryForeground(), swiftui.Spacer()),
+						swiftui.HStack(musicBadge("Genre", t.genre), musicBadge("Length", formatDuration(t.duration))).Spacing(12),
+						swiftui.HStack(
+							swiftui.Button("Play", func() {
+								playingState.Set(true)
+								sheetState.Set(true)
+							}).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
+							swiftui.Button("Open Queue", func() {
+								queuePopoverState.Set(true)
+							}).ButtonStyle(swiftui.ButtonStyleBordered),
+						).Spacing(8),
+					).Spacing(8).MaxFrame(-1, 0),
+				).Spacing(16).Padding(14).BackgroundStyle("regularMaterial").CornerRadius(16)
+			}),
+			swiftui.HStack(
+				musicStatCard("Playlists", fmt.Sprintf("%d", len(playlists)), "Collections"),
+				swiftui.DynamicView(queueCount, func(q int) swiftui.View {
+					return musicStatCard("Queue", fmt.Sprintf("%d", q), "Up next")
+				}),
+				swiftui.DynamicView(volumeState, func(v float64) swiftui.View {
+					return musicStatCard("Volume", fmt.Sprintf("%.0f%%", v), "Output")
+				}),
+			).Spacing(12),
+			swiftui.HStack(
+				swiftui.GroupBox("Up Next",
+					swiftui.DynamicView(queueCount, func(_ int) swiftui.View {
+						mu.Lock()
+						q := make([]queuedTrack, len(queue))
+						copy(q, queue)
+						mu.Unlock()
+						if len(q) == 0 {
+							return swiftui.Text("Queue empty").Font(swiftui.FontCaption).SecondaryForeground().Padding(10)
+						}
+						rows := make([]swiftui.Viewable, 0, min(len(q), 4))
+						for i := range min(len(q), 4) {
+							t, ok := trackInfo(q[i].playlist, q[i].track)
+							if !ok {
+								continue
+							}
+							rows = append(rows, swiftui.HStack(
+								swiftui.Text(t.title),
+								swiftui.Spacer(),
+								swiftui.Text(t.artist).Font(swiftui.FontCaption).SecondaryForeground(),
+							))
+						}
+						return swiftui.VStack(rows...).Spacing(8).Padding(10)
+					}),
+				).MaxFrame(-1, 0),
+				swiftui.GroupBox("Playback",
+					swiftui.DynamicView(playingState, func(playing bool) swiftui.View {
+						return swiftui.VStack(
+							infoLine("State", playbackStateLabel(playing)),
+							infoLine("Current", currentTrackLabel()),
+							infoLine("Visualizer", "8 animated bars"),
+							infoLine("Sheet", "Detailed now-playing surface"),
+						).Spacing(10).Padding(10)
+					}),
+				).MaxFrame(-1, 0),
+			).Spacing(12),
+			swiftui.HStack(playlistCards...).Spacing(12),
+		).Spacing(16).Padding(20),
+	)
+
+	nowPlayingBar := swiftui.DynamicView(trackState, func(_ int) swiftui.View {
 		t, ok := currentTrackInfo()
 		if !ok {
-			return swiftui.Spacer().Frame(0, 0)
+			return swiftui.Empty()
 		}
 		return swiftui.VStack(
 			swiftui.Divider(),
 			swiftui.HStack(
-				swiftui.ButtonWithImage("music.note", func() {
-					sheetState.Set(1)
-				}).ForegroundStyle(swiftui.RGBA(0.3, 0.7, 1.0, 1.0)),
+				swiftui.ButtonView(swiftui.ImageSystem("music.note").ForegroundStyle(swiftui.ColorRGBA(0.3, 0.7, 1.0, 1.0)), func() {
+					sheetState.Set(true)
+				}),
 				swiftui.VStack(
-					swiftui.Text(t.title).
-						Font(swiftui.FontCaption).
-						FontWeight(swiftui.WeightSemibold),
-					swiftui.Text(t.artist).
-						Font(swiftui.FontCaption2).
-						ForegroundStyleNamed("secondary"),
+					swiftui.Text(t.title).Font(swiftui.FontCaption).FontWeight(swiftui.WeightSemibold),
+					swiftui.Text(t.artist).Font(swiftui.FontCaption2).SecondaryForeground(),
 				),
 				swiftui.Spacer(),
-				swiftui.DynamicView(playingState, func(p int) swiftui.View {
+				swiftui.DynamicView(playingState, func(playing bool) swiftui.View {
 					icon := "play.fill"
-					if p == 1 {
+					if playing {
 						icon = "pause.fill"
 					}
-					return swiftui.ButtonWithImage(icon, func() { togglePlay() })
+					return swiftui.ButtonView(swiftui.ImageSystem(icon), togglePlay)
 				}),
-				swiftui.ButtonWithImage("list.bullet", func() {
-					if queuePopoverState.Get() == 0 {
-						queuePopoverState.Set(1)
-					} else {
-						queuePopoverState.Set(0)
-					}
-				}).Popover(queuePopoverState, queuePopover),
+				swiftui.ButtonView(swiftui.ImageSystem("list.bullet"), func() {
+					queuePopoverState.Update(func(v bool) bool { return !v })
+				}).Popover(queuePopoverState.Binding(), queuePopover),
 			).Padding(8),
-			swiftui.FloatProgressView(positionState, func() float64 {
-				t, ok := currentTrackInfo()
-				if !ok {
-					return 1
-				}
-				return float64(t.duration)
-			}()).Tint(swiftui.RGBA(0.3, 0.7, 1.0, 1.0)),
-		)
+			swiftui.DynamicView(positionState, func(pos float64) swiftui.View {
+				dur := float64(max(t.duration, 1))
+				return swiftui.ProgressViewValue(min(pos, dur), dur).Tint(swiftui.ColorRGBA(0.3, 0.7, 1.0, 1.0))
+			}),
+		).View
 	})
-	if err :=
 
-		// Main layout.
-		swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
+	swiftui.Main(func() {
+		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
 			Title:  "Music Player",
 			Width:  600,
 			Height: 760,
 			Root: swiftui.VStack(
 				browseContent,
 				nowPlayingBar,
-			).Sheet(sheetState, sheetContent),
+			).Sheet(sheetState.Binding(), sheetContent),
 		}}}); err != nil {
-		log.Fatal(err)
-	}
+			log.Fatal(err)
+		}
+	})
 }
 
 func musicBadge(label, value string) swiftui.View {
-	return swiftui.VStackSpaced(2,
-		swiftui.Text(label).
-			Font(swiftui.FontCaption2).
-			ForegroundStyleNamed("secondary"),
-		swiftui.Text(value).
-			Font(swiftui.FontCaption).
-			FontWeight(swiftui.WeightSemibold),
-	).Padding(8).
-		Background(swiftui.RGBA(1, 1, 1, 0.05)).
+	return swiftui.VStack(
+		swiftui.Text(label).Font(swiftui.FontCaption2).SecondaryForeground(),
+		swiftui.Text(value).Font(swiftui.FontCaption).FontWeight(swiftui.WeightSemibold),
+	).Spacing(2).Padding(8).
+		BackgroundColor(swiftui.ColorRGBA(1, 1, 1, 0.05)).
 		CornerRadius(8).
 		AccessibilityLabel(label).
 		AccessibilityValue(value)
 }
 
 func musicStatCard(label, value, note string) swiftui.View {
-	return swiftui.VStackSpaced(6,
-		swiftui.HStack(
-			swiftui.Text(label).
-				Font(swiftui.FontCaption).
-				ForegroundStyleNamed("secondary"),
-			swiftui.Spacer(),
-		),
-		swiftui.HStack(
-			swiftui.Text(value).
-				Font(swiftui.FontTitle2).
-				FontWeight(swiftui.WeightBold),
-			swiftui.Spacer(),
-		),
-		swiftui.HStack(
-			swiftui.Text(note).
-				Font(swiftui.FontCaption2).
-				ForegroundStyleNamed("tertiary"),
-			swiftui.Spacer(),
-		),
-	).Padding(12).
+	return swiftui.VStack(
+		swiftui.HStack(swiftui.Text(label).Font(swiftui.FontCaption).SecondaryForeground(), swiftui.Spacer()),
+		swiftui.HStack(swiftui.Text(value).Font(swiftui.FontTitle2).FontWeight(swiftui.WeightBold), swiftui.Spacer()),
+		swiftui.HStack(swiftui.Text(note).Font(swiftui.FontCaption2).TertiaryForeground(), swiftui.Spacer()),
+	).Spacing(6).Padding(12).
 		BackgroundStyle("regularMaterial").
 		CornerRadius(10).
 		AccessibilityLabel(label).
 		AccessibilityValue(fmt.Sprintf("%s, %s", value, note))
 }
 
-func playbackStateLabel(v int) string {
-	if v == 1 {
+func playbackStateLabel(playing bool) string {
+	if playing {
 		return "Playing"
 	}
 	return "Paused"
@@ -699,12 +546,9 @@ func currentTrackLabel() string {
 
 func infoLine(label, value string) swiftui.View {
 	return swiftui.HStack(
-		swiftui.Text(label).
-			ForegroundStyleNamed("secondary"),
+		swiftui.Text(label).SecondaryForeground(),
 		swiftui.Spacer(),
-		swiftui.Text(value).
-			Font(swiftui.FontCaption).
-			FontWeight(swiftui.WeightMedium),
+		swiftui.Text(value).Font(swiftui.FontCaption).FontWeight(swiftui.WeightMedium),
 	).AccessibilityLabel(label).
 		AccessibilityValue(value)
 }

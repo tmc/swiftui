@@ -2,7 +2,7 @@
 
 package main
 
-import ui "github.com/tmc/swiftui/pure"
+import ui "github.com/tmc/swiftui"
 
 type (
 	helloView     = ui.View

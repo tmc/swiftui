@@ -2,7 +2,7 @@
 
 package main
 
-import ui "github.com/tmc/swiftui/pure"
+import ui "github.com/tmc/swiftui"
 
 func latencyDistributionCard() showcaseCard {
 	return showcaseCard{

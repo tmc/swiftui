@@ -1,13 +1,7 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && arm64
 
 // Command password-generator demonstrates a password generator and strength
-// analyzer built with SwiftUI from Go. It combines reactive state management,
-// form controls, and dynamic views to create an interactive security tool.
-//
-// Usage:
-//
-//	go run .
+// analyzer built with pure-Go SwiftUI.
 package main
 
 import (
@@ -15,14 +9,11 @@ import (
 	"log"
 	"math"
 	"math/rand/v2"
-	"runtime"
 	"strings"
 	"sync"
 
 	"github.com/tmc/swiftui"
 )
-
-func init() { runtime.LockOSThread() }
 
 const (
 	sepNone  = 0
@@ -31,7 +22,6 @@ const (
 	sepDot   = 3
 )
 
-// historyEntry holds a generated password and its entropy.
 type historyEntry struct {
 	password string
 	entropy  float64
@@ -42,10 +32,10 @@ var (
 	historyEntries []historyEntry
 )
 
-func addHistory(pw string, entropy float64) {
+func addHistory(pw string, ent float64) {
 	historyMu.Lock()
 	defer historyMu.Unlock()
-	historyEntries = append(historyEntries, historyEntry{pw, entropy})
+	historyEntries = append(historyEntries, historyEntry{pw, ent})
 	if len(historyEntries) > 5 {
 		historyEntries = historyEntries[len(historyEntries)-5:]
 	}
@@ -59,21 +49,20 @@ func getHistory() []historyEntry {
 	return out
 }
 
-func generate(length int, upper, lower, digits, symbols int, exclude string, sepType int, sepN int) string {
+func generate(length int, upper, lower, digits, symbols bool, exclude string, sepType, sepN int) string {
 	var pool []rune
-	if upper == 1 {
+	if upper {
 		pool = append(pool, []rune("ABCDEFGHIJKLMNOPQRSTUVWXYZ")...)
 	}
-	if lower == 1 {
+	if lower {
 		pool = append(pool, []rune("abcdefghijklmnopqrstuvwxyz")...)
 	}
-	if digits == 1 {
+	if digits {
 		pool = append(pool, []rune("0123456789")...)
 	}
-	if symbols == 1 {
+	if symbols {
 		pool = append(pool, []rune("!@#$%^&*()-_=+[]{}|;:',.<>?/`~")...)
 	}
-	// Remove excluded characters.
 	if exclude != "" {
 		excl := map[rune]bool{}
 		for _, r := range exclude {
@@ -101,8 +90,7 @@ func generate(length int, upper, lower, digits, symbols int, exclude string, sep
 		sep = "."
 	}
 	charCount := 0
-	for i := range length {
-		_ = i
+	for range length {
 		if sep != "" && charCount > 0 && charCount%sepN == 0 {
 			b.WriteString(sep)
 		}
@@ -112,18 +100,18 @@ func generate(length int, upper, lower, digits, symbols int, exclude string, sep
 	return b.String()
 }
 
-func poolSize(upper, lower, digits, symbols int, exclude string) int {
+func poolSize(upper, lower, digits, symbols bool, exclude string) int {
 	n := 0
-	if upper == 1 {
+	if upper {
 		n += 26
 	}
-	if lower == 1 {
+	if lower {
 		n += 26
 	}
-	if digits == 1 {
+	if digits {
 		n += 10
 	}
-	if symbols == 1 {
+	if symbols {
 		n += 29
 	}
 	for range exclude {
@@ -135,7 +123,7 @@ func poolSize(upper, lower, digits, symbols int, exclude string) int {
 	return n
 }
 
-func entropy(length int, pool int) float64 {
+func entropy(length, pool int) float64 {
 	if pool <= 1 {
 		return 0
 	}
@@ -145,13 +133,13 @@ func entropy(length int, pool int) float64 {
 func strengthLevel(bits float64) int {
 	switch {
 	case bits >= 80:
-		return 3 // excellent
+		return 3
 	case bits >= 60:
-		return 2 // strong
+		return 2
 	case bits >= 40:
-		return 1 // fair
+		return 1
 	default:
-		return 0 // weak
+		return 0
 	}
 }
 
@@ -182,7 +170,6 @@ func strengthColor(level int) (r, g, b float64) {
 }
 
 func crackTime(bits float64) string {
-	// Assume 10 billion guesses per second.
 	if bits <= 0 {
 		return "instant"
 	}
@@ -210,195 +197,168 @@ func crackTime(bits float64) string {
 }
 
 func main() {
-	// State.
-	password := swiftui.NewStringState("")
-	copyLabel := swiftui.NewStringState("")
-	length := swiftui.NewIntState(16)
-	upper := swiftui.NewIntState(1)
-	lower := swiftui.NewIntState(1)
-	digits := swiftui.NewIntState(1)
-	symbols := swiftui.NewIntState(1)
-	exclude := swiftui.NewStringState("")
-	sepType := swiftui.NewIntState(sepNone)
-	sepN := swiftui.NewIntState(4)
-	version := swiftui.NewIntState(0) // triggers regeneration
-	histVer := swiftui.NewIntState(0) // triggers history rebuild
+	password := swiftui.NewState("")
+	copyLabel := swiftui.NewState("")
+	length := swiftui.NewState(16.0)
+	upper := swiftui.NewState(true)
+	lower := swiftui.NewState(true)
+	digits := swiftui.NewState(true)
+	symbols := swiftui.NewState(true)
+	exclude := swiftui.NewState("")
+	sepType := swiftui.NewState(sepNone)
+	sepN := swiftui.NewState(4)
 
 	regen := func() {
-		pw := generate(length.Get(), upper.Get(), lower.Get(), digits.Get(), symbols.Get(),
-			exclude.Get(), sepType.Get(), sepN.Get())
+		l := int(math.Round(length.Get()))
+		pw := generate(l, upper.Get(), lower.Get(), digits.Get(), symbols.Get(), exclude.Get(), sepType.Get(), sepN.Get())
 		password.Set(pw)
 		ps := poolSize(upper.Get(), lower.Get(), digits.Get(), symbols.Get(), exclude.Get())
-		ent := entropy(length.Get(), ps)
-		addHistory(pw, ent)
-		version.Set(version.Get() + 1)
-		histVer.Set(histVer.Get() + 1)
+		addHistory(pw, entropy(l, ps))
 		copyLabel.Set("")
 	}
-
-	// Generate initial password.
 	regen()
 
-	onChange := func() { regen() }
-	if err := swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
-		Title:  "Password Generator",
-		Width:  560,
-		Height: 700,
-		Root: swiftui.ScrollView(
-			swiftui.VStackSpaced(16,
-				// -- Password display --
-				swiftui.GroupBox("Generated Password",
-					swiftui.VStackSpaced(10,
-						swiftui.TextFromString(password).
-							Font(swiftui.FontSystemDesign(18, swiftui.WeightMedium, swiftui.DesignMonospaced)).
-							AsView().
-							MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset).
-							Padding(8),
-						swiftui.SecureField("Password", password, func() {}),
-						swiftui.HStackSpaced(12,
-							swiftui.Button("Regenerate", func() {
-								regen()
-							}).ButtonStyle(swiftui.ButtonStyleBorderedProminent).
-								ControlSize(swiftui.ControlSizeLarge),
-							swiftui.Button("Copy", func() {
-								copyLabel.Set("Copied!")
-							}).ButtonStyle(swiftui.ButtonStyleBordered).
-								ControlSize(swiftui.ControlSizeLarge),
-							swiftui.TextFromString(copyLabel).
-								ForegroundStyle(swiftui.RGBA(0.2, 0.8, 0.3, 1.0)).
-								Font(swiftui.FontCaption).
-								AsView(),
+	lenW := 30.0
+	swiftui.Main(func() {
+		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
+			Title:  "Password Generator",
+			Width:  560,
+			Height: 700,
+			Render: func() swiftui.Viewable {
+				l := int(math.Round(length.Get()))
+				ps := poolSize(upper.Get(), lower.Get(), digits.Get(), symbols.Get(), exclude.Get())
+				bits := entropy(l, ps)
+				level := strengthLevel(bits)
+				cr, cg, cb := strengthColor(level)
+
+				bars := make([]swiftui.Viewable, 4)
+				for i := range 4 {
+					c := swiftui.ColorRGBA(0.7, 0.7, 0.7, 0.3)
+					if i <= level {
+						c = swiftui.ColorRGBA(cr, cg, cb, 1.0)
+					}
+					bars[i] = swiftui.RoundedRectangle(3).
+						ForegroundStyle(c).
+						FrameSize(112, 8).
+						MaxFrame(-1, 0)
+				}
+
+				entries := getHistory()
+				var histView swiftui.View
+				if len(entries) == 0 {
+					histView = swiftui.Text("No passwords generated yet.").
+						SecondaryForeground().
+						Font(swiftui.FontCaption)
+				} else {
+					rows := make([]swiftui.Viewable, len(entries))
+					for i, e := range entries {
+						display := e.password
+						if len(display) > 24 {
+							display = display[:24] + "..."
+						}
+						dr, dg, db := strengthColor(strengthLevel(e.entropy))
+						rows[i] = swiftui.HStack(
+							swiftui.Text(display).Font(swiftui.SystemFont(12)).Monospaced(true),
 							swiftui.Spacer(),
-						),
-					).Padding(8),
-				).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-
-				// -- Configuration --
-				swiftui.Form(
-					swiftui.Section("Length",
-						swiftui.HStack(
-							swiftui.Slider("", length, 8, 64, onChange),
-							swiftui.TextFrom(length).
-								Font(swiftui.FontBody).
-								FontWeight(swiftui.WeightSemibold).
-								MonospacedDigit().
-								Frame(30, 0),
-						),
-					),
-					swiftui.Section("Character Types",
-						swiftui.VStack(
-							swiftui.Toggle("Uppercase (A-Z)", upper, onChange),
-							swiftui.Toggle("Lowercase (a-z)", lower, onChange),
-							swiftui.Toggle("Digits (0-9)", digits, onChange),
-							swiftui.Toggle("Symbols (!@#...)", symbols, onChange),
-						),
-					),
-					swiftui.Section("Exclusions",
-						swiftui.TextField("Characters to exclude", exclude, func() { regen() }),
-					),
-					swiftui.Section("Separator",
-						swiftui.VStack(
-							swiftui.PickerSegmented("Style", sepType,
-								swiftui.VStack(
-									swiftui.Text("None").AsView().Tag(0),
-									swiftui.Text("Dash").AsView().Tag(1),
-									swiftui.Text("Space").AsView().Tag(2),
-									swiftui.Text("Dot").AsView().Tag(3),
-								), onChange),
-							swiftui.Stepper("Every N chars", sepN, 3, 6, onChange),
-						),
-					),
-				).Frame(500, 300),
-
-				// -- Strength meter --
-				swiftui.GroupBox("Strength",
-					swiftui.DynamicView(version, func(_ int) swiftui.View {
-						ps := poolSize(upper.Get(), lower.Get(), digits.Get(), symbols.Get(), exclude.Get())
-						bits := entropy(length.Get(), ps)
-						level := strengthLevel(bits)
-						label := strengthLabel(level)
-						cr, cg, cb := strengthColor(level)
-						crack := crackTime(bits)
-
-						bars := make([]swiftui.Viewable, 4)
-						for i := range 4 {
-							if i <= level {
-								bars[i] = swiftui.RoundedRectangle(3).
-									Fill(swiftui.RGBA(cr, cg, cb, 1.0)).
-									Frame(112, 8).
-									AsView().MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset)
-							} else {
-								bars[i] = swiftui.RoundedRectangle(3).
-									Fill(swiftui.RGBA(0.7, 0.7, 0.7, 0.3)).
-									Frame(112, 8).
-									AsView().MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset)
-							}
-						}
-
-						return swiftui.VStackSpaced(8,
-							swiftui.HStackSpaced(4, bars...),
-							swiftui.HStack(
-								swiftui.Text(label).
-									Font(swiftui.FontBody).
-									FontWeight(swiftui.WeightSemibold).
-									ForegroundStyle(swiftui.RGBA(cr, cg, cb, 1.0)).
-									AsView(),
-								swiftui.Spacer(),
-								swiftui.Text(fmt.Sprintf("%.0f bits", bits)).
-									Font(swiftui.FontCaption).
-									ForegroundStyleNamed("secondary").
-									AsView(),
-							),
-							swiftui.HStack(
-								swiftui.Text("Time to crack:").
-									Font(swiftui.FontCaption).
-									ForegroundStyleNamed("secondary").
-									AsView(),
-								swiftui.Spacer(),
-								swiftui.Text(crack).
-									Font(swiftui.FontCaption).
-									FontWeight(swiftui.WeightMedium).
-									AsView(),
-							),
+							swiftui.Circle().ForegroundStyle(swiftui.ColorRGBA(dr, dg, db, 1.0)).FrameSize(8, 8),
 						)
-					}).Padding(8),
-				).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
+					}
+					histView = swiftui.List(rows...)
+				}
 
-				// -- History --
-				swiftui.GroupBox("History",
-					swiftui.DynamicView(histVer, func(_ int) swiftui.View {
-						entries := getHistory()
-						if len(entries) == 0 {
-							return swiftui.Text("No passwords generated yet.").
-								ForegroundStyleNamed("secondary").
-								Font(swiftui.FontCaption).
-								AsView()
-						}
-						rows := make([]swiftui.Viewable, len(entries))
-						for i, e := range entries {
-							display := e.password
-							if len(display) > 24 {
-								display = display[:24] + "..."
-							}
-							level := strengthLevel(e.entropy)
-							dr, dg, db := strengthColor(level)
-							rows[i] = swiftui.HStack(
-								swiftui.Text(display).
-									Font(swiftui.FontSystemDesign(12, swiftui.WeightRegular, swiftui.DesignMonospaced)).
-									AsView(),
-								swiftui.Spacer(),
-								swiftui.Circle().
-									Fill(swiftui.RGBA(dr, dg, db, 1.0)).
-									Frame(8, 8).
-									AsView(),
-							)
-						}
-						return swiftui.List(rows...)
-					}).Frame(500, 150),
-				).MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-			).Padding(20),
-		),
-	}}}); err != nil {
-		log.Fatal(err)
-	}
+				return swiftui.ScrollView(
+					swiftui.VStack(
+						swiftui.GroupBox("Generated Password",
+							swiftui.VStack(
+								swiftui.Text(password.Get()).
+									Font(swiftui.SystemFont(18)).
+									FontWeight(swiftui.WeightMedium).
+									Monospaced(true).
+									MaxFrame(-1, 0).
+									Padding(8),
+								swiftui.SecureField("Password", password.Binding()),
+								swiftui.HStack(
+									swiftui.Button("Regenerate", regen).
+										ButtonStyle(swiftui.ButtonStyleBorderedProminent).
+										ControlSize(swiftui.ControlSizeLarge),
+									swiftui.Button("Copy", func() {
+										copyLabel.Set("Copied!")
+									}).ButtonStyle(swiftui.ButtonStyleBordered).
+										ControlSize(swiftui.ControlSizeLarge),
+									swiftui.Text(copyLabel.Get()).
+										ForegroundStyle(swiftui.ColorRGBA(0.2, 0.8, 0.3, 1.0)).
+										Font(swiftui.FontCaption),
+									swiftui.Spacer(),
+								).Spacing(12),
+							).Spacing(10).Padding(8),
+						).MaxFrame(-1, 0),
+
+						swiftui.Form(
+							swiftui.Section("Length",
+								swiftui.HStack(
+									swiftui.Slider("", length.Binding(), 8, 64),
+									swiftui.Textf("%d", l).
+										Font(swiftui.FontBody).
+										FontWeight(swiftui.WeightSemibold).
+										MonospacedDigit().
+										Frame(&lenW, nil, swiftui.AlignTrailing),
+								),
+							),
+							swiftui.Section("Character Types",
+								swiftui.VStack(
+									swiftui.Toggle("Uppercase (A-Z)", upper.Binding()),
+									swiftui.Toggle("Lowercase (a-z)", lower.Binding()),
+									swiftui.Toggle("Digits (0-9)", digits.Binding()),
+									swiftui.Toggle("Symbols (!@#...)", symbols.Binding()),
+								),
+							),
+							swiftui.Section("Exclusions",
+								swiftui.TextField("Characters to exclude", exclude.Binding()),
+							),
+							swiftui.Section("Separator",
+								swiftui.VStack(
+									swiftui.SegmentedPicker("Style", sepType.Binding(),
+										swiftui.Text("None").Tag(sepNone),
+										swiftui.Text("Dash").Tag(sepDash),
+										swiftui.Text("Space").Tag(sepSpace),
+										swiftui.Text("Dot").Tag(sepDot),
+									),
+									swiftui.Stepper("Every N chars", sepN.Binding(), 3, 6),
+								),
+							),
+						).FrameSize(500, 300),
+
+						swiftui.GroupBox("Strength",
+							swiftui.VStack(
+								swiftui.HStack(bars...).Spacing(4),
+								swiftui.HStack(
+									swiftui.Text(strengthLabel(level)).
+										Font(swiftui.FontBody).
+										FontWeight(swiftui.WeightSemibold).
+										ForegroundStyle(swiftui.ColorRGBA(cr, cg, cb, 1.0)),
+									swiftui.Spacer(),
+									swiftui.Textf("%.0f bits", bits).
+										Font(swiftui.FontCaption).
+										SecondaryForeground(),
+								),
+								swiftui.HStack(
+									swiftui.Text("Time to crack:").
+										Font(swiftui.FontCaption).
+										SecondaryForeground(),
+									swiftui.Spacer(),
+									swiftui.Text(crackTime(bits)).
+										Font(swiftui.FontCaption).
+										FontWeight(swiftui.WeightMedium),
+								),
+							).Spacing(8).Padding(8),
+						).MaxFrame(-1, 0),
+
+						swiftui.GroupBox("History", histView.FrameSize(500, 150)).MaxFrame(-1, 0),
+					).Spacing(16).Padding(20),
+				)
+			},
+		}}}); err != nil {
+			log.Fatal(err)
+		}
+	})
 }

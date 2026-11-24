@@ -5,7 +5,7 @@ package main
 import (
 	"time"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 func latencyPercentileStockCard() showcaseCard {

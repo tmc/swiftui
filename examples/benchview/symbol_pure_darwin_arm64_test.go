@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 func TestFullStockAbsoluteSymbolRaster(t *testing.T) {

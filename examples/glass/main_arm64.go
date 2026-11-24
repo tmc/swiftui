@@ -8,7 +8,7 @@ import (
 	"log"
 	"runtime"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 const (

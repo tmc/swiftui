@@ -8,7 +8,7 @@ import (
 	"math"
 	"strconv"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 type benchPresenter struct {

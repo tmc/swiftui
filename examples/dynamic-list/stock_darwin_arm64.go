@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"strings"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 type task struct {

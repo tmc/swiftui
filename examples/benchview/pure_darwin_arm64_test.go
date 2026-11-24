@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 func TestPurePresenterRendersReportAndAppliedPreview(t *testing.T) {

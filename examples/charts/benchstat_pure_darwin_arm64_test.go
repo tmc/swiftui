@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 func TestBenchstatStockRaster(t *testing.T) {

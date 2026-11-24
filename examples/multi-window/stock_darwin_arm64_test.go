@@ -5,7 +5,7 @@ package main
 import (
 	"testing"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 func TestApplicationScenes(t *testing.T) {

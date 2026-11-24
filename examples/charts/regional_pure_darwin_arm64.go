@@ -5,7 +5,7 @@ package main
 import (
 	"fmt"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 func regionalErrorsCard() showcaseCard {

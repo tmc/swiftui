@@ -1,200 +1,140 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && arm64
 
 // Command quiz demonstrates an interactive Go trivia game with animated
-// transitions, scoring, and results using SwiftUI from Go.
-//
-// Usage:
-//
-//	go run .
+// transitions, scoring, and results using pure-Go SwiftUI.
 package main
 
 import (
 	"fmt"
 	"log"
-	"runtime"
 	"sync"
 	"time"
 
 	"github.com/tmc/swiftui"
 )
 
-func init() { runtime.LockOSThread() }
-
 type question struct {
 	text    string
 	options [4]string
-	answer  int // correct option index
+	answer  int
 }
 
 var questions = []question{
-	{
-		text:    "What keyword starts a new goroutine?",
-		options: [4]string{"async", "go", "spawn", "thread"},
-		answer:  1,
-	},
-	{
-		text:    "Which type is used for communication between goroutines?",
-		options: [4]string{"pipe", "mutex", "channel", "queue"},
-		answer:  2,
-	},
-	{
-		text:    "What is the zero value of a slice?",
-		options: [4]string{"[]", "empty slice", "nil", "undefined"},
-		answer:  2,
-	},
-	{
-		text:    "How many values can a map lookup return?",
-		options: [4]string{"1", "2", "3", "depends on the map"},
-		answer:  1,
-	},
-	{
-		text:    "What does defer do?",
-		options: [4]string{"Cancels a function", "Delays execution until return", "Runs in a goroutine", "Skips the next line"},
-		answer:  1,
-	},
-	{
-		text:    "Which interface has zero methods?",
-		options: [4]string{"any", "io.Reader", "error", "fmt.Stringer"},
-		answer:  0,
-	},
-	{
-		text:    "What package provides formatted I/O?",
-		options: [4]string{"io", "os", "fmt", "bufio"},
-		answer:  2,
-	},
-	{
-		text:    "When does init() run?",
-		options: [4]string{"When called explicitly", "After main()", "Before main()", "On goroutine start"},
-		answer:  2,
-	},
-	{
-		text:    "What is the error interface method?",
-		options: [4]string{"Err() string", "Error() string", "String() error", "Message() string"},
-		answer:  1,
-	},
-	{
-		text:    "How do you make a buffered channel of size 5?",
-		options: [4]string{"make(chan int, 5)", "chan(int, 5)", "new(chan int, 5)", "chan int{5}"},
-		answer:  0,
-	},
+	{text: "What keyword starts a new goroutine?", options: [4]string{"async", "go", "spawn", "thread"}, answer: 1},
+	{text: "Which type is used for communication between goroutines?", options: [4]string{"pipe", "mutex", "channel", "queue"}, answer: 2},
+	{text: "What is the zero value of a slice?", options: [4]string{"[]", "empty slice", "nil", "undefined"}, answer: 2},
+	{text: "How many values can a map lookup return?", options: [4]string{"1", "2", "3", "depends on the map"}, answer: 1},
+	{text: "What does defer do?", options: [4]string{"Cancels a function", "Delays execution until return", "Runs in a goroutine", "Skips the next line"}, answer: 1},
+	{text: "Which interface has zero methods?", options: [4]string{"any", "io.Reader", "error", "fmt.Stringer"}, answer: 0},
+	{text: "What package provides formatted I/O?", options: [4]string{"io", "os", "fmt", "bufio"}, answer: 2},
+	{text: "When does init() run?", options: [4]string{"When called explicitly", "After main()", "Before main()", "On goroutine start"}, answer: 2},
+	{text: "What is the error interface method?", options: [4]string{"Err() string", "Error() string", "String() error", "Message() string"}, answer: 1},
+	{text: "How do you make a buffered channel of size 5?", options: [4]string{"make(chan int, 5)", "chan(int, 5)", "new(chan int, 5)", "chan int{5}"}, answer: 0},
 }
 
 func main() {
-	screen := swiftui.NewIntState(0)      // 0=start, 1=playing, 2=results
-	questionIdx := swiftui.NewIntState(0) // current question
-	score := swiftui.NewIntState(0)       // total correct
-	selected := swiftui.NewIntState(-1)   // selected answer (-1 = none)
-
+	screen := swiftui.NewState(0)
+	questionIdx := swiftui.NewState(0)
+	score := swiftui.NewState(0)
+	selected := swiftui.NewState(-1)
+	correctMask := swiftui.NewState(0)
 	total := len(questions)
-
-	// Track per-question correctness: encode as bitmask in an IntState.
-	correctMask := swiftui.NewIntState(0)
 
 	var mu sync.Mutex
 	answering := false
-	if err := swiftui.Run(swiftui.App{Windows: []swiftui.WindowConfig{{
-		Title:  "Go Quiz",
-		Width:  500,
-		Height: 650,
-		Root: swiftui.AnimatedDynamicView(screen, swiftui.TransitionPush, func(s int) swiftui.View {
-			switch s {
-			case 0:
-				return startScreen(screen)
-			case 1:
-				return playScreen(questionIdx, score, selected, screen, correctMask, total, &mu, &answering)
-			default:
-				return resultsScreen(score, correctMask, screen, questionIdx, selected, total, &mu, &answering)
-			}
-		}),
-	}}}); err != nil {
-		log.Fatal(err)
-	}
+
+	swiftui.Main(func() {
+		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
+			Title:  "Go Quiz",
+			Width:  500,
+			Height: 650,
+			Root: swiftui.AnimatedDynamicViewByValue(screen, swiftui.TransitionPush, func(s int) swiftui.View {
+				switch s {
+				case 0:
+					return startScreen(screen)
+				case 1:
+					return playScreen(questionIdx, score, selected, screen, correctMask, total, &mu, &answering)
+				default:
+					return resultsScreen(score, correctMask, screen, questionIdx, selected, total, &mu, &answering)
+				}
+			}),
+		}}}); err != nil {
+			log.Fatal(err)
+		}
+	})
 }
 
-func startScreen(screen *swiftui.IntState) swiftui.View {
-	return swiftui.VStackSpaced(16,
+func startScreen(screen *swiftui.State[int]) swiftui.View {
+	return swiftui.VStack(
 		swiftui.Spacer(),
-		swiftui.Image("brain.head.profile").
-			ForegroundStyle(swiftui.RGBA(0.3, 0.6, 1.0, 1.0)).
+		swiftui.ImageSystem("brain.head.profile").
+			ForegroundStyle(swiftui.ColorRGBA(0.3, 0.6, 1.0, 1.0)).
 			ImageScale(swiftui.ImageScaleLarge),
 		swiftui.Text("Go Quiz").
 			Font(swiftui.FontLargeTitle).
 			FontWeight(swiftui.WeightBold),
 		swiftui.Text("Test your Go knowledge").
 			Font(swiftui.FontBody).
-			ForegroundStyleNamed("secondary"),
+			SecondaryForeground(),
 		swiftui.Label(fmt.Sprintf("%d Questions", len(questions)), "list.number").
 			Font(swiftui.FontCaption).
-			ForegroundStyleNamed("secondary").AsView(),
+			SecondaryForeground(),
 		swiftui.Spacer(),
 		swiftui.Button("Start Quiz", func() {
-			screen.SetAnimated(1)
+			screen.Set(1)
 		}).ButtonStyle(swiftui.ButtonStyleBorderedProminent).
 			ControlSize(swiftui.ControlSizeLarge),
 		swiftui.Spacer(),
-	).Padding(30)
+	).Spacing(16).Padding(30)
 }
 
 func playScreen(
-	questionIdx, score, selected, screen, correctMask *swiftui.IntState,
+	questionIdx, score, selected, screen, correctMask *swiftui.State[int],
 	total int,
 	mu *sync.Mutex, answering *bool,
 ) swiftui.View {
 	return swiftui.DynamicView(questionIdx, func(qi int) swiftui.View {
 		if qi >= total {
-			screen.SetAnimated(2)
-			return swiftui.EmptyView()
+			screen.Set(2)
+			return swiftui.Empty()
 		}
 		q := questions[qi]
 		return swiftui.DynamicView(selected, func(sel int) swiftui.View {
 			answered := sel >= 0
-			return swiftui.VStackSpaced(12,
-				// Progress bar
-				swiftui.ProgressLinear(float64(qi+1), float64(total)).
-					Tint(swiftui.RGBA(0.3, 0.6, 1.0, 1.0)),
-
-				// Question header
+			return swiftui.VStack(
+				swiftui.ProgressViewValue(float64(qi+1), float64(total)).
+					Tint(swiftui.ColorRGBA(0.3, 0.6, 1.0, 1.0)),
 				swiftui.HStack(
-					swiftui.Text(fmt.Sprintf("Question %d of %d", qi+1, total)).
+					swiftui.Textf("Question %d of %d", qi+1, total).
 						Font(swiftui.FontCaption).
-						ForegroundStyleNamed("secondary"),
+						SecondaryForeground(),
 					swiftui.Spacer(),
-					swiftui.Text(fmt.Sprintf("Score: %d/%d", score.Get(), qi)).
+					swiftui.Textf("Score: %d/%d", score.Get(), qi).
 						Font(swiftui.FontCaption).
 						FontWeight(swiftui.WeightMedium),
 				),
-
-				// Question text
 				swiftui.Text(q.text).
 					Font(swiftui.FontTitle2).
 					FontWeight(swiftui.WeightSemibold).
-					AsView().
-					MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset),
-
+					MaxFrame(-1, 0),
 				swiftui.Spacer(),
-
-				// Answer buttons
-				answerButton(q, 0, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, total, mu, answering),
-				answerButton(q, 1, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, total, mu, answering),
-				answerButton(q, 2, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, total, mu, answering),
-				answerButton(q, 3, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, total, mu, answering),
-
+				answerButton(q, 0, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, mu, answering),
+				answerButton(q, 1, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, mu, answering),
+				answerButton(q, 2, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, mu, answering),
+				answerButton(q, 3, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, mu, answering),
 				swiftui.Spacer(),
-			).Padding(30)
+			).Spacing(12).Padding(30)
 		})
 	})
 }
 
 func answerButton(
 	q question, idx, sel int, answered bool, correct int,
-	score, selected, questionIdx, correctMask *swiftui.IntState,
-	qi, total int,
+	score, selected, questionIdx, correctMask *swiftui.State[int],
+	qi int,
 	mu *sync.Mutex, answering *bool,
 ) swiftui.View {
 	label := fmt.Sprintf("  %s  %s", string(rune('A'+idx)), q.options[idx])
-
-	// Determine appearance based on answer state
 	if answered {
 		if idx == correct {
 			label = "  \u2713  " + q.options[idx]
@@ -214,34 +154,33 @@ func answerButton(
 
 		selected.Set(idx)
 		if idx == correct {
-			score.Set(score.Get() + 1)
-			correctMask.Set(correctMask.Get() | (1 << qi))
+			score.Update(func(v int) int { return v + 1 })
+			correctMask.Update(func(v int) int { return v | (1 << qi) })
 		}
 
 		go func() {
 			time.Sleep(1500 * time.Millisecond)
 			selected.Set(-1)
-			questionIdx.SetAnimated(qi + 1)
+			questionIdx.Set(qi + 1)
 			mu.Lock()
 			*answering = false
 			mu.Unlock()
 		}()
 	}).ButtonStyle(swiftui.ButtonStyleBordered).
 		ControlSize(swiftui.ControlSizeLarge).
-		MaxFrame(swiftui.FrameInfinity, swiftui.FrameUnset).
+		MaxFrame(-1, 0).
 		Disabled(answered)
 
 	if answered && idx == correct {
-		btn = btn.ForegroundStyle(swiftui.RGBA(0.2, 0.75, 0.3, 1.0))
+		btn = btn.ForegroundStyle(swiftui.ColorRGBA(0.2, 0.75, 0.3, 1.0))
 	} else if answered && idx == sel {
-		btn = btn.ForegroundStyle(swiftui.RGBA(0.9, 0.25, 0.2, 1.0))
+		btn = btn.ForegroundStyle(swiftui.ColorRGBA(0.9, 0.25, 0.2, 1.0))
 	}
-
 	return btn
 }
 
 func resultsScreen(
-	score, correctMask, screen, questionIdx, selected *swiftui.IntState,
+	score, correctMask, screen, questionIdx, selected *swiftui.State[int],
 	total int,
 	mu *sync.Mutex, answering *bool,
 ) swiftui.View {
@@ -250,72 +189,41 @@ func resultsScreen(
 	grade := gradeFor(pct)
 	pctText := fmt.Sprintf("%d%%", int(pct*100))
 
-	// Build question result list
 	resultRows := make([]swiftui.Viewable, total)
 	mask := correctMask.Get()
 	for i := 0; i < total; i++ {
 		correct := (mask & (1 << i)) != 0
-		dot := "\u25cf" // filled circle
-		var row swiftui.View
+		dot := "\u25cf"
+		c := swiftui.ColorRGBA(0.9, 0.25, 0.2, 1.0)
 		if correct {
-			row = swiftui.HStack(
-				swiftui.Text(dot).ForegroundStyle(swiftui.RGBA(0.2, 0.75, 0.3, 1.0)).AsView(),
-				swiftui.Text(fmt.Sprintf(" Q%d: %s", i+1, questions[i].text)).
-					Font(swiftui.FontCaption).AsView(),
-				swiftui.Spacer(),
-			)
-		} else {
-			row = swiftui.HStack(
-				swiftui.Text(dot).ForegroundStyle(swiftui.RGBA(0.9, 0.25, 0.2, 1.0)).AsView(),
-				swiftui.Text(fmt.Sprintf(" Q%d: %s", i+1, questions[i].text)).
-					Font(swiftui.FontCaption).AsView(),
-				swiftui.Spacer(),
-			)
+			c = swiftui.ColorRGBA(0.2, 0.75, 0.3, 1.0)
 		}
-		resultRows[i] = row
+		resultRows[i] = swiftui.HStack(
+			swiftui.Text(dot).ForegroundStyle(c),
+			swiftui.Textf(" Q%d: %s", i+1, questions[i].text).Font(swiftui.FontCaption),
+			swiftui.Spacer(),
+		)
 	}
 
+	sc := swiftui.ColorRGBA(scoreColor(pct, 0), scoreColor(pct, 1), scoreColor(pct, 2), 1.0)
 	return swiftui.ScrollView(
-		swiftui.VStackSpaced(16,
+		swiftui.VStack(
 			swiftui.Spacer(),
-
-			// Score circle
 			swiftui.ZStack(
-				swiftui.Circle().
-					Stroke(swiftui.RGBA(0.85, 0.85, 0.85, 0.3), 8).
-					Frame(120, 120).
-					AsView(),
-				swiftui.Circle().
-					Stroke(swiftui.RGBA(scoreColor(pct, 0), scoreColor(pct, 1), scoreColor(pct, 2), 1.0), 8).
-					Frame(120, 120).
-					AsView(),
+				swiftui.CircleStroke(swiftui.ColorRGBA(0.85, 0.85, 0.85, 0.3), 8).FrameSize(120, 120),
+				swiftui.CircleStroke(sc, 8).FrameSize(120, 120),
 				swiftui.VStack(
-					swiftui.Text(pctText).
-						Font(swiftui.FontTitle).
-						FontWeight(swiftui.WeightBold),
-					swiftui.Text(grade).
-						Font(swiftui.FontLargeTitle).
-						FontWeight(swiftui.WeightHeavy).
-						ForegroundStyle(swiftui.RGBA(scoreColor(pct, 0), scoreColor(pct, 1), scoreColor(pct, 2), 1.0)),
+					swiftui.Text(pctText).Font(swiftui.FontTitle).FontWeight(swiftui.WeightBold),
+					swiftui.Text(grade).Font(swiftui.FontLargeTitle).FontWeight(swiftui.WeightHeavy).ForegroundStyle(sc),
 				),
 			),
-
-			swiftui.Text(fmt.Sprintf("%d out of %d correct", s, total)).
+			swiftui.Textf("%d out of %d correct", s, total).
 				Font(swiftui.FontTitle2).
 				FontWeight(swiftui.WeightSemibold),
-
 			swiftui.Divider(),
-
-			// Question breakdown
-			swiftui.Text("Results").
-				Font(swiftui.FontHeadline).
-				FontWeight(swiftui.WeightMedium),
-
-			swiftui.VStackSpaced(4, resultRows...),
-
+			swiftui.Text("Results").Font(swiftui.FontHeadline).FontWeight(swiftui.WeightMedium),
+			swiftui.VStack(resultRows...).Spacing(4),
 			swiftui.Spacer(),
-
-			// Play again button
 			swiftui.Button("Play Again", func() {
 				score.Set(0)
 				correctMask.Set(0)
@@ -324,13 +232,12 @@ func resultsScreen(
 				mu.Lock()
 				*answering = false
 				mu.Unlock()
-				screen.SetAnimated(0)
+				screen.Set(0)
 			}).ButtonStyle(swiftui.ButtonStyleBorderedProminent).
 				ControlSize(swiftui.ControlSizeLarge),
-
 			swiftui.Spacer(),
-		).Padding(30),
-	)
+		).Spacing(16).Padding(30),
+	).View
 }
 
 func gradeFor(pct float64) string {
@@ -349,11 +256,10 @@ func gradeFor(pct float64) string {
 }
 
 func scoreColor(pct float64, component int) float64 {
-	// Green for high, orange for mid, red for low
 	colors := [3][3]float64{
-		{0.2, 0.75, 0.3},   // >= 70%
-		{0.95, 0.65, 0.15}, // >= 40%
-		{0.9, 0.25, 0.2},   // < 40%
+		{0.2, 0.75, 0.3},
+		{0.95, 0.65, 0.15},
+		{0.9, 0.25, 0.2},
 	}
 	idx := 0
 	if pct < 0.7 {

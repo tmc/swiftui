@@ -7,7 +7,7 @@ import (
 	"flag"
 	"log"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 func main() {

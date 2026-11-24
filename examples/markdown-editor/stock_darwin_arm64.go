@@ -5,7 +5,7 @@ package main
 import (
 	"log"
 
-	ui "github.com/tmc/swiftui/pure"
+	ui "github.com/tmc/swiftui"
 )
 
 type editor struct {
