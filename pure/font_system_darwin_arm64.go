@@ -9,10 +9,23 @@ import (
 	"github.com/tmc/swiftui/pure/internal/swiftuifont"
 )
 
+// SystemFont returns the system font with the default weight and design.
+func SystemFont(size float64) Font {
+	return Font{build: func(s *Scope) (*swiftui.Font, error) {
+		out, err := systemFont(s, size, nil, nil)
+		if err != nil {
+			return nil, fmt.Errorf("ui: system font: %w", err)
+		}
+		s.Track(out)
+		return out, nil
+	}}
+}
+
 // RoundedSystemFont returns the system font with the rounded design.
 func RoundedSystemFont(size float64, weight Weight) Font {
 	return Font{build: func(s *Scope) (*swiftui.Font, error) {
-		out, err := roundedSystemFont(s, size, weight)
+		design := swiftuifont.FontDesignRounded
+		out, err := systemFont(s, size, &weight, &design)
 		if err != nil {
 			return nil, fmt.Errorf("ui: rounded system font: %w", err)
 		}
@@ -21,28 +34,29 @@ func RoundedSystemFont(size float64, weight Weight) Font {
 	}}
 }
 
-func roundedSystemFont(s *Scope, size float64, weight Weight) (*swiftui.Font, error) {
+func systemFont(s *Scope, size float64, weight *Weight, design *swiftuifont.FontDesign) (*swiftui.Font, error) {
 	lib := swiftuifont.Default()
 	if err := lib.Err(); err != nil {
 		return nil, err
 	}
-	w := fontWeight(s.lib.FontWeight(), weight)
-	if w == nil {
-		return nil, s.valueError()
+	var localWeight *swiftuifont.FontWeight
+	if weight != nil {
+		w := fontWeight(s.lib.FontWeight(), *weight)
+		if w == nil {
+			return nil, s.valueError()
+		}
+		defer w.Close()
+		ownWeight, err := copySwiftValue(lib.SwiftLibrary(), w.SwiftValue())
+		if err != nil {
+			return nil, err
+		}
+		defer ownWeight.Close()
+		localWeight, err = lib.FontWeight().AdoptSwiftValue(ownWeight)
+		if err != nil {
+			return nil, err
+		}
 	}
-	defer w.Close()
-	ownWeight, err := copySwiftValue(lib.SwiftLibrary(), w.SwiftValue())
-	if err != nil {
-		return nil, err
-	}
-	defer ownWeight.Close()
-	localWeight, err := lib.FontWeight().AdoptSwiftValue(ownWeight)
-	if err != nil {
-		return nil, err
-	}
-
-	design := swiftuifont.FontDesignRounded
-	font, err := lib.Font().SystemSize(size, localWeight, &design)
+	font, err := lib.Font().SystemSize(size, localWeight, design)
 	if err != nil {
 		return nil, err
 	}

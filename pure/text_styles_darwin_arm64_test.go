@@ -44,6 +44,17 @@ func TestNativeStylesAndCircle(t *testing.T) {
 				return err
 			}
 		}
+		for _, c := range []struct {
+			name string
+			size float64
+		}{{"system-24", 24}, {"system-36", 36}} {
+			if err := render(c.name, ui.Text("101").Font(ui.SystemFont(c.size)).MonospacedDigit()); err != nil {
+				return err
+			}
+		}
+		if digests["system-24"] == digests["system-36"] {
+			return fmt.Errorf("size did not affect the system font")
+		}
 		button := ui.Button("Action", nil)
 		for _, c := range []struct {
 			name  string
