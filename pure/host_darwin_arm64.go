@@ -62,17 +62,25 @@ type Host struct {
 // A panic in render propagates to the caller.
 // Call NewHost on the macOS main thread.
 func NewHost(lib *swiftui.Library, render func() Viewable) (*Host, error) {
-	return newHost(lib, render, true)
+	return newHost(lib, render, hostLayout)
 }
 
 // NewHostForWindow creates a [Host] that measures the initial render and
 // defers AppKit layout until its hosting controller is attached to a window.
 // Use it when embedding a host in a window. Call it on the macOS main thread.
 func NewHostForWindow(lib *swiftui.Library, render func() Viewable) (*Host, error) {
-	return newHost(lib, render, false)
+	return newHost(lib, render, hostMeasure)
 }
 
-func newHost(lib *swiftui.Library, render func() Viewable, layout bool) (*Host, error) {
+type hostPreparation int
+
+const (
+	hostLayout hostPreparation = iota
+	hostMeasure
+	hostDefer
+)
+
+func newHost(lib *swiftui.Library, render func() Viewable, prepare hostPreparation) (*Host, error) {
 	if render == nil {
 		return nil, fmt.Errorf("pure: NewHost: nil render function")
 	}
@@ -117,8 +125,10 @@ func newHost(lib *swiftui.Library, render func() Viewable, layout bool) (*Host, 
 	if closeErr != nil {
 		return nil, closeErr
 	}
-	if err := h.flush(layout); err != nil {
-		return nil, err
+	if prepare != hostDefer {
+		if err := h.flush(prepare == hostLayout); err != nil {
+			return nil, err
+		}
 	}
 	ok = true
 	return h, nil
@@ -251,6 +261,20 @@ func (h *Host) flush(layout bool) error {
 	} else {
 		_, layoutErr = h.controller.SizeThatFits(swiftui.CGSize{})
 	}
+	return h.renderResult(layoutErr)
+}
+
+// measureAttached preserves any result recorded while the controller was
+// attached, before asking SwiftUI to evaluate the size.
+func (h *Host) measureAttached() error {
+	if err := h.renderResult(nil); err != nil {
+		return err
+	}
+	_, err := h.controller.SizeThatFits(swiftui.CGSize{})
+	return h.renderResult(err)
+}
+
+func (h *Host) renderResult(layoutErr error) error {
 	if h.panicked {
 		p := h.panicVal
 		h.panicked, h.panicVal = false, nil

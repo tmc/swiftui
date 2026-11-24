@@ -43,3 +43,7 @@ func TestAppValidatesBeforeLoading(t *testing.T) {
 func TestAppWindowLifecycle(t *testing.T) {
 	runOnMain(t, pure.ExerciseAppLifecycle)
 }
+
+func TestAppInitialRenderFailure(t *testing.T) {
+	runOnMain(t, pure.ExerciseAppInitialRenderFailure)
+}

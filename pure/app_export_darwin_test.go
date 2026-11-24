@@ -191,3 +191,65 @@ func checkActiveWindows(run *appRun, renderCount func() int) error {
 	}
 	return nil
 }
+
+// ExerciseAppInitialRenderFailure checks that an initial error or panic
+// removes the window and its render route before Run returns.
+func ExerciseAppInitialRenderFailure() error {
+	lib, err := swiftui.Open()
+	if err != nil {
+		return err
+	}
+	defer lib.Close()
+	app := sharedApplication()
+	sel := objc.RegisterName
+	windows := func() uint {
+		pool := objc.ID(objc.GetClass("NSAutoreleasePool")).Send(sel("new"))
+		defer pool.Send(sel("drain"))
+		return objc.Send[uint](app.Send(sel("windows")), sel("count"))
+	}
+	routes := func() int {
+		n := 0
+		windowRenders.Range(func(_, _ any) bool { n++; return true })
+		return n
+	}
+	want := errors.New("initial render failure")
+	for _, panics := range []bool{false, true} {
+		beforeWindows, beforeRoutes := windows(), routes()
+		config := WindowConfig{
+			Title: "Failed Initial Render",
+			Render: func() Viewable {
+				if panics {
+					panic(want)
+				}
+				return View{build: func(*Scope) (swiftui.View, error) {
+					return nil, want
+				}}
+			},
+		}
+		run := &appRun{app: app, lib: lib, configs: map[string]WindowConfig{"main": config}}
+		if err := func() (err error) {
+			pool := objc.ID(objc.GetClass("NSAutoreleasePool")).Send(sel("new"))
+			defer pool.Send(sel("drain"))
+			defer func() {
+				if got := recover(); got != nil {
+					if panics && got == want {
+						err = nil
+						return
+					}
+					err = fmt.Errorf("initial render panic = %v", got)
+				}
+			}()
+			_, err = run.open("main", false)
+			if !panics && errors.Is(err, want) {
+				return nil
+			}
+			return fmt.Errorf("initial render returned %v, expected panic=%v", err, panics)
+		}(); err != nil {
+			return err
+		}
+		if windows() != beforeWindows || routes() != beforeRoutes {
+			return fmt.Errorf("failed initial render (panic=%v): windows %d -> %d, render routes %d -> %d", panics, beforeWindows, windows(), beforeRoutes, routes())
+		}
+	}
+	return nil
+}

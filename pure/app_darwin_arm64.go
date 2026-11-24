@@ -347,7 +347,9 @@ func (a *appRun) open(id string, focus bool) (*appWindow, error) {
 		return win, nil
 	}
 
-	host, err := NewHostForWindow(a.lib, config.Render)
+	// SwiftUI can choose a different configuration while detached. Measure
+	// the hosting controller only after the window owns it.
+	host, err := newHost(a.lib, config.Render, hostDefer)
 	if err != nil {
 		return nil, err
 	}
@@ -360,6 +362,9 @@ func (a *appRun) open(id string, focus bool) (*appWindow, error) {
 		return nil, errors.Join(err, host.Close())
 	}
 	win := &appWindow{id: idObj, host: host, route: route}
+	if err := measureAppWindow(win); err != nil {
+		return nil, err
+	}
 	a.ids[idObj] = id
 	a.windows[id] = win
 	idObj.Send(objc.RegisterName("setDelegate:"), a.delegate)
@@ -381,6 +386,18 @@ func (a *appRun) open(id string, focus bool) (*appWindow, error) {
 		idObj.Send(objc.RegisterName("orderFront:"), objc.ID(0))
 	}
 	return win, nil
+}
+
+func measureAppWindow(win *appWindow) (err error) {
+	ok := false
+	defer func() {
+		if !ok {
+			err = errors.Join(err, win.close(true))
+		}
+	}()
+	err = win.host.measureAttached()
+	ok = err == nil
+	return err
 }
 
 func (a *appRun) saveWindowFrame(window objc.ID) {
