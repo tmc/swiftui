@@ -1,5 +1,0 @@
-Quick Look sample
-
-This text file is bundled with the pure SwiftUI demo. The window shows its
-name, type, size, and modification time. Quick Look presents the file using
-macOS's standard preview panel.

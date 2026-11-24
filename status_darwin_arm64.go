@@ -1,0 +1,510 @@
+//go:build darwin && arm64
+
+package swiftui
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"time"
+	"unsafe"
+
+	"github.com/ebitengine/purego"
+	"github.com/ebitengine/purego/objc"
+	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+)
+
+// MenuBarConfig describes an AppKit status item and its optional popover.
+type MenuBarConfig struct {
+	Label        string
+	SystemImage  string
+	Width        float64 // Zero uses the default width.
+	Height       float64 // Nonpositive sizes fit the hosted content.
+	OpenOnLaunch bool
+	Content      Viewable
+}
+
+// MenuBarLabelStyle controls the status label's digit spacing and animation.
+type MenuBarLabelStyle struct {
+	MonospacedDigits bool
+	Animate          bool
+}
+
+// UpdateMenuBarLabel queues a text update on AppKit's main thread.
+// It has no effect when a status item is inactive.
+func UpdateMenuBarLabel(label string) {
+	UpdateMenuBarLabelStyled(label, MenuBarLabelStyle{})
+}
+
+// UpdateMenuBarLabelStyled queues a styled text update.
+func UpdateMenuBarLabelStyled(label string, style MenuBarLabelStyle) {
+	queueStatusUpdate(label, nil, style)
+}
+
+// UpdateMenuBarStatus queues an update to the status label and symbol image.
+// An empty or unknown symbol removes the image.
+func UpdateMenuBarStatus(label, systemImage string, style MenuBarLabelStyle) {
+	queueStatusUpdate(label, &systemImage, style)
+}
+
+func queueStatusUpdate(label string, image *string, style MenuBarLabelStyle) {
+	if item := activeStatus.Load(); item != nil {
+		item.post(func() { item.update(statusCString(label), image, style) })
+	}
+}
+
+func statusCString(s string) string {
+	text, _, _ := strings.Cut(s, "\x00")
+	return text
+}
+
+// PlaySystemSound plays a named system sound. Unknown sounds are ignored.
+// During Run, playback is scheduled on the AppKit main thread.
+func PlaySystemSound(name string) {
+	name = statusCString(name)
+	play := func() {
+		sel := objc.RegisterName
+		if sound := systemSound(name); sound != 0 {
+			objc.Send[bool](sound, sel("play"))
+		}
+	}
+	if item := activeStatus.Load(); item != nil {
+		item.post(play)
+		return
+	}
+	if onAppMainThread() {
+		play()
+		return
+	}
+	if run := runningApp.Load(); run != nil {
+		go func() {
+			_ = runOnAppMain(func() {
+				if runningApp.Load() == run {
+					play()
+				}
+			})
+		}()
+	}
+}
+
+func systemSound(name string) objc.ID {
+	class := objc.ID(objc.GetClass("NSSound"))
+	if class == 0 || name == "" {
+		return 0
+	}
+	return class.Send(objc.RegisterName("soundNamed:"), windowString(name))
+}
+
+func validateMenuBar(config *MenuBarConfig) error {
+	if config == nil {
+		return nil
+	}
+	if strings.ContainsRune(config.Label, 0) || strings.ContainsRune(config.SystemImage, 0) {
+		return fmt.Errorf("pure: status label or symbol contains NUL")
+	}
+	if config.Width < 0 || math.IsNaN(config.Width) || math.IsInf(config.Width, 0) ||
+		math.IsNaN(config.Height) || math.IsInf(config.Height, 0) {
+		return fmt.Errorf("pure: invalid status popover dimensions")
+	}
+	return nil
+}
+
+// View and target access are main-thread only. Pending routes are shared by
+// worker-side updates and teardown. A route holds no native ownership.
+type statusItem struct {
+	app            objc.ID
+	bar            objc.ID
+	item           objc.ID
+	button         objc.ID
+	target         objc.ID
+	popover        objc.ID
+	host           *Host
+	render         *windowRender
+	opening        bool
+	anchorTimer    objc.ID
+	anchorDeadline time.Time
+
+	mu      sync.Mutex
+	closed  bool
+	pending map[uintptr]struct{}
+}
+
+var (
+	activeStatus      atomic.Pointer[statusItem]
+	statusTargets     = make(map[objc.ID]*statusItem)
+	statusTargetClass = sync.OnceValues(registerStatusTarget)
+)
+
+func registerStatusTarget() (objc.Class, error) {
+	sel := objc.RegisterName
+	return objc.RegisterClass("TMCPureSwiftUIStatusTarget", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
+		{Cmd: sel("pureToggleStatusPopover:"), Fn: func(target objc.ID, _ objc.SEL, _ objc.ID) {
+			if item := statusTargets[target]; item != nil {
+				shown := objc.Send[bool](item.popover, sel("isShown"))
+				item.post(func() { item.setPopoverShown(!shown) })
+			}
+		}},
+		{Cmd: sel("pureStatusAppActive:"), Fn: func(target objc.ID, _ objc.SEL, _ objc.ID) {
+			if item := statusTargets[target]; item != nil && item.opening {
+				item.post(item.openWhenActive)
+			}
+		}},
+		{Cmd: sel("pureStatusAnchorTimer:"), Fn: func(target objc.ID, _ objc.SEL, timer objc.ID) {
+			if item := statusTargets[target]; item != nil && item.anchorTimer == timer {
+				item.checkAnchor()
+			}
+		}},
+	})
+}
+
+func newStatusItem(app objc.ID, lib *swiftui.Library, config MenuBarConfig) (_ *statusItem, err error) {
+	s := &statusItem{app: app, pending: make(map[uintptr]struct{})}
+	ready := false
+	defer func() {
+		if !ready {
+			err = errors.Join(err, s.close())
+		}
+	}()
+	sel := objc.RegisterName
+	s.bar = objc.ID(objc.GetClass("NSStatusBar")).Send(sel("systemStatusBar"))
+	const variableLength = -1.0 // NSVariableStatusItemLength
+	s.item = s.bar.Send(sel("statusItemWithLength:"), float64(variableLength))
+	if s.item == 0 {
+		return nil, fmt.Errorf("pure: create AppKit status item")
+	}
+	s.item.Send(sel("retain"))
+	s.button = s.item.Send(sel("button"))
+	if s.button == 0 {
+		return nil, fmt.Errorf("pure: AppKit status item returned no button")
+	}
+	s.update(config.Label, &config.SystemImage, MenuBarLabelStyle{})
+
+	if config.Content != nil && !config.Content.view().IsEmpty() {
+		if err := s.buildPopover(lib, config); err != nil {
+			return nil, err
+		}
+		class, err := statusTargetClass()
+		if err != nil {
+			return nil, err
+		}
+		s.target = objc.ID(class).Send(sel("new"))
+		if s.target == 0 {
+			return nil, fmt.Errorf("pure: create AppKit status item target")
+		}
+		statusTargets[s.target] = s
+		s.button.Send(sel("setTarget:"), s.target)
+		s.button.Send(sel("setAction:"), sel("pureToggleStatusPopover:"))
+		const downEvents = 1<<1 | 1<<3 // left and right mouse down
+		s.button.Send(sel("sendActionOn:"), uint(downEvents))
+	}
+	ready = true
+	return s, nil
+}
+
+func (s *statusItem) buildPopover(lib *swiftui.Library, config MenuBarConfig) error {
+	width := config.Width
+	if width == 0 {
+		width = 320
+	}
+	height := config.Height
+	var fixedHeight *float64
+	if height > 0 {
+		fixedHeight = &height
+	}
+	view := config.Content.view().Frame(&width, fixedHeight, AlignCenter)
+	host, err := NewHost(lib, func() Viewable { return view })
+	if err != nil {
+		return err
+	}
+	s.host = host
+	route, err := attachWindowRender(host)
+	if err != nil {
+		return err
+	}
+	s.render = route
+	if fixedHeight == nil {
+		options := lib.NSHostingSizingOptions().PreferredContentSize()
+		if options == nil {
+			return errors.Join(fmt.Errorf("pure: create popover sizing options"), lib.Err())
+		}
+		defer options.Close()
+		if err := host.Controller().SetSizingOptions(options); err != nil {
+			return err
+		}
+		size, err := host.FittingSize()
+		if err != nil {
+			return err
+		}
+		height = max(1, size.Height)
+	}
+	controller, err := host.Controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
+		return *(*objc.ID)(ptr), nil
+	})
+	if err != nil {
+		return err
+	}
+
+	sel := objc.RegisterName
+	s.popover = objc.ID(objc.GetClass("NSPopover")).Send(sel("new"))
+	if s.popover == 0 {
+		return fmt.Errorf("pure: create AppKit status popover")
+	}
+	const transient = 1 // NSPopoverBehaviorTransient
+	s.popover.Send(sel("setBehavior:"), int(transient))
+	s.popover.Send(sel("setContentViewController:"), controller)
+	sendWindowSize()(s.popover, sel("setContentSize:"), swiftui.CGSize{Width: width, Height: height})
+	return nil
+}
+
+func (s *statusItem) start(open bool) {
+	activeStatus.Store(s)
+	if !open || s.popover == 0 {
+		return
+	}
+	s.opening = true
+	sel := objc.RegisterName
+	notificationCenter().Send(
+		sel("addObserver:selector:name:object:"), s.target, sel("pureStatusAppActive:"),
+		windowString("NSApplicationDidBecomeActiveNotification"), s.app,
+	)
+	s.post(s.openWhenActive)
+}
+
+func notificationCenter() objc.ID {
+	return objc.ID(objc.GetClass("NSNotificationCenter")).Send(objc.RegisterName("defaultCenter"))
+}
+
+func (s *statusItem) openWhenActive() {
+	if !s.opening {
+		return
+	}
+	sel := objc.RegisterName
+	if !objc.Send[bool](s.app, sel("isActive")) {
+		// AppKit can reject a popover anchored to a status item until
+		// the accessory app finishes becoming active.
+		s.app.Send(sel("activateIgnoringOtherApps:"), true)
+		return
+	}
+	s.checkAnchor()
+}
+
+func (s *statusItem) checkAnchor() {
+	if !s.anchorDeadline.IsZero() && time.Now().After(s.anchorDeadline) {
+		s.stopOpening()
+		return
+	}
+	sel := objc.RegisterName
+	if !objc.Send[bool](s.app, sel("isActive")) {
+		return
+	}
+	if bounds, visible := statusAnchor(s.button); visible {
+		s.stopOpening()
+		s.showPopover(bounds)
+		return
+	}
+	if s.anchorTimer == 0 {
+		// A status item's window can exist before AppKit lays out the
+		// button. NSPopover refuses a positioning rectangle outside its
+		// visible rect. Wait for that rect before making the show call.
+		s.anchorDeadline = time.Now().Add(time.Second)
+		s.anchorTimer = objc.ID(objc.GetClass("NSTimer")).Send(
+			sel("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"),
+			0.016, s.target, sel("pureStatusAnchorTimer:"), objc.ID(0), true,
+		)
+	}
+}
+
+func (s *statusItem) stopOpening() {
+	if !s.opening {
+		return
+	}
+	s.opening = false
+	sel := objc.RegisterName
+	s.anchorTimer.Send(sel("invalidate"))
+	s.anchorTimer = 0
+	notificationCenter().Send(sel("removeObserver:"), s.target)
+}
+
+func statusAnchor(button objc.ID) (windowFrame, bool) {
+	sel := objc.RegisterName
+	if !objc.Send[bool](button.Send(sel("window")), sel("isVisible")) ||
+		objc.Send[bool](button, sel("isHiddenOrHasHiddenAncestor")) {
+		return windowFrame{}, false
+	}
+	bounds := objc.Send[windowFrame](button, sel("bounds"))
+	visible := objc.Send[windowFrame](button, sel("visibleRect"))
+	x := max(bounds.Origin.X, visible.Origin.X)
+	y := max(bounds.Origin.Y, visible.Origin.Y)
+	w := min(bounds.Origin.X+bounds.Size.Width, visible.Origin.X+visible.Size.Width) - x
+	h := min(bounds.Origin.Y+bounds.Size.Height, visible.Origin.Y+visible.Size.Height) - y
+	if w <= 0 || h <= 0 {
+		return windowFrame{}, false
+	}
+	bounds.Origin.X, bounds.Origin.Y = x, y
+	bounds.Size.Width, bounds.Size.Height = w, h
+	return bounds, true
+}
+
+func (s *statusItem) setPopoverShown(show bool) {
+	if s.popover == 0 {
+		return
+	}
+	sel := objc.RegisterName
+	if show == objc.Send[bool](s.popover, sel("isShown")) {
+		return
+	}
+	if !show {
+		s.popover.Send(sel("performClose:"), objc.ID(0))
+		return
+	}
+	bounds, visible := statusAnchor(s.button)
+	if !visible {
+		return
+	}
+	if !objc.Send[bool](s.app, sel("isActive")) {
+		s.app.Send(sel("activateIgnoringOtherApps:"), true)
+	}
+	s.showPopover(bounds)
+}
+
+func (s *statusItem) showPopover(bounds windowFrame) {
+	sel := objc.RegisterName
+	const minY = 1 // NSRectEdgeMinY
+	s.popover.Send(sel("showRelativeToRect:ofView:preferredEdge:"), bounds, s.button, uint(minY))
+	s.popover.Send(sel("contentViewController")).Send(sel("view")).Send(sel("window")).Send(sel("makeKeyWindow"))
+}
+
+func (s *statusItem) post(fn func()) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return
+	}
+	var id uintptr
+	id, err := queueAppTask(func() {
+		s.mu.Lock()
+		delete(s.pending, id)
+		s.mu.Unlock()
+		if activeStatus.Load() == s {
+			fn()
+		}
+	})
+	if err == nil {
+		s.pending[id] = struct{}{}
+	}
+}
+
+func (s *statusItem) update(label string, symbol *string, style MenuBarLabelStyle) {
+	sel := objc.RegisterName
+	if style.Animate {
+		animateStatusAlpha(s.button, 0.65, 0.08)
+	}
+	if symbol != nil {
+		var image objc.ID
+		if name := statusCString(*symbol); name != "" {
+			image = objc.ID(objc.GetClass("NSImage")).Send(
+				sel("imageWithSystemSymbolName:accessibilityDescription:"), windowString(name), windowString(label),
+			)
+			image.Send(sel("setTemplate:"), true)
+		}
+		s.button.Send(sel("setImage:"), image)
+		const imageLeft = 2 // NSImageLeft
+		s.button.Send(sel("setImagePosition:"), uint(imageLeft))
+	}
+	s.button.Send(sel("setAttributedTitle:"), attributedStatusLabel("", objc.ID(0)))
+	s.button.Send(sel("setTitle:"), windowString(" "+label))
+	if style.MonospacedDigits {
+		fontClass := objc.ID(objc.GetClass("NSFont"))
+		size := objc.Send[float64](fontClass, sel("systemFontSize"))
+		font := fontClass.Send(sel("monospacedDigitSystemFontOfSize:weight:"), size, float64(0))
+		if title := attributedStatusLabel(" "+label, font); title != 0 {
+			s.button.Send(sel("setAttributedTitle:"), title)
+		}
+	}
+	if style.Animate {
+		animateStatusAlpha(s.button, 1, 0.12)
+	}
+}
+
+var statusFontAttribute = sync.OnceValue(func() objc.ID {
+	address, err := purego.Dlsym(purego.RTLD_DEFAULT, "NSFontAttributeName")
+	if err != nil {
+		return 0
+	}
+	// The exported variable holds an NSString pointer in the AppKit image.
+	return *(*objc.ID)(*(*unsafe.Pointer)(unsafe.Pointer(&address)))
+})
+
+func attributedStatusLabel(label string, font objc.ID) objc.ID {
+	sel := objc.RegisterName
+	var attributes objc.ID
+	if font != 0 {
+		key := statusFontAttribute()
+		if key == 0 {
+			return 0
+		}
+		attributes = objc.ID(objc.GetClass("NSDictionary")).Send(sel("dictionaryWithObject:forKey:"), font, key)
+	}
+	title := objc.ID(objc.GetClass("NSAttributedString")).Send(sel("alloc")).Send(
+		sel("initWithString:attributes:"), windowString(label), attributes,
+	)
+	return title.Send(sel("autorelease"))
+}
+
+func animateStatusAlpha(button objc.ID, alpha, duration float64) {
+	sel := objc.RegisterName
+	class := objc.ID(objc.GetClass("NSAnimationContext"))
+	class.Send(sel("beginGrouping"))
+	class.Send(sel("currentContext")).Send(sel("setDuration:"), duration)
+	button.Send(sel("animator")).Send(sel("setAlphaValue:"), alpha)
+	class.Send(sel("endGrouping"))
+}
+
+func (s *statusItem) close() error {
+	activeStatus.CompareAndSwap(s, nil)
+	s.mu.Lock()
+	s.closed = true
+	for id := range s.pending {
+		mainTasks.Delete(id)
+	}
+	s.pending = nil
+	s.mu.Unlock()
+	sel := objc.RegisterName
+	delete(statusTargets, s.target)
+	s.stopOpening()
+	s.button.Send(sel("setTarget:"), objc.ID(0))
+	s.button.Send(sel("setAction:"), objc.SEL(0))
+	s.target.Send(sel("release"))
+	s.popover.Send(sel("close"))
+	s.popover.Send(sel("setContentViewController:"), objc.ID(0))
+	s.popover.Send(sel("release"))
+	if s.item != 0 {
+		s.bar.Send(sel("removeStatusItem:"), s.item)
+		s.item.Send(sel("release"))
+	}
+	var err error
+	if s.render != nil {
+		err = s.render.err
+	}
+	if s.host != nil {
+		err = errors.Join(err, s.host.Err(), s.host.Close())
+	}
+	return err
+}
+
+// RunMenuBar runs a status-only app. Use nil content for a bare status item.
+func RunMenuBar(config MenuBarConfig, content Viewable) error {
+	config.Content = content
+	return Run(App{MenuBar: &config})
+}
+
+// RunWithMenuBar opens a window and installs a status item with optional
+// popover content. The status item remains active when the window closes.
+func RunWithMenuBar(window WindowConfig, content Viewable, config MenuBarConfig, menuContent Viewable) error {
+	window.Root = content
+	config.Content = menuContent
+	return Run(App{Windows: []WindowConfig{window}, MenuBar: &config})
+}
