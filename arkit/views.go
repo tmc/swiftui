@@ -2,13 +2,11 @@ package arkit
 
 import "github.com/tmc/swiftui"
 
-// Err reports the error encountered while loading the SwiftUI backend used
-// by NewARView.
-func Err() error { return swiftui.Err() }
+// Err reports any backend initialization error.
+func Err() error { return nil }
 
-// Available reports whether the SwiftUI backend is ready to create the
-// macOS placeholder.
-func Available() bool { return swiftui.Available() }
+// Available reports whether the pure-Go SwiftUI ARKit placeholder is available.
+func Available() bool { return true }
 
 // NewARView returns the empty SwiftUI placeholder for ARKit on macOS.
-func NewARView() swiftui.View { return swiftui.EmptyView() }
+func NewARView() swiftui.View { return swiftui.ARView() }

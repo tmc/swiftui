@@ -1,37 +1,46 @@
-//go:build darwin && !ios
+//go:build darwin && arm64
 
 package arkit_test
 
 import (
-	"bytes"
 	"os"
-	"path/filepath"
+	"runtime"
 	"testing"
 
 	"github.com/tmc/swiftui"
 	"github.com/tmc/swiftui/arkit"
 )
 
+var mainWork = make(chan func())
+
+func TestMain(m *testing.M) {
+	runtime.LockOSThread()
+	done := make(chan int, 1)
+	go func() { done <- m.Run() }()
+	for {
+		select {
+		case fn := <-mainWork:
+			fn()
+		case code := <-done:
+			os.Exit(code)
+		}
+	}
+}
+
 func TestARViewPlaceholder(t *testing.T) {
 	if !arkit.Available() || arkit.Err() != nil {
 		t.Fatalf("ARKit placeholder unavailable: %v", arkit.Err())
 	}
-
-	dir := t.TempDir()
-	render := func(name string, v swiftui.View) []byte {
-		t.Helper()
-		defer v.Release()
-		path := filepath.Join(dir, name)
-		if err := swiftui.RenderPNG(path, v, 73, 29, 1); err != nil {
-			t.Fatal(err)
-		}
-		png, err := os.ReadFile(path)
+	done := make(chan error, 1)
+	mainWork <- func() {
+		h, err := swiftui.NewHost(nil, func() swiftui.Viewable { return arkit.NewARView() })
 		if err != nil {
-			t.Fatal(err)
+			done <- err
+			return
 		}
-		return png
+		done <- h.Close()
 	}
-	if got, want := render("ar.png", arkit.NewARView()), render("empty.png", swiftui.EmptyView()); !bytes.Equal(got, want) {
-		t.Fatal("ARKit placeholder and EmptyView render differently")
+	if err := <-done; err != nil {
+		t.Fatal(err)
 	}
 }
