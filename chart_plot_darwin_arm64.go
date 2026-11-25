@@ -8,7 +8,7 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartssector"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartPlotStyle styles only the plot area of a chart. Build receives the plot
@@ -17,7 +17,7 @@ func (v View) ChartPlotStyle(build func(plot View) View) View {
 	if build == nil {
 		return v
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartssector.Default()
 		if err := c.Err(); err != nil {
 			return nil, err
@@ -39,9 +39,9 @@ func (v View) ChartPlotStyle(build func(plot View) View) View {
 				if !onAppMainThread() {
 					return swiftValue{}, ErrMainThread
 				}
-				scope := NewScope(swiftui.Default())
+				scope := newScope(swiftuibind.Default())
 				defer scope.Close()
-				plot := View{build: func(s *Scope) (swiftui.View, error) {
+				plot := View{build: func(s *Scope) (swiftuibind.View, error) {
 					copy, err := copyChartValue(s.lib.SwiftLibrary(), native.SwiftValue())
 					if err != nil {
 						return nil, err
@@ -54,7 +54,7 @@ func (v View) ChartPlotStyle(build func(plot View) View) View {
 			},
 		})
 		if err != nil {
-			return nil, fmt.Errorf("ui: chart plot style: %w", err)
+			return nil, fmt.Errorf("swiftui: chart plot style: %w", err)
 		}
 		defer out.Close()
 		return copySectorView(s, out.SwiftValue())
@@ -72,7 +72,7 @@ func (v View) ChartTopLegend(spacing float64) View {
 }
 
 func (v View) chartLegend(spacing float64, position func(chartssector.AnnotationPositionType) *chartssector.AnnotationPosition, alignment func(chartssector.AlignmentType) *chartssector.Alignment) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartssector.Default()
 		if err := c.Err(); err != nil {
 			return nil, err
@@ -93,14 +93,14 @@ func (v View) chartLegend(spacing float64, position func(chartssector.Annotation
 		defer root.Close()
 		out, err := c.ChartLegend(swiftValue{root}, pos, align, &spacing)
 		if err != nil {
-			return nil, fmt.Errorf("ui: chart legend: %w", err)
+			return nil, fmt.Errorf("swiftui: chart legend: %w", err)
 		}
 		defer out.Close()
 		return copySectorView(s, out.SwiftValue())
 	}}
 }
 
-func copySectorView(s *Scope, value *swiftgo.Value) (swiftui.View, error) {
+func copySectorView(s *Scope, value *swiftgo.Value) (swiftuibind.View, error) {
 	out, err := copyChartValue(s.lib.SwiftLibrary(), value)
 	if err != nil {
 		return nil, err

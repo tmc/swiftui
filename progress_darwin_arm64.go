@@ -10,19 +10,19 @@ import (
 
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ProgressViewValue shows determinate SwiftUI progress. Value must be finite,
 // and total must be finite and positive.
 func ProgressViewValue(value, total float64) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if math.IsNaN(value) || math.IsInf(value, 0) || !(total > 0) || math.IsInf(total, 0) {
-			return nil, fmt.Errorf("ui: ProgressViewValue requires a finite value and positive finite total")
+			return nil, fmt.Errorf("swiftui: ProgressViewValue requires a finite value and positive finite total")
 		}
 		result, err := buildProgressView(s, value, total)
 		if err != nil {
-			return nil, fmt.Errorf("ui: ProgressViewValue: %w", err)
+			return nil, fmt.Errorf("swiftui: ProgressViewValue: %w", err)
 		}
 		return result, nil
 	}}
@@ -45,7 +45,7 @@ var progressViewPlan = swiftcall.Plan{
 	Result: swiftcall.ResultSpec{Kind: swiftcall.ResultNone, Ownership: swiftcall.OwnershipTake, Cleanup: swiftcall.CleanupDestroy},
 }
 
-func buildProgressView(s *Scope, value, total float64) (swiftui.View, error) {
+func buildProgressView(s *Scope, value, total float64) (swiftuibind.View, error) {
 	lib := s.lib.SwiftLibrary()
 	plan, err := lib.Bind(progressViewPlan)
 	if err != nil {

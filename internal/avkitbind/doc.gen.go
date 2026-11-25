@@ -5,4 +5,4 @@
 // Package avkit provides CGO_ENABLED=0 Go bindings for /System/Library/Frameworks/_AVKit_SwiftUI.framework/Versions/A/_AVKit_SwiftUI.
 //
 // Requires macOS 26.0 or later.
-package avkit
+package avkitbind

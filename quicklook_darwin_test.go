@@ -11,7 +11,7 @@ import (
 
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestQuickLookPreviewMaterialization(t *testing.T) {
@@ -20,7 +20,7 @@ func TestQuickLookPreviewMaterialization(t *testing.T) {
 		t.Fatal(err)
 	}
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -32,7 +32,7 @@ func TestQuickLookPreviewMaterialization(t *testing.T) {
 			state.Set(item)
 			live := swiftclosure.EscapingContextsLive()
 			scope := ui.NewScope(lib)
-			out, err := preview.Materialize(scope)
+			out, err := ui.MaterializeView(preview, scope)
 			if err != nil {
 				scope.Close()
 				return fmt.Errorf("Quick Look materialization for %q: %w", item, err)
@@ -61,7 +61,7 @@ func TestQuickLookPreviewMaterialization(t *testing.T) {
 		state.Set(path + "\x00")
 		scope := ui.NewScope(lib)
 		defer scope.Close()
-		if _, err := preview.Materialize(scope); err == nil || !strings.Contains(err.Error(), "contains NUL") {
+		if _, err := ui.MaterializeView(preview, scope); err == nil || !strings.Contains(err.Error(), "contains NUL") {
 			return fmt.Errorf("invalid path error = %v", err)
 		}
 		return nil

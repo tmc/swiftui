@@ -10,12 +10,12 @@ import (
 	"testing"
 
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestNativeAnimationPresets(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -25,7 +25,7 @@ func TestNativeAnimationPresets(t *testing.T) {
 			return err
 		}
 		state := ui.NewState(0)
-		host, err := ui.NewHost(lib, func() ui.Viewable {
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 			return ui.Textf("%d", state.Get()).MonospacedDigit()
 		})
 		if err != nil {

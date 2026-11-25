@@ -8,13 +8,13 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // OnSubmit runs action when a text control in this view is submitted.
 func (v View) OnSubmit(action func()) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		base, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		base, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -22,7 +22,7 @@ func (v View) OnSubmit(action func()) View {
 		t := s.lib.SubmitTriggers()
 		value, err := inputModifierPreset(s, symbol, symbol+"4textACvgZ")
 		if err != nil {
-			return nil, fmt.Errorf("ui: submit triggers: %w", err)
+			return nil, fmt.Errorf("swiftui: submit triggers: %w", err)
 		}
 		triggers, err := t.AdoptSwiftValue(value)
 		if err != nil {
@@ -32,7 +32,7 @@ func (v View) OnSubmit(action func()) View {
 		s.Track(triggers)
 		out, err := s.lib.OnSubmit(base, triggers, action)
 		if err != nil {
-			return nil, fmt.Errorf("ui: OnSubmit: %w", err)
+			return nil, fmt.Errorf("swiftui: OnSubmit: %w", err)
 		}
 		s.Track(out)
 		return out, nil
@@ -42,20 +42,20 @@ func (v View) OnSubmit(action func()) View {
 // RoundedTextFieldStyle applies SwiftUI's rounded border style to text fields
 // in the view.
 func (v View) RoundedTextFieldStyle() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		base, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		base, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
 		const symbol = "$s7SwiftUI27RoundedBorderTextFieldStyleV"
 		style, err := inputModifierPreset(s, symbol, symbol+"ACycfC")
 		if err != nil {
-			return nil, fmt.Errorf("ui: rounded text field style: %w", err)
+			return nil, fmt.Errorf("swiftui: rounded text field style: %w", err)
 		}
 		s.Track(style)
 		out, err := s.lib.TextFieldStyle(base, swiftValue{style})
 		if err != nil {
-			return nil, fmt.Errorf("ui: RoundedTextFieldStyle: %w", err)
+			return nil, fmt.Errorf("swiftui: RoundedTextFieldStyle: %w", err)
 		}
 		s.Track(out)
 		return out, nil

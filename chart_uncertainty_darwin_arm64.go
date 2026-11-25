@@ -9,7 +9,7 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // CategoryUncertainty describes an interval and mean for a named series.
@@ -23,7 +23,7 @@ type CategoryUncertainty struct {
 // marker replaces the mark's symbol drawing while retaining the legend scale.
 func CategoryUncertaintyChart(xLabel, yLabel, seriesLabel string, rows []CategoryUncertainty, capWidth, pointSize float64, marker View) View {
 	rows = slices.Clone(rows)
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsbind.Default()
 		if err := c.Err(); err != nil {
 			return nil, err
@@ -55,7 +55,7 @@ func CategoryUncertaintyChart(xLabel, yLabel, seriesLabel string, rows []Categor
 		for _, row := range rows {
 			if !finiteChartCoordinate(row.Lower) || !finiteChartCoordinate(row.Mean) ||
 				!finiteChartCoordinate(row.Upper) || row.Lower > row.Upper {
-				return nil, fmt.Errorf("ui: invalid chart uncertainty interval")
+				return nil, fmt.Errorf("swiftui: invalid chart uncertainty interval")
 			}
 			x, err := chartCoordinate(s, c, xLabel, row.Category)
 			if err != nil {

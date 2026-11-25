@@ -18,7 +18,7 @@ func TestNativeChart3DDateCoordinates(t *testing.T) {
 		y := ui.Chart3DValue{Label: "Y", Value: 0.5}
 		z := ui.Chart3DValue{Label: "Z", Value: 0.75}
 		fit := func(name string, view ui.View) error {
-			host, err := ui.NewHost(nil, func() ui.Viewable { return view.FrameSize(240, 180) })
+			host, err := ui.NewHost(func() ui.Viewable { return view.FrameSize(240, 180) })
 			if err != nil {
 				return fmt.Errorf("%s: %w", name, err)
 			}

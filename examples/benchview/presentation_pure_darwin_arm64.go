@@ -1,4 +1,4 @@
-//go:build !benchviewlegacy
+//go:build darwin && arm64
 
 package main
 
@@ -45,7 +45,7 @@ func overviewStrip(view comparisonView, prefs displayPrefs) ui.View {
 		benchRow(
 			ui.Text(modeSummary(view)).
 				Font(ui.FontCaption).
-				SecondaryForegroundStyle(),
+				SecondaryForeground(),
 			ui.Spacer(),
 		),
 	)
@@ -55,7 +55,7 @@ func overviewStrip(view comparisonView, prefs displayPrefs) ui.View {
 				benchRow(
 					ui.Text("Deltas appear when benchstat can compare populated columns against the first baseline column.").
 						Font(ui.FontCaption2).
-						TertiaryForegroundStyle(),
+						TertiaryForeground(),
 					ui.Spacer(),
 				),
 			)
@@ -129,7 +129,7 @@ func summaryRow(table tableView) ui.View {
 		ui.Text(table.Summary.Label).
 			Font(ui.FontCaption).
 			FontWeight(ui.WeightSemibold).
-			SecondaryForegroundStyle().
+			SecondaryForeground().
 			MaxFrame(-1, 0),
 	}
 	width := valueColumnWidth(len(table.Configs))
@@ -146,7 +146,7 @@ func headerText(label string, width float64) ui.View {
 	view := ui.Text(label).
 		Font(ui.FontCaption).
 		FontWeight(ui.WeightSemibold).
-		SecondaryForegroundStyle()
+		SecondaryForeground()
 	if width > 0 {
 		return view.Frame(&width, nil, ui.AlignCenter)
 	}
@@ -169,7 +169,7 @@ func compactStat(label, value string, r, g, b float64) ui.View {
 	return benchH(5,
 		ui.Text(label).
 			Font(ui.FontCaption2).
-			SecondaryForegroundStyle(),
+			SecondaryForeground(),
 		ui.Text(value).
 			Font(ui.FontCaption).
 			FontWeight(ui.WeightSemibold).
@@ -202,7 +202,7 @@ func highlightLine(highlight highlightView) ui.View {
 			MonospacedDigit(),
 		ui.Text(detail).
 			Font(ui.FontCaption2).
-			SecondaryForegroundStyle().
+			SecondaryForeground().
 			LineLimit(1),
 		ui.Spacer(),
 	)
@@ -234,7 +234,7 @@ func benchmarkCell(table tableView, row rowView, prefs displayPrefs) ui.View {
 				benchRow(
 					ui.Text(strings.Join(parts, " • ")).
 						Font(ui.FontCaption2).
-						SecondaryForegroundStyle().
+						SecondaryForeground().
 						LineLimit(1),
 					ui.Spacer(),
 				),
@@ -251,7 +251,7 @@ func benchmarkCell(table tableView, row rowView, prefs displayPrefs) ui.View {
 func settingsLine(label, value string) ui.View {
 	return benchRow(
 		ui.Text(label).
-			SecondaryForegroundStyle(),
+			SecondaryForeground(),
 		ui.Spacer(),
 		ui.Text(value).
 			Font(ui.FontCaption).
@@ -365,7 +365,7 @@ func metricCellView(cell valueCellView, width float64) ui.View {
 		benchRow(
 			ui.Text(strings.Join(meta, " • ")).
 				Font(ui.FontCaption2).
-				SecondaryForegroundStyle().
+				SecondaryForeground().
 				LineLimit(1),
 			ui.Spacer(),
 		),
@@ -411,7 +411,7 @@ func summaryCellViewBox(cell summaryCellView, width float64) ui.View {
 			benchRow(
 				ui.Text(strings.Join(meta, " • ")).
 					Font(ui.FontCaption2).
-					SecondaryForegroundStyle().
+					SecondaryForeground().
 					LineLimit(1),
 				ui.Spacer(),
 			),
@@ -440,7 +440,7 @@ func previewPanel(view comparisonView) ui.View {
 			benchRow(
 				ui.Text("The preview follows the current benchstat filter and projection settings.").
 					Font(ui.FontCaption).
-					SecondaryForegroundStyle(),
+					SecondaryForeground(),
 				ui.Spacer(),
 			),
 			ui.Text(preview).
@@ -458,7 +458,7 @@ func errorPanel(message string) ui.View {
 				ForegroundStyle(ui.ColorRGBA(0.9, 0.5, 0.2, 1.0)),
 			ui.Text("Adjust the benchstat options and apply again.").
 				Font(ui.FontCaption).
-				SecondaryForegroundStyle(),
+				SecondaryForeground(),
 		).Padding(12),
 	).MaxFrame(-1, 0)
 }

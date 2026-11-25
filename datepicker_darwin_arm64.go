@@ -7,20 +7,20 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
-	foundation "github.com/tmc/swiftui/internal/foundationdatebind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/foundationdatebind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // DatePicker displays the date and time in the user's SwiftUI locale and time
 // zone. Selection stores an absolute instant as seconds since the Unix epoch.
 func DatePicker(title string, selection Binding[float64]) View {
-	return datePicker(title, selection, true, true, func(lib *swiftui.Library, label swiftValue, binding *swiftui.BindingDate, flags *swiftui.DatePickerComponents) (*swiftui.DatePickerText, error) {
+	return datePicker(title, selection, true, true, func(lib *swiftuibind.Library, label swiftValue, binding *swiftuibind.BindingDate, flags *swiftuibind.DatePickerComponents) (*swiftuibind.DatePickerText, error) {
 		return lib.DatePickerText().NewSelectionDisplayedComponents(label, binding, flags)
 	})
 }
 
-func datePicker(title string, selection Binding[float64], enableDate, enableTime bool, create func(*swiftui.Library, swiftValue, *swiftui.BindingDate, *swiftui.DatePickerComponents) (*swiftui.DatePickerText, error)) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+func datePicker(title string, selection Binding[float64], enableDate, enableTime bool, create func(*swiftuibind.Library, swiftValue, *swiftuibind.BindingDate, *swiftuibind.DatePickerComponents) (*swiftuibind.DatePickerText, error)) View {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		label, err := boxSwiftString(s, title)
 		if err != nil {
 			return nil, err
@@ -36,7 +36,7 @@ func datePicker(title string, selection Binding[float64], enableDate, enableTime
 			return nil, err
 		}
 		// SwiftUI owns the binding callbacks beyond this render scope.
-		build := func() (swiftui.SwiftValue, error) {
+		build := func() (swiftuibind.SwiftValue, error) {
 			date, err := datePickerInstant(lib, selection.Get())
 			return swiftValue{date}, err
 		}
@@ -45,11 +45,11 @@ func datePicker(title string, selection Binding[float64], enableDate, enableTime
 			return nil, err
 		}
 		defer fallback.SwiftValue().Close()
-		binding, err := lib.Binding().NewGetSet(swiftui.EscapingValueBuilder[swiftui.SwiftValue]{
+		binding, err := lib.Binding().NewGetSet(swiftuibind.EscapingValueBuilder[swiftuibind.SwiftValue]{
 			Fallback:   fallback,
 			BuildOwned: build,
 		}, func(src unsafe.Pointer) error {
-			dateLib, err := foundation.Open(swiftgo.WithRuntime(rt))
+			dateLib, err := foundationdatebind.Open(swiftgo.WithRuntime(rt))
 			if err != nil {
 				return err
 			}
@@ -93,7 +93,7 @@ func datePicker(title string, selection Binding[float64], enableDate, enableTime
 		if enableDate {
 			date := components.Date()
 			if date == nil {
-				return nil, fmt.Errorf("pure: date picker date component: %w", s.valueError())
+				return nil, fmt.Errorf("swiftui: date picker date component: %w", s.valueError())
 			}
 			defer date.Close()
 			bits |= date.RawValue()
@@ -101,7 +101,7 @@ func datePicker(title string, selection Binding[float64], enableDate, enableTime
 		if enableTime {
 			time := components.HourAndMinute()
 			if time == nil {
-				return nil, fmt.Errorf("pure: date picker time component: %w", s.valueError())
+				return nil, fmt.Errorf("swiftui: date picker time component: %w", s.valueError())
 			}
 			defer time.Close()
 			bits |= time.RawValue()
@@ -121,7 +121,7 @@ func datePicker(title string, selection Binding[float64], enableDate, enableTime
 }
 
 // datePickerInstant copies an owned Foundation Date into the SwiftUI binding library.
-func datePickerInstant(lib *swiftui.Library, seconds float64) (*swiftgo.Value, error) {
+func datePickerInstant(lib *swiftuibind.Library, seconds float64) (*swiftgo.Value, error) {
 	raw := lib.SwiftLibrary()
 	rt, err := raw.Runtime()
 	if err != nil {
@@ -131,7 +131,7 @@ func datePickerInstant(lib *swiftui.Library, seconds float64) (*swiftgo.Value, e
 	if err != nil {
 		return nil, err
 	}
-	dateLib, err := foundation.Open(swiftgo.WithRuntime(rt))
+	dateLib, err := foundationdatebind.Open(swiftgo.WithRuntime(rt))
 	if err != nil {
 		return nil, err
 	}

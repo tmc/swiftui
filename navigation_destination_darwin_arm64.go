@@ -10,14 +10,14 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftclosure"
 	"github.com/tmc/swiftgo/swiftstring"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // NavigationDestination registers a builder for string entries in a native
 // navigation stack. SwiftUI calls build with the string from its path.
 func (v View) NavigationDestination(build func(string) Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		base, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		base, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -89,7 +89,7 @@ func (v View) NavigationDestination(build func(string) Viewable) View {
 			if err != nil {
 				return err
 			}
-			scope := NewScope(bindings)
+			scope := newScope(bindings)
 			defer scope.Close()
 			destination, err := eraseBuilderView(scope, build(route))
 			if err != nil {
@@ -145,7 +145,7 @@ type destinationFallback struct {
 func copyDestinationFallback(v *swiftgo.Value) (*destinationFallback, error) {
 	// The callback can outlive its source render scope. Keep the fallback
 	// in the process library and release it after Swift ARC drops the callback.
-	lib := swiftui.Default().SwiftLibrary()
+	lib := swiftuibind.Default().SwiftLibrary()
 	rt, err := lib.Runtime()
 	if err != nil {
 		return nil, err

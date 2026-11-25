@@ -53,7 +53,7 @@ func planIntervalAccessibility(series []CategoryIntervalSeries, specs []ChartInt
 	plan := make(map[[2]int]ChartIntervalAccessibility, len(specs))
 	for i, spec := range specs {
 		if spec.Series < 0 || spec.Series >= len(series) {
-			return nil, fmt.Errorf("ui: chart accessibility %d: series %d out of range", i, spec.Series)
+			return nil, fmt.Errorf("swiftui: chart accessibility %d: series %d out of range", i, spec.Series)
 		}
 		row := series[spec.Series]
 		index, count := spec.Index, len(row.Ranges)
@@ -62,14 +62,14 @@ func planIntervalAccessibility(series []CategoryIntervalSeries, specs []ChartInt
 		case ChartAnnotationWhiskerPoint:
 			index, count = len(row.Ranges)+4*spec.Index+3, len(row.Whiskers)
 		default:
-			return nil, fmt.Errorf("ui: chart accessibility %d: unknown target %d", i, spec.Target)
+			return nil, fmt.Errorf("swiftui: chart accessibility %d: unknown target %d", i, spec.Target)
 		}
 		if spec.Index < 0 || spec.Index >= count {
-			return nil, fmt.Errorf("ui: chart accessibility %d: mark index %d out of range", i, spec.Index)
+			return nil, fmt.Errorf("swiftui: chart accessibility %d: mark index %d out of range", i, spec.Index)
 		}
 		key := [2]int{spec.Series, index}
 		if _, ok := plan[key]; ok {
-			return nil, fmt.Errorf("ui: chart accessibility %d: duplicate mark", i)
+			return nil, fmt.Errorf("swiftui: chart accessibility %d: duplicate mark", i)
 		}
 		plan[key] = spec
 	}
@@ -119,7 +119,7 @@ func styleIntervalMarks(s *Scope, c *chartsbind.Library, marks []chartsbind.Char
 			if opts.PointArea != nil {
 				out, err := c.SymbolSize(mark, *opts.PointArea)
 				if err != nil {
-					return fmt.Errorf("ui: whisker point area: %w", err)
+					return fmt.Errorf("swiftui: whisker point area: %w", err)
 				}
 				s.Track(out)
 				mark = out
@@ -128,7 +128,7 @@ func styleIntervalMarks(s *Scope, c *chartsbind.Library, marks []chartsbind.Char
 		if opacity != nil {
 			out, err := c.Opacity(mark, *opacity)
 			if err != nil {
-				return fmt.Errorf("ui: interval opacity: %w", err)
+				return fmt.Errorf("swiftui: interval opacity: %w", err)
 			}
 			s.Track(out)
 			mark = out
@@ -136,7 +136,7 @@ func styleIntervalMarks(s *Scope, c *chartsbind.Library, marks []chartsbind.Char
 		if i < ranges && opts.RangeCornerRadius != 0 {
 			out, err := roundedSectorMark(chartssector.Default(), c, mark, opts.RangeCornerRadius)
 			if err != nil {
-				return fmt.Errorf("ui: interval corner radius: %w", err)
+				return fmt.Errorf("swiftui: interval corner radius: %w", err)
 			}
 			s.Track(out)
 			mark = swiftValue{out}
@@ -144,7 +144,7 @@ func styleIntervalMarks(s *Scope, c *chartsbind.Library, marks []chartsbind.Char
 		if whiskerPart && opts.HideWhiskersFromAccessibility {
 			out, err := c.AccessibilityHidden(mark, true)
 			if err != nil {
-				return fmt.Errorf("ui: whisker accessibility: %w", err)
+				return fmt.Errorf("swiftui: whisker accessibility: %w", err)
 			}
 			s.Track(out)
 			mark = out

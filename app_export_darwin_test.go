@@ -9,7 +9,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func ProbeAppMainInactive() error {
@@ -19,7 +19,7 @@ func ProbeAppMainInactive() error {
 // ExerciseAppLifecycle runs native checks in AppKit's event loop on the main
 // thread. An independent verifier calls it through the test main harness.
 func ExerciseAppLifecycle() error {
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -140,7 +140,7 @@ func checkActiveWindows(run *appRun, renderCount func() int) error {
 	if style&(1<<3) != 0 || style&(1<<15) == 0 || objc.Send[int](fixed.id, sel("titleVisibility")) != 1 {
 		return fmt.Errorf("fixed hidden-title window style = %#x", style)
 	}
-	want := swiftui.CGSize{Width: 260, Height: 180}
+	want := swiftuibind.CGSize{Width: 260, Height: 180}
 	frame := objc.Send[windowFrame](fixed.id, sel("frame"))
 	content := objc.Send[windowFrame](fixed.id, sel("contentRectForFrameRect:"), frame)
 	if content.Size != want {
@@ -195,7 +195,7 @@ func checkActiveWindows(run *appRun, renderCount func() int) error {
 // ExerciseAppInitialRenderFailure checks that an initial error or panic
 // removes the window and its render route before Run returns.
 func ExerciseAppInitialRenderFailure() error {
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -221,7 +221,7 @@ func ExerciseAppInitialRenderFailure() error {
 				if panics {
 					panic(want)
 				}
-				return View{build: func(*Scope) (swiftui.View, error) {
+				return View{build: func(*Scope) (swiftuibind.View, error) {
 					return nil, want
 				}}
 			},

@@ -3,6 +3,7 @@
 package swiftui_test
 
 import (
+	"errors"
 	"path/filepath"
 	"testing"
 
@@ -26,11 +27,11 @@ func TestFilePanelModalResponses(t *testing.T) {
 }
 
 func TestFilePanelOffMainWithoutRunner(t *testing.T) {
-	if paths, ok := pure.OpenPanel(pure.OpenPanelOptions{}); ok || paths != nil {
-		t.Errorf("OpenPanel without runner = %q, %v; want nil, false", paths, ok)
+	if paths, ok, err := pure.OpenPanel(pure.OpenPanelOptions{}); ok || paths != nil || !errors.Is(err, pure.ErrAppNotRunning) {
+		t.Errorf("OpenPanel without runner = %q, %v, %v; want nil, false, ErrAppNotRunning", paths, ok, err)
 	}
-	if path, ok := pure.SavePanel(pure.SavePanelOptions{}); ok || path != "" {
-		t.Errorf("SavePanel without runner = %q, %v; want empty, false", path, ok)
+	if path, ok, err := pure.SavePanel(pure.SavePanelOptions{}); ok || path != "" || !errors.Is(err, pure.ErrAppNotRunning) {
+		t.Errorf("SavePanel without runner = %q, %v, %v; want empty, false, ErrAppNotRunning", path, ok, err)
 	}
 }
 

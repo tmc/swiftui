@@ -13,12 +13,12 @@ import (
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftgo/swiftstring"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestSwiftBindingRoundTrip(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -52,18 +52,18 @@ func TestSwiftBindingRoundTrip(t *testing.T) {
 		}
 		scope := ui.NewScope(lib)
 		defer scope.Close()
-		if _, err := ui.ConstantBinding(struct{ X int }{42}).SwiftBinding(scope); err == nil {
+		if _, err := ui.BindingSwiftBinding(ui.ConstantBinding(struct{ X int }{42}), scope); err == nil {
 			return fmt.Errorf("SwiftBinding succeeded for unsupported Go type")
 		}
 		return nil
 	})
 }
 
-func bindingRoundTrip[T comparable](lib *swiftui.Library, initial, native, updated T, read func(unsafe.Pointer) (T, error)) error {
+func bindingRoundTrip[T comparable](lib *swiftuibind.Library, initial, native, updated T, read func(unsafe.Pointer) (T, error)) error {
 	scope := ui.NewScope(lib)
 	defer scope.Close()
 	state := ui.NewState(initial)
-	binding, err := state.Binding().SwiftBinding(scope)
+	binding, err := ui.BindingSwiftBinding(state.Binding(), scope)
 	if err != nil {
 		return err
 	}
@@ -86,7 +86,7 @@ func bindingRoundTrip[T comparable](lib *swiftui.Library, initial, native, updat
 	if err := expect(initial); err != nil {
 		return err
 	}
-	other, err := ui.ConstantBinding(native).SwiftBinding(scope)
+	other, err := ui.BindingSwiftBinding(ui.ConstantBinding(native), scope)
 	if err != nil {
 		return err
 	}

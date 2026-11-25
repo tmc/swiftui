@@ -8,7 +8,7 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartstraining"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartXCategories sets the explicit order and scale of a categorical X axis.
@@ -37,7 +37,7 @@ func (v View) ChartLegendHidden() View {
 }
 
 func (v View) withChartTrainingModifier(modify func(*chartstraining.Library, swiftValue) (*chartstraining.SwiftOpaqueValue, error)) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartstraining.Default()
 		if err := c.Err(); err != nil {
 			return nil, err

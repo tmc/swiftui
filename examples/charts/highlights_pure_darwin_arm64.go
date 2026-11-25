@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !legacy
+//go:build darwin && arm64
 
 package main
 
@@ -18,7 +18,7 @@ func highlightsStockScreen() ui.View {
 func showcaseScreen(title, summary string, badges []string, sections ...ui.Viewable) ui.View {
 	header := ui.VStack(
 		ui.HStack(ui.Text(title).Font(ui.FontTitle2).FontWeight(ui.WeightBold), ui.Spacer()),
-		ui.HStack(ui.Text(summary).Font(ui.FontCallout).SecondaryForegroundStyle().LineLimit(0), ui.Spacer()),
+		ui.HStack(ui.Text(summary).Font(ui.FontCallout).SecondaryForeground().LineLimit(0), ui.Spacer()),
 		highlightsCapabilities(badges),
 		ui.HStack(
 			highlightsStat("Marks", "native composition"),
@@ -37,7 +37,7 @@ func showcaseScreen(title, summary string, badges []string, sections ...ui.Viewa
 func highlightsSection(title, summary string, cards ...ui.Viewable) ui.View {
 	header := ui.VStack(
 		ui.HStack(ui.Text(title).Font(ui.FontHeadline).FontWeight(ui.WeightSemibold), ui.Spacer()),
-		ui.HStack(ui.Text(summary).Font(ui.FontCaption).SecondaryForegroundStyle().LineLimit(0), ui.Spacer()),
+		ui.HStack(ui.Text(summary).Font(ui.FontCaption).SecondaryForeground().LineLimit(0), ui.Spacer()),
 	).Spacing(4)
 	return ui.VStack(append([]ui.Viewable{header}, cards...)...).Spacing(12).View
 }
@@ -61,7 +61,7 @@ func highlightsCapabilities(badges []string) ui.View {
 
 func highlightsStat(title, value string) ui.View {
 	return ui.VStack(
-		ui.HStack(ui.Text(title).Font(ui.FontCaption2).TertiaryForegroundStyle(), ui.Spacer()),
+		ui.HStack(ui.Text(title).Font(ui.FontCaption2).TertiaryForeground(), ui.Spacer()),
 		ui.HStack(ui.Text(value).Font(ui.FontCallout).FontWeight(ui.WeightSemibold).LineLimit(0), ui.Spacer()),
 	).Spacing(4).Padding(10).MaxFrame(-1, 0).
 		BackgroundRoundedRect(ui.ColorRGBA(0.12, 0.16, 0.22, 0.92), 12).
@@ -75,7 +75,7 @@ func showcaseCoverageBand(title string, lines ...string) ui.View {
 	for _, text := range lines {
 		items = append(items, ui.HStack(
 			ui.ImageSystem("checkmark.circle.fill").ForegroundColor(ui.ColorRGB(0.23, 0.71, 0.37)),
-			ui.Text(text).Font(ui.FontCaption).SecondaryForegroundStyle().LineLimit(0),
+			ui.Text(text).Font(ui.FontCaption).SecondaryForeground().LineLimit(0),
 			ui.Spacer(),
 		))
 	}

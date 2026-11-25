@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !legacy
+//go:build darwin && arm64
 
 package main
 
@@ -17,7 +17,7 @@ func trainingThroughputStockChart() ui.View {
 		rows[i] = ui.CategoryBarLineRow{Category: row.Stage, Bar: row.Throughput, LineValue: row.LossX100}
 	}
 	amber := ui.ColorRGB(0.92, 0.62, 0.21)
-	note := ui.Text("deploy gate: loss x100 <= 65").Font(ui.FontCaption2).SecondaryForegroundStyle().Padding(6).
+	note := ui.Text("deploy gate: loss x100 <= 65").Font(ui.FontCaption2).SecondaryForeground().Padding(6).
 		BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 		Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 	chart := ui.CategoryBarLineChart("Stage", "Level", rows, ui.CategoryBarLineStyle{

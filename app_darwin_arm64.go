@@ -13,7 +13,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ActivationPolicy specifies the AppKit Dock, menu and window behavior.
@@ -65,12 +65,18 @@ type App struct {
 }
 
 var (
-	ErrNoSurface     = errors.New("pure: app configures no window or status item")
-	ErrWindowID      = errors.New("pure: app requires unique non-empty window IDs")
-	ErrNoWindow      = errors.New("pure: no window with that ID")
-	ErrAppNotRunning = errors.New("pure: app is not running")
-	ErrAppRunning    = errors.New("pure: app is already running")
-	ErrMainThread    = errors.New("pure: operation requires the macOS main thread")
+	// ErrNoSurface is returned when an App configures neither a window nor a status item.
+	ErrNoSurface = errors.New("swiftui: app configures no window or status item")
+	// ErrWindowID is returned when an App configures duplicate or empty window IDs.
+	ErrWindowID = errors.New("swiftui: app requires unique non-empty window IDs")
+	// ErrNoWindow is returned when a window operation targets an unknown window ID.
+	ErrNoWindow = errors.New("swiftui: no window with that ID")
+	// ErrAppNotRunning is returned when an operation requires an active App run loop.
+	ErrAppNotRunning = errors.New("swiftui: app is not running")
+	// ErrAppRunning is returned when Run is called while an App is already running.
+	ErrAppRunning = errors.New("swiftui: app is already running")
+	// ErrMainThread is returned when a main-thread-only operation is called off the macOS main thread.
+	ErrMainThread = errors.New("swiftui: operation requires the macOS main thread")
 )
 
 const settingsWindowID = "settings"
@@ -84,12 +90,12 @@ var (
 
 type appRun struct {
 	app       objc.ID
-	lib       *swiftui.Library
+	lib       *swiftuibind.Library
 	delegate  objc.ID
 	configs   map[string]WindowConfig
 	windows   map[string]*appWindow
 	ids       map[objc.ID]string
-	positions map[string]swiftui.CGPoint
+	positions map[string]swiftuibind.CGPoint
 	retiring  []*appWindow
 	cleanupID uintptr
 	keepOpen  bool
@@ -143,7 +149,7 @@ func Run(app App) (err error) {
 	defer func() { appStarted = false }()
 
 	// Opening SwiftUI also loads AppKit for the class lookups below.
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -152,14 +158,14 @@ func Run(app App) (err error) {
 	defer pool.Send(objc.RegisterName("drain"))
 	native := sharedApplication()
 	if native == 0 {
-		return fmt.Errorf("pure: get shared AppKit application")
+		return fmt.Errorf("swiftui: get shared AppKit application")
 	}
 	sel := objc.RegisterName
 	oldPolicy := objc.Send[int](native, sel("activationPolicy"))
 	// AppKit can return false when asked to reapply the current policy.
 	if policy != oldPolicy {
 		if !objc.Send[bool](native, sel("setActivationPolicy:"), policy) {
-			return fmt.Errorf("pure: set activation policy from %d to %d", oldPolicy, policy)
+			return fmt.Errorf("swiftui: set activation policy from %d to %d", oldPolicy, policy)
 		}
 		defer objc.Send[bool](native, sel("setActivationPolicy:"), oldPolicy)
 	}
@@ -177,7 +183,7 @@ func Run(app App) (err error) {
 	}
 	delegate := objc.ID(class).Send(sel("new"))
 	if delegate == 0 {
-		return fmt.Errorf("pure: create AppKit window delegate")
+		return fmt.Errorf("swiftui: create AppKit window delegate")
 	}
 	defer delegate.Send(sel("release"))
 	run := &appRun{
@@ -187,7 +193,7 @@ func Run(app App) (err error) {
 		configs:   configs,
 		windows:   make(map[string]*appWindow),
 		ids:       make(map[objc.ID]string),
-		positions: make(map[string]swiftui.CGPoint),
+		positions: make(map[string]swiftuibind.CGPoint),
 		keepOpen:  len(app.Commands) != 0 || app.MenuBar != nil,
 		done:      make(chan struct{}),
 	}
@@ -292,7 +298,7 @@ func normalizeWindow(win WindowConfig) (WindowConfig, error) {
 		win.Title = win.ID
 	}
 	if strings.ContainsRune(win.Title, 0) {
-		return WindowConfig{}, fmt.Errorf("pure: window title contains NUL")
+		return WindowConfig{}, fmt.Errorf("swiftui: window title contains NUL")
 	}
 	if win.Width == 0 {
 		win.Width = 720
@@ -301,7 +307,7 @@ func normalizeWindow(win WindowConfig) (WindowConfig, error) {
 		win.Height = 480
 	}
 	if !validWindowSize(win.Width, win.Height) {
-		return WindowConfig{}, fmt.Errorf("pure: invalid dimensions for window %q", win.ID)
+		return WindowConfig{}, fmt.Errorf("swiftui: invalid dimensions for window %q", win.ID)
 	}
 	if win.Render == nil {
 		root := win.Root
@@ -332,7 +338,7 @@ func nativeActivationPolicy(policy ActivationPolicy, hasWindows bool) (int, erro
 	case PolicyProhibited:
 		return 2, nil
 	}
-	return 0, fmt.Errorf("pure: invalid activation policy %d", policy)
+	return 0, fmt.Errorf("swiftui: invalid activation policy %d", policy)
 }
 
 func (a *appRun) open(id string, focus bool) (*appWindow, error) {
@@ -494,7 +500,7 @@ func installSettingsMenu(app, delegate objc.ID) error {
 	defer submenu.Send(sel("release"))
 	defer item.Send(sel("release"))
 	if menu == 0 || appItem == 0 || submenu == 0 || item == 0 {
-		return fmt.Errorf("pure: create AppKit Settings menu")
+		return fmt.Errorf("swiftui: create AppKit Settings menu")
 	}
 	const command = 1 << 20 // NSEventModifierFlagCommand
 	item.Send(sel("setKeyEquivalentModifierMask:"), uint(command))

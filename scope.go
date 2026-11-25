@@ -7,7 +7,7 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Scope is a per-render arena owned by a [GoView] body evaluation.
@@ -18,7 +18,7 @@ import (
 // [*swiftui.Button] action) are owned by Swift ARC, not the scope: closing a
 // tracked value releases only what Swift never took.
 type Scope struct {
-	lib     *swiftui.Library
+	lib     *swiftuibind.Library
 	closers []io.Closer
 }
 
@@ -29,13 +29,13 @@ func (s *Scope) valueError() error {
 	return swiftgo.ErrClosed
 }
 
-// NewScope creates a standalone render scope bound to lib.
-func NewScope(lib *swiftui.Library) *Scope {
+// newScope creates a standalone render scope bound to lib.
+func newScope(lib *swiftuibind.Library) *Scope {
 	return &Scope{lib: lib}
 }
 
-// Library returns the underlying SwiftUI library handle for this scope.
-func (s *Scope) Library() *swiftui.Library {
+// library returns the underlying SwiftUI library handle for this scope.
+func (s *Scope) library() *swiftuibind.Library {
 	if s == nil {
 		return nil
 	}

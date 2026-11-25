@@ -17,7 +17,7 @@ func TestColorPickerNativeBinding(t *testing.T) {
 		send(app, "setActivationPolicy:", int(1))
 		send(app, "finishLaunching")
 		color := ui.NewState(ui.RGBA{Red: 1, Alpha: 1})
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			return ui.ColorPicker("Accent", color.Binding(), true).FrameSize(250, 100)
 		})
 		if err != nil {

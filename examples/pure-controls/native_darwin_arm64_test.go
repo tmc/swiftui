@@ -7,7 +7,6 @@ import (
 	"os"
 	"runtime"
 	"testing"
-	"unsafe"
 
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo/swiftcall"
@@ -47,7 +46,7 @@ func TestBridgeFreeForm(t *testing.T) {
 
 func exerciseNativeForm() error {
 	f := newForm()
-	h, err := pure.NewHost(nil, f.view)
+	h, err := pure.NewHost(f.view)
 	if err != nil {
 		return err
 	}
@@ -56,9 +55,7 @@ func exerciseNativeForm() error {
 	app := send(class("NSApplication"), "sharedApplication")
 	send(app, "setActivationPolicy:", int(1))
 	send(app, "finishLaunching")
-	view, err := h.Controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
-		return send(objc.ID(*(*uintptr)(ptr)), "view"), nil
-	})
+	view, err := h.NSView()
 	if err != nil {
 		return err
 	}

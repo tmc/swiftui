@@ -13,7 +13,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Produced by WorkoutPlan(.custom(CustomWorkout(activity: .running,
@@ -27,7 +27,7 @@ func TestWorkoutPreviewNative(t *testing.T) {
 		t.Fatal(err)
 	}
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -47,7 +47,7 @@ func TestWorkoutPreviewNative(t *testing.T) {
 			{nil, "EmptyView"},
 		} {
 			view := ui.WorkoutPreview(tc.plan)
-			result, err := view.Materialize(s)
+			result, err := ui.MaterializeView(view, s)
 			if err != nil {
 				return err
 			}
@@ -65,13 +65,13 @@ func TestWorkoutPreviewNative(t *testing.T) {
 			s.Track(erased)
 		}
 		stack := ui.VStack(ui.Text("Workout"), ui.WorkoutPreview(plan))
-		if _, err := stack.Materialize(s); err != nil {
+		if _, err := ui.MaterializeView(stack, s); err != nil {
 			return fmt.Errorf("compose generated workout preview: %w", err)
 		}
 		if err := plan.Close(); err != nil {
 			return err
 		}
-		if _, err := ui.WorkoutPreview(plan).Materialize(s); !errors.Is(err, swiftgo.ErrClosed) {
+		if _, err := ui.MaterializeView(ui.WorkoutPreview(plan), s); !errors.Is(err, swiftgo.ErrClosed) {
 			return fmt.Errorf("closed plan: got %v, want %v", err, swiftgo.ErrClosed)
 		}
 		return checkWorkoutImages()

@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !legacy
+//go:build darwin && arm64
 
 package main
 
@@ -27,7 +27,7 @@ func regionalErrorsStockChart() ui.View {
 		bar := ui.StyledCategoryBar{Category: row.Region, Value: row.Errors}
 		if i == 0 {
 			bar.Annotation = ui.Text(fmt.Sprintf("%d errors", row.Errors)).Font(ui.FontCaption2).
-				SecondaryForegroundStyle().Padding(6).
+				SecondaryForeground().Padding(6).
 				BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 				Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 		}

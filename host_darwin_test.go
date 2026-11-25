@@ -12,7 +12,7 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 type nsRect struct{ X, Y, W, H float64 }
@@ -40,7 +40,7 @@ func findViews(root objc.ID, name string) []objc.ID {
 
 // hostingView returns the view of host's NSHostingController.
 func hostingView(host *ui.Host) (objc.ID, error) {
-	return host.Controller().SwiftValue().As(func(p unsafe.Pointer) (objc.ID, error) {
+	return ui.HostController(host).SwiftValue().As(func(p unsafe.Pointer) (objc.ID, error) {
 		return send(objc.ID(*(*uintptr)(p)), "view"), nil
 	})
 }
@@ -51,7 +51,7 @@ func TestHostPreservesIdentityAcrossRenders(t *testing.T) {
 		frame := ui.NewState(0)
 		name := ui.NewState("hello")
 		bodies := 0
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			bodies++
 			rows := make([]int, 40)
 			return ui.VStack(
@@ -106,7 +106,7 @@ func TestHostPreservesIdentityAcrossRenders(t *testing.T) {
 			return fmt.Errorf("NSTextField has no field editor after makeFirstResponder")
 		}
 		clip := send(scroll, "contentView")
-		send(clip, "scrollToPoint:", swiftui.CGPoint{X: 0, Y: 60})
+		send(clip, "scrollToPoint:", swiftuibind.CGPoint{X: 0, Y: 60})
 		send(scroll, "reflectScrolledClipView:", clip)
 		offset := objc.Send[nsRect](clip, objc.RegisterName("bounds")).Y
 		if offset == 0 {
@@ -172,7 +172,7 @@ func TestHostToggleTwoWay(t *testing.T) {
 		send(app, "setActivationPolicy:", int(1))
 		send(app, "finishLaunching")
 		enabled := ui.NewState(false)
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			return ui.Toggle("Enabled", enabled.Binding())
 		})
 		if err != nil {
@@ -209,8 +209,8 @@ func TestHostToggleTwoWay(t *testing.T) {
 			return fmt.Errorf("initial Toggle state = %d, want 0", got)
 		}
 		bounds := objc.Send[nsRect](toggle, objc.RegisterName("bounds"))
-		point := swiftui.CGPoint{X: bounds.X + bounds.W/2, Y: bounds.Y + bounds.H/2}
-		location := objc.Send[swiftui.CGPoint](toggle, objc.RegisterName("convertPoint:toView:"), point, objc.ID(0))
+		point := swiftuibind.CGPoint{X: bounds.X + bounds.W/2, Y: bounds.Y + bounds.H/2}
+		location := objc.Send[swiftuibind.CGPoint](toggle, objc.RegisterName("convertPoint:toView:"), point, objc.ID(0))
 		if !clickInWindow(win, location) {
 			return fmt.Errorf("could not create native Toggle mouse events")
 		}
@@ -237,7 +237,7 @@ func pumpAppKit() {
 	send(send(class("NSRunLoop"), "currentRunLoop"), "runUntilDate:", deadline)
 }
 
-func clickInWindow(win objc.ID, location swiftui.CGPoint) bool {
+func clickInWindow(win objc.ID, location swiftuibind.CGPoint) bool {
 	const mouseDown, mouseUp = uint(1), uint(2)
 	number := objc.Send[int](win, objc.RegisterName("windowNumber"))
 	now := objc.Send[float64](send(class("NSProcessInfo"), "processInfo"), objc.RegisterName("systemUptime"))
@@ -258,7 +258,7 @@ func TestHostSliderTwoWay(t *testing.T) {
 	runOnMain(t, func() error {
 		send(class("NSApplication"), "sharedApplication")
 		volume := ui.NewState(0.25)
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			return ui.Slider("Volume", volume.Binding(), 0, 1)
 		})
 		if err != nil {
@@ -338,7 +338,7 @@ func TestHostRenderSoak(t *testing.T) {
 		// autorelease pool until it drains. Warm up AppKit inside a
 		// drained pool so the baseline holds no leftover frame.
 		wpool := send(send(class("NSAutoreleasePool"), "alloc"), "init")
-		warmup, err := ui.NewHost(nil, func() ui.Viewable { return ui.Button("Tap", func() {}) })
+		warmup, err := ui.NewHost(func() ui.Viewable { return ui.Button("Tap", func() {}) })
 		if err != nil {
 			send(wpool, "drain")
 			return fmt.Errorf("NewHost(warmup): %w", err)
@@ -354,7 +354,7 @@ func TestHostRenderSoak(t *testing.T) {
 		outer := send(send(class("NSAutoreleasePool"), "alloc"), "init")
 		n := ui.NewState(0)
 		bodies := 0
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			bodies++
 			i := n.Get()
 			return ui.VStack(
@@ -421,11 +421,11 @@ func TestHostRenderSoak(t *testing.T) {
 func TestHostRenderPanicInView(t *testing.T) {
 	runOnMain(t, func() error {
 		fail := ui.NewState(false)
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			if !fail.Get() {
 				return ui.Text("ok")
 			}
-			return ui.VStack(ui.SwiftView(func(*ui.Scope) (swiftui.View, error) {
+			return ui.VStack(ui.SwiftView(func(*ui.Scope) (swiftuibind.View, error) {
 				panic("boom in view")
 			}))
 		})

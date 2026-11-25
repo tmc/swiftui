@@ -1,4 +1,4 @@
-//go:build !legacy
+//go:build darwin && arm64
 
 package main
 

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestCommonModifierFitting(t *testing.T) {
@@ -33,18 +33,18 @@ func TestCommonModifierFitting(t *testing.T) {
 		{"control-invalid", ui.Button("Go", nil).ControlSize(ui.ControlSize(-1))},
 	}
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
 		defer lib.Close()
-		results := make(map[string]swiftui.CGSize)
+		results := make(map[string]ui.Size)
 		for _, c := range cases {
-			host, err := ui.NewHost(lib, func() ui.Viewable { return c.view })
+			host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return c.view })
 			if err != nil {
 				return fmt.Errorf("%s: %w", c.name, err)
 			}
-			size, err := host.SizeThatFits(swiftui.CGSize{Width: 154, Height: 100})
+			size, err := host.SizeThatFits(ui.Size{Width: 154, Height: 100})
 			closeErr := host.Close()
 			if err != nil {
 				return fmt.Errorf("%s: %w", c.name, err)
@@ -55,13 +55,13 @@ func TestCommonModifierFitting(t *testing.T) {
 			results[c.name] = size
 			t.Logf("%s %.3fx%.3f", c.name, size.Width, size.Height)
 		}
-		if s := results["frame-unspecified"]; s != (swiftui.CGSize{Width: 40, Height: 20}) {
+		if s := results["frame-unspecified"]; s != (ui.Size{Width: 40, Height: 20}) {
 			return fmt.Errorf("unspecified frame = %v", s)
 		}
-		if s := results["frame-unlimited"]; s != (swiftui.CGSize{Width: 154, Height: 100}) {
+		if s := results["frame-unlimited"]; s != (ui.Size{Width: 154, Height: 100}) {
 			return fmt.Errorf("unlimited frame = %v", s)
 		}
-		if s := results["frame-narrow"]; s != (swiftui.CGSize{Width: 25, Height: 12}) {
+		if s := results["frame-narrow"]; s != (ui.Size{Width: 25, Height: 12}) {
 			return fmt.Errorf("narrow maximum = %v", s)
 		}
 		if results["frame-nan"] != results["frame-unspecified"] || results["image-invalid"] != results["image-medium"] || results["control-invalid"] != results["control-regular"] {

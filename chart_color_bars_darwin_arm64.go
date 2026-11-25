@@ -9,7 +9,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartsbind"
 	"github.com/tmc/swiftui/internal/chartssector"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // StyledCategoryBar is an integer bar styled by its category.
@@ -23,7 +23,7 @@ type StyledCategoryBar struct {
 // Each nonzero annotation appears above its bar. The input is copied.
 func StyledCategoryBarChart(xLabel, yLabel string, bars []StyledCategoryBar, cornerRadius float64) View {
 	bars = slices.Clone(bars)
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsbind.Default()
 		p := chartssector.Default()
 		if err := errors.Join(c.Err(), p.Err()); err != nil {

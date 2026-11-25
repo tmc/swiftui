@@ -14,7 +14,7 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftgo/swiftstring"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 const quickLookPreviewSymbol = "$s7SwiftUI4ViewP011_QuickLook_aB0E05quickE7PreviewyQrAA7BindingVy10Foundation3URLVSgGF"
@@ -73,14 +73,14 @@ var loadQuickLook = sync.OnceValues(func() (quickLookEntry, error) {
 // empty string into item when the user closes it. ConstantBinding(path)
 // supplies a fixed selection.
 func (v View) QuickLookPreview(item Binding[string]) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		base, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		base, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
 		entry, err := loadQuickLook()
 		if err != nil {
-			return nil, fmt.Errorf("pure: Quick Look overlay: %w", err)
+			return nil, fmt.Errorf("swiftui: Quick Look overlay: %w", err)
 		}
 		viewType, err := base.SwiftType()
 		if err != nil {
@@ -117,7 +117,7 @@ func (v View) QuickLookPreview(item Binding[string]) View {
 		hidden := []uintptr{viewType.Pointer(), viewWitness}
 		typ, err := rt.OpaqueType(entry.result, hidden, 0)
 		if err != nil {
-			return nil, fmt.Errorf("pure: Quick Look result metadata: %w", err)
+			return nil, fmt.Errorf("swiftui: Quick Look result metadata: %w", err)
 		}
 		out, err := lib.NewValue(typ, func(dst unsafe.Pointer) error {
 			_, err := quickLookPreviewPlan.Execute(entry.function, uintptr(basePtr), uintptr(dst),
@@ -127,14 +127,14 @@ func (v View) QuickLookPreview(item Binding[string]) View {
 			return err
 		})
 		if err != nil {
-			return nil, fmt.Errorf("pure: Quick Look preview: %w", err)
+			return nil, fmt.Errorf("swiftui: Quick Look preview: %w", err)
 		}
 		s.Track(out)
 		return swiftValue{out}, nil
 	}}
 }
 
-func quickLookBinding(s *Scope, lib *swiftgo.Library, rt *swiftruntime.Runtime, item Binding[string]) (*swiftui.Binding[swiftui.SwiftValue], error) {
+func quickLookBinding(s *Scope, lib *swiftgo.Library, rt *swiftruntime.Runtime, item Binding[string]) (*swiftuibind.Binding[swiftuibind.SwiftValue], error) {
 	elem, err := s.lib.URL().SwiftType()
 	if err != nil {
 		return nil, err
@@ -147,7 +147,7 @@ func quickLookBinding(s *Scope, lib *swiftgo.Library, rt *swiftruntime.Runtime, 
 	if err != nil {
 		return nil, err
 	}
-	get := func() (swiftui.SwiftValue, error) {
+	get := func() (swiftuibind.SwiftValue, error) {
 		return quickLookItem(lib, rt, elem, initURL, item.Get())
 	}
 	seed, err := get()
@@ -155,7 +155,7 @@ func quickLookBinding(s *Scope, lib *swiftgo.Library, rt *swiftruntime.Runtime, 
 		return nil, err
 	}
 	defer seed.SwiftValue().Close()
-	return s.lib.Binding().NewGetSet(swiftui.EscapingValueBuilder[swiftui.SwiftValue]{
+	return s.lib.Binding().NewGetSet(swiftuibind.EscapingValueBuilder[swiftuibind.SwiftValue]{
 		Fallback: seed, BuildOwned: get,
 	}, func(p unsafe.Pointer) error {
 		tag, err := elem.SinglePayloadTag(p, 1)
@@ -181,7 +181,7 @@ func quickLookBinding(s *Scope, lib *swiftgo.Library, rt *swiftruntime.Runtime, 
 	})
 }
 
-func quickLookItem(lib *swiftgo.Library, rt *swiftruntime.Runtime, elem swiftruntime.Type, initURL uintptr, path string) (swiftui.SwiftValue, error) {
+func quickLookItem(lib *swiftgo.Library, rt *swiftruntime.Runtime, elem swiftruntime.Type, initURL uintptr, path string) (swiftuibind.SwiftValue, error) {
 	var value *swiftruntime.ManagedValue
 	var err error
 	if path == "" {
@@ -202,7 +202,7 @@ func quickLookItem(lib *swiftgo.Library, rt *swiftruntime.Runtime, elem swiftrun
 
 func quickLookSome(rt *swiftruntime.Runtime, elem swiftruntime.Type, initURL uintptr, path string) (*swiftruntime.ManagedValue, error) {
 	if strings.IndexByte(path, 0) >= 0 {
-		return nil, fmt.Errorf("pure: Quick Look path contains NUL")
+		return nil, fmt.Errorf("swiftui: Quick Look path contains NUL")
 	}
 	text, err := swiftstring.FromUTF8(path)
 	if err != nil {

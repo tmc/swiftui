@@ -12,7 +12,7 @@ import (
 	"github.com/tmc/swiftui/internal/chartsdomain"
 	"github.com/tmc/swiftui/internal/chartssector"
 	"github.com/tmc/swiftui/internal/chartstraining"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartMatrixCell sets the center and style of one numeric rectangle.
@@ -33,9 +33,9 @@ type ChartMatrixHighlight struct {
 // HalfSize controls both dimensions in data coordinates. Cells are copied.
 func ChartNumericMatrix(xLabel, yLabel string, cells []ChartMatrixCell, halfSize, opacity, cornerRadius float64, highlight ChartMatrixHighlight) View {
 	cells = slices.Clone(cells)
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if !finiteChartCoordinate(halfSize) || halfSize <= 0 {
-			return nil, fmt.Errorf("ui: chart matrix half size must be positive and finite")
+			return nil, fmt.Errorf("swiftui: chart matrix half size must be positive and finite")
 		}
 		c, p, a := chartsbind.Default(), chartssector.Default(), chartstraining.Default()
 		if err := errors.Join(c.Err(), p.Err(), a.Err()); err != nil {
@@ -46,7 +46,7 @@ func ChartNumericMatrix(xLabel, yLabel string, cells []ChartMatrixCell, halfSize
 			var coords [4]*chartsbind.PlottableValue[swiftValue]
 			for i, value := range [4]float64{cell.X - halfSize, cell.X + halfSize, cell.Y - halfSize, cell.Y + halfSize} {
 				if !finiteChartCoordinate(value) {
-					return nil, fmt.Errorf("ui: nonfinite chart matrix coordinate")
+					return nil, fmt.Errorf("swiftui: nonfinite chart matrix coordinate")
 				}
 				label := xLabel
 				if i >= 2 {
@@ -84,7 +84,7 @@ func ChartNumericMatrix(xLabel, yLabel string, cells []ChartMatrixCell, halfSize
 
 func matrixChartHighlight(s *Scope, c *chartsbind.Library, a *chartstraining.Library, xLabel, yLabel string, config ChartMatrixHighlight) (chartsbind.ChartContent, error) {
 	if !finiteChartCoordinate(config.X) || !finiteChartCoordinate(config.Y) {
-		return nil, fmt.Errorf("ui: nonfinite chart matrix highlight")
+		return nil, fmt.Errorf("swiftui: nonfinite chart matrix highlight")
 	}
 	x, err := chartCoordinate(s, c, xLabel, config.X)
 	if err != nil {

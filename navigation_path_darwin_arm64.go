@@ -8,15 +8,15 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // NavigationPath owns a native SwiftUI navigation path. Use it on the macOS
 // main thread, and close it after the stack that observes it has unmounted.
 type NavigationPath struct {
 	mu       sync.Mutex
-	lib      *swiftui.Library
-	value    *swiftui.NavigationPath
+	lib      *swiftuibind.Library
+	value    *swiftuibind.NavigationPath
 	revision *State[uint64]
 }
 
@@ -25,7 +25,7 @@ func NewNavigationPath() (*NavigationPath, error) {
 	if !onAppMainThread() {
 		return nil, ErrMainThread
 	}
-	lib, err := swiftui.Open(swiftgo.WithAutoClose())
+	lib, err := swiftuibind.Open(swiftgo.WithAutoClose())
 	if err != nil {
 		return nil, err
 	}
@@ -47,7 +47,7 @@ func (p *NavigationPath) Append(value string) error {
 		return ErrMainThread
 	}
 	return p.update(func() (bool, error) {
-		s := NewScope(p.lib)
+		s := newScope(p.lib)
 		defer s.Close()
 		id, err := boxSwiftString(s, value)
 		if err != nil {
@@ -126,7 +126,7 @@ func (p *NavigationPath) update(fn func() (bool, error)) error {
 	return err
 }
 
-func (p *NavigationPath) copyValue() (swiftui.SwiftValue, error) {
+func (p *NavigationPath) copyValue() (swiftuibind.SwiftValue, error) {
 	if p == nil {
 		return nil, swiftgo.ErrClosed
 	}
@@ -171,7 +171,7 @@ func (p *NavigationPath) setValue(src unsafe.Pointer) error {
 // NavigationStackPath displays content in a native stack bound to path.
 // SwiftUI writes back stack changes through the binding.
 func NavigationStackPath(path *NavigationPath, content Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if path == nil || path.revision == nil {
 			return nil, swiftgo.ErrClosed
 		}
@@ -185,7 +185,7 @@ func NavigationStackPath(path *NavigationPath, content Viewable) View {
 			return nil, err
 		}
 		defer seed.SwiftValue().Close()
-		wide, err := s.lib.Binding().NewGetSet(swiftui.EscapingValueBuilder[swiftui.SwiftValue]{
+		wide, err := s.lib.Binding().NewGetSet(swiftuibind.EscapingValueBuilder[swiftuibind.SwiftValue]{
 			Fallback: seed, BuildOwned: path.copyValue,
 		}, path.setValue)
 		if err != nil {
@@ -202,7 +202,7 @@ func NavigationStackPath(path *NavigationPath, content Viewable) View {
 			return nil, err
 		}
 		defer binding.Close()
-		stack, err := s.lib.NavigationStack().NewPath(binding, swiftui.ValueBuilder[swiftui.View]{Fallback: root})
+		stack, err := s.lib.NavigationStack().NewPath(binding, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: root})
 		if err != nil {
 			return nil, err
 		}

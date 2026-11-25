@@ -3,12 +3,13 @@
 package swiftui
 
 import (
+	"errors"
 	"fmt"
 	"runtime"
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 	"github.com/tmc/swiftui/internal/workoutkitbind"
 )
 
@@ -19,13 +20,22 @@ type WorkoutPlan struct {
 	lib   *workoutkitbind.Library
 }
 
-// Close releases the plan. It is safe to call on a nil or closed plan.
+// Close releases the plan. Close is idempotent and safe to call on a nil or
+// already-closed plan.
 func (p *WorkoutPlan) Close() error {
-	if p == nil || p.lib == nil {
+	if p == nil || (p.value == nil && p.lib == nil) {
 		return nil
 	}
-	defer p.lib.Close()
-	return p.value.Close()
+	val, lib := p.value, p.lib
+	p.value, p.lib = nil, nil
+	var valErr, libErr error
+	if val != nil {
+		valErr = val.Close()
+	}
+	if lib != nil {
+		libErr = lib.Close()
+	}
+	return errors.Join(valErr, libErr)
 }
 
 // DecodeWorkoutPlan reads bytes produced by WorkoutKit.WorkoutPlan's
@@ -38,7 +48,7 @@ func DecodeWorkoutPlan(data []byte) (*WorkoutPlan, error) {
 	value, err := decodeWorkoutPlan(lib, data)
 	if err != nil {
 		_ = lib.Close()
-		return nil, fmt.Errorf("ui: decode workout plan: %w", err)
+		return nil, fmt.Errorf("swiftui: decode workout plan: %w", err)
 	}
 	return &WorkoutPlan{value: value, lib: lib}, nil
 }
@@ -72,16 +82,16 @@ func copyWorkoutData(lib *workoutkitbind.Library, data []byte) (*workoutkitbind.
 }
 
 // WorkoutPreview returns WorkoutKit's native preview view for plan. A nil
-// plan produces an empty view. The presentation binding is constant true,
-// matching the legacy overlay. The system chooses what renders on macOS.
+// plan produces an empty view. The presentation binding is constant true; the
+// system chooses what renders on macOS.
 func WorkoutPreview(plan *WorkoutPlan) View {
 	if plan == nil {
 		return Empty()
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		v, err := materializeWorkoutPreview(s, plan)
 		if err != nil {
-			return nil, fmt.Errorf("ui: workout preview: %w", err)
+			return nil, fmt.Errorf("swiftui: workout preview: %w", err)
 		}
 		s.Track(v)
 		return swiftValue{v}, nil

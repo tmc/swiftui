@@ -9,7 +9,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartsannotation"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartAnnotationTarget selects the kind of mark to annotate.
@@ -54,7 +54,7 @@ func planIntervalAnnotations(series []CategoryIntervalSeries, annotations []Char
 	seen := make(map[[2]int]bool)
 	for i, a := range annotations {
 		if a.Series < 0 || a.Series >= len(series) {
-			return nil, fmt.Errorf("ui: chart annotation %d: series %d out of range", i, a.Series)
+			return nil, fmt.Errorf("swiftui: chart annotation %d: series %d out of range", i, a.Series)
 		}
 		row := series[a.Series]
 		var count, mark int
@@ -64,20 +64,20 @@ func planIntervalAnnotations(series []CategoryIntervalSeries, annotations []Char
 		case ChartAnnotationWhiskerPoint:
 			count, mark = len(row.Whiskers), len(row.Ranges)+4*a.Index+3
 		default:
-			return nil, fmt.Errorf("ui: chart annotation %d: unknown target %d", i, a.Target)
+			return nil, fmt.Errorf("swiftui: chart annotation %d: unknown target %d", i, a.Target)
 		}
 		if a.Index < 0 || a.Index >= count {
-			return nil, fmt.Errorf("ui: chart annotation %d: mark index %d out of range", i, a.Index)
+			return nil, fmt.Errorf("swiftui: chart annotation %d: mark index %d out of range", i, a.Index)
 		}
 		if a.Placement > ChartAnnotationLeading {
-			return nil, fmt.Errorf("ui: chart annotation %d: unknown placement %d", i, a.Placement)
+			return nil, fmt.Errorf("swiftui: chart annotation %d: unknown placement %d", i, a.Placement)
 		}
 		if !finiteChartCoordinate(a.OffsetX) || !finiteChartCoordinate(a.OffsetY) {
-			return nil, fmt.Errorf("ui: chart annotation %d: offsets must be finite", i)
+			return nil, fmt.Errorf("swiftui: chart annotation %d: offsets must be finite", i)
 		}
 		key := [2]int{a.Series, mark}
 		if seen[key] {
-			return nil, fmt.Errorf("ui: chart annotation %d: duplicate mark target", i)
+			return nil, fmt.Errorf("swiftui: chart annotation %d: duplicate mark target", i)
 		}
 		seen[key] = true
 		plan[a.Series] = append(plan[a.Series], chartMarkAnnotation{mark: mark, annotation: a})
@@ -91,8 +91,8 @@ func annotateIntervalMark(s *Scope, charts *chartsbind.Library, mark chartsbind.
 		position = AnnotationLeading
 	}
 	font := Text(spec.Text).Font(FontCaption2)
-	text := View{build: func(s *Scope) (swiftui.View, error) {
-		v, err := font.Materialize(s)
+	text := View{build: func(s *Scope) (swiftuibind.View, error) {
+		v, err := font.materialize(s)
 		if err != nil {
 			return nil, err
 		}

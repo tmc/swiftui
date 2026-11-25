@@ -5,7 +5,7 @@ package swiftui
 import (
 	"fmt"
 
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Glass describes a Liquid Glass effect. The zero value is regular glass.
@@ -45,8 +45,8 @@ func (g Glass) Interactive(enabled bool) Glass {
 	return g
 }
 
-func (g Glass) materialize(s *Scope) (*swiftui.Glass, error) {
-	var value *swiftui.Glass
+func (g Glass) materialize(s *Scope) (*swiftuibind.Glass, error) {
+	var value *swiftuibind.Glass
 	kind := s.lib.Glass()
 	switch g.variant {
 	case GlassVariantClear:
@@ -116,20 +116,20 @@ func (v View) GlassEffectShape(shape GlassShape, cornerRadius float64) View {
 
 // GlassEffectIn applies g using shape. Only a rounded rectangle uses cornerRadius.
 func (v View) GlassEffectIn(g Glass, shape GlassShape, cornerRadius float64) View {
-	return glassView(v, "GlassEffect", func(s *Scope, base *swiftui.AnyView) (swiftui.View, error) {
+	return glassView(v, "GlassEffect", func(s *Scope, base *swiftuibind.AnyView) (swiftuibind.View, error) {
 		value, err := g.materialize(s)
 		if err != nil {
 			return nil, err
 		}
 		var resolved interface {
-			swiftui.ShapeProtocol
+			swiftuibind.ShapeProtocol
 			Close() error
 		}
 		switch shape {
 		case GlassShapeRoundedRectangle:
-			resolved = s.lib.RoundedRectangle().NewCornerRadius(cornerRadius, swiftui.RoundedCornerStyleContinuous)
+			resolved = s.lib.RoundedRectangle().NewCornerRadius(cornerRadius, swiftuibind.RoundedCornerStyleContinuous)
 		case GlassShapeCapsule:
-			resolved = s.lib.Capsule().NewStyle(swiftui.RoundedCornerStyleContinuous)
+			resolved = s.lib.Capsule().NewStyle(swiftuibind.RoundedCornerStyleContinuous)
 		case GlassShapeCircle:
 			resolved = s.lib.Circle().New()
 		default:
@@ -150,8 +150,8 @@ func (v View) GlassEffectIn(g Glass, shape GlassShape, cornerRadius float64) Vie
 
 // GlassEffectTransition sets how the glass effect appears and disappears.
 func (v View) GlassEffectTransition(kind GlassEffectTransitionKind) View {
-	return glassView(v, "GlassEffectTransition", func(s *Scope, base *swiftui.AnyView) (swiftui.View, error) {
-		var transition *swiftui.GlassEffectTransition
+	return glassView(v, "GlassEffectTransition", func(s *Scope, base *swiftuibind.AnyView) (swiftuibind.View, error) {
+		var transition *swiftuibind.GlassEffectTransition
 		values := s.lib.GlassEffectTransition()
 		switch kind {
 		case GlassEffectTransitionMatchedGeometry:
@@ -190,8 +190,8 @@ func GlassEffectContainerSpaced(spacing float64, content Viewable) View {
 	if !(spacing < 0) {
 		space = &spacing
 	}
-	return glassView(v, "GlassEffectContainer", func(s *Scope, base *swiftui.AnyView) (swiftui.View, error) {
-		out, err := s.lib.GlassEffectContainer().NewSpacingContent(space, swiftui.ValueBuilder[*swiftui.AnyView]{Fallback: base})
+	return glassView(v, "GlassEffectContainer", func(s *Scope, base *swiftuibind.AnyView) (swiftuibind.View, error) {
+		out, err := s.lib.GlassEffectContainer().NewSpacingContent(space, swiftuibind.ValueBuilder[*swiftuibind.AnyView]{Fallback: base})
 		if err != nil {
 			return nil, err
 		}
@@ -202,7 +202,7 @@ func GlassEffectContainerSpaced(spacing float64, content Viewable) View {
 
 // GlassButtonStyle applies a Liquid Glass button style configured by g.
 func (v View) GlassButtonStyle(g Glass) View {
-	return glassView(v, "GlassButtonStyle", func(s *Scope, base *swiftui.AnyView) (swiftui.View, error) {
+	return glassView(v, "GlassButtonStyle", func(s *Scope, base *swiftuibind.AnyView) (swiftuibind.View, error) {
 		value, err := g.materialize(s)
 		if err != nil {
 			return nil, err
@@ -223,7 +223,7 @@ func (v View) GlassButtonStyle(g Glass) View {
 
 // GlassProminentButtonStyle applies SwiftUI's prominent Liquid Glass style.
 func (v View) GlassProminentButtonStyle() View {
-	return glassView(v, "GlassProminentButtonStyle", func(s *Scope, base *swiftui.AnyView) (swiftui.View, error) {
+	return glassView(v, "GlassProminentButtonStyle", func(s *Scope, base *swiftuibind.AnyView) (swiftuibind.View, error) {
 		style := s.lib.GlassProminentButtonStyle().GlassProminent()
 		if style == nil {
 			return nil, s.valueError()
@@ -238,20 +238,20 @@ func (v View) GlassProminentButtonStyle() View {
 	})
 }
 
-func glassView(v View, name string, build func(*Scope, *swiftui.AnyView) (swiftui.View, error)) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+func glassView(v View, name string, build func(*Scope, *swiftuibind.AnyView) (swiftuibind.View, error)) View {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
 		base, err := s.lib.AnyView().New(inner)
 		if err != nil {
-			return nil, fmt.Errorf("ui: %s content: %w", name, err)
+			return nil, fmt.Errorf("swiftui: %s content: %w", name, err)
 		}
 		s.Track(base)
 		out, err := build(s, base)
 		if err != nil {
-			return nil, fmt.Errorf("ui: %s: %w", name, err)
+			return nil, fmt.Errorf("swiftui: %s: %w", name, err)
 		}
 		return out, nil
 	}}

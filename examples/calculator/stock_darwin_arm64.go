@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !legacy
+//go:build darwin && arm64
 
 // Command calculator demonstrates a working calculator app built with SwiftUI from Go.
 //
@@ -9,8 +9,6 @@
 // Usage:
 //
 //	go run .
-//
-// The legacy bridge remains available with go run -tags legacy .
 package main
 
 import (

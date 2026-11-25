@@ -2,7 +2,7 @@
 
 //go:build darwin && arm64
 
-package swiftui
+package swiftuibind
 
 import (
 	"errors"

@@ -34,7 +34,7 @@ func TestGlassHosted(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			runOnMain(t, func() error {
-				host, err := ui.NewHost(nil, func() ui.Viewable { return tc.view })
+				host, err := ui.NewHost(func() ui.Viewable { return tc.view })
 				if err != nil {
 					return err
 				}

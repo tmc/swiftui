@@ -8,8 +8,8 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftui/internal/chartsbind"
-	foundationdatebind "github.com/tmc/swiftui/internal/foundationdatebind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/foundationdatebind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestChart3DDateMetadata(t *testing.T) {
@@ -18,7 +18,7 @@ func TestChart3DDateMetadata(t *testing.T) {
 		t.Fatal(err)
 	}
 	lib := charts.SwiftLibrary()
-	s := NewScope(swiftui.Default())
+	s := newScope(swiftuibind.Default())
 	defer s.Close()
 	lower := time.UnixMilli(1_700_000_000_123)
 	upper := time.UnixMilli(1_700_086_400_456)

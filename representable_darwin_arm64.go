@@ -16,7 +16,7 @@ import (
 	"github.com/tmc/swiftgo/swiftmainloop"
 	"github.com/tmc/swiftgo/swiftproto"
 	"github.com/tmc/swiftgo/swiftruntime"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // NativeViewCallbacks configures an AppKit view hosted by SwiftUI. SwiftUI
@@ -48,10 +48,10 @@ var nativeViewABI = sync.OnceValues(newNativeViewABI)
 // subclass. Call NewNativeView, render, Err and Close on the macOS main thread.
 func NewNativeView[T ~uintptr](cb NativeViewCallbacks[T]) (*NativeView, error) {
 	if cb.Make == nil {
-		return nil, fmt.Errorf("pure: native view requires a make callback")
+		return nil, fmt.Errorf("swiftui: native view requires a make callback")
 	}
 	if !swiftmainloop.OnMainThread() {
-		return nil, fmt.Errorf("pure: native view must be constructed on the macOS main thread")
+		return nil, fmt.Errorf("swiftui: native view: %w", ErrMainThread)
 	}
 	if _, err := nativeViewABI(); err != nil {
 		return nil, err
@@ -74,7 +74,7 @@ func NewNativeView[T ~uintptr](cb NativeViewCallbacks[T]) (*NativeView, error) {
 }
 
 func (v *NativeView) view() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if v.closed {
 			return nil, swiftgo.ErrClosed
 		}
@@ -123,7 +123,7 @@ func (v *NativeView) Close() error {
 		return nil
 	}
 	if len(v.mounted) != 0 {
-		return fmt.Errorf("pure: native view is still mounted")
+		return fmt.Errorf("swiftui: native view is still mounted")
 	}
 	v.closed = true
 	nativeViews.Delete(v.id)
@@ -143,7 +143,7 @@ func newNativeViewABI() (*representableABI, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := rt.Load(swiftui.DefaultImage); err != nil {
+	if err := rt.Load(swiftuibind.DefaultImage); err != nil {
 		return nil, err
 	}
 	intType, err := rt.TypeByMangledName("Si")
@@ -163,7 +163,7 @@ func newNativeViewABI() (*representableABI, error) {
 	idOffset, okID := st.FieldOffset("id")
 	revisionOffset, okRevision := st.FieldOffset("revision")
 	if !okID || !okRevision {
-		return nil, fmt.Errorf("pure: native view metadata has missing field offsets")
+		return nil, fmt.Errorf("swiftui: native view metadata has missing field offsets")
 	}
 	r := &representableABI{typ: st.Type(), idOffset: idOffset, revisionOffset: revisionOffset}
 	var symbolErr error
@@ -203,7 +203,7 @@ func newNativeViewABI() (*representableABI, error) {
 		Witnesses: []swiftproto.Witness{
 			swiftproto.AssociatedConformanceWitness(reqBodyConf, neverWT),
 			swiftproto.AssociatedTypeSymbolicWitness(reqBodyType, neverMn, ""),
-			swiftproto.MethodWitness(reqBody, func(*swiftproto.Frame) { panic("pure: invoked native view body") }),
+			swiftproto.MethodWitness(reqBody, func(*swiftproto.Frame) { panic("swiftui: invoked native view body") }),
 			swiftproto.MethodWitness(reqGraph, r.forwardGraph(makeGraph)),
 			swiftproto.MethodWitness(reqGraphList, r.forwardGraph(makeGraphList)),
 		},
@@ -230,16 +230,19 @@ func newNativeViewABI() (*representableABI, error) {
 	}
 	r.context, err = rt.InstantiateGeneric(contextType, r.typ.Pointer(), r.child.WitnessTable())
 	if err != nil {
-		return nil, fmt.Errorf("pure: instantiate representable context: %w", err)
+		return nil, fmt.Errorf("swiftui: instantiate representable context: %w", err)
 	}
 	return r, nil
 }
 
+// forwardGraph forwards a SwiftUI NSViewRepresentable graph witness directly to
+// SwiftUI's default implementation. Witness callbacks cannot return an error
+// across the FFI boundary, so an unrecoverable dispatch failure panics.
 func (r *representableABI) forwardGraph(callee uintptr) func(*swiftproto.Frame) {
 	return func(f *swiftproto.Frame) {
 		args := [7]uintptr{f.X[0], f.X[1], f.X[2], r.child.WitnessTable()}
 		if _, _, _, _, err := swiftcall.CallIndirect(callee, f.Self, f.Ret, &args, 4); err != nil {
-			panic(err)
+			panic(fmt.Errorf("swiftui: representable forwardGraph: %w", err))
 		}
 	}
 }
@@ -293,13 +296,13 @@ func (r *representableABI) make(f *swiftproto.Frame) {
 		if obj != 0 {
 			obj.Send(objc.RegisterName("release"))
 		}
-		owner.fail(fmt.Errorf("pure: make callback did not return an NSView"))
+		owner.fail(fmt.Errorf("swiftui: make callback did not return an NSView"))
 		r.empty(f)
 		return
 	}
 	if owner.mounted[obj] {
 		obj.Send(objc.RegisterName("release"))
-		owner.fail(fmt.Errorf("pure: make callback returned an already mounted view"))
+		owner.fail(fmt.Errorf("swiftui: make callback returned an already mounted view"))
 		r.empty(f)
 		return
 	}

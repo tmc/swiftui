@@ -18,7 +18,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftclosure"
 	pure "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 type avkitTime struct {
@@ -35,20 +35,20 @@ func TestVideoPlayerEmpty(t *testing.T) {
 			return err
 		}
 		defer player.Close()
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
 		defer lib.Close()
 		s := pure.NewScope(lib)
 		defer s.Close()
-		if _, err := pure.ZStack(player).FrameSize(320, 200).Materialize(s); err != nil {
+		if _, err := pure.MaterializeView(pure.ZStack(player).FrameSize(320, 200), s); err != nil {
 			return err
 		}
 		if err := player.Close(); err != nil {
 			return err
 		}
-		if _, err := pure.ZStack(player).FrameSize(320, 200).Materialize(s); !errors.Is(err, swiftgo.ErrClosed) {
+		if _, err := pure.MaterializeView(pure.ZStack(player).FrameSize(320, 200), s); !errors.Is(err, swiftgo.ErrClosed) {
 			return fmt.Errorf("materializing closed player returned %v", err)
 		}
 		return nil
@@ -87,7 +87,7 @@ func testVideoNative(path string) error {
 	}
 	defer purego.Dlclose(foundation)
 	// Load SwiftUI (and AppKit) before class lookups, following the window host.
-	bindings, err := swiftui.Open()
+	bindings, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -126,7 +126,7 @@ func testVideoNative(path string) error {
 	return nil
 }
 
-func exerciseVideoView(lib *swiftui.Library, player objc.ID) (err error) {
+func exerciseVideoView(lib *swiftuibind.Library, player objc.ID) (err error) {
 	var marker objc.ID
 	overlay, err := pure.NewNativeView(pure.NativeViewCallbacks[objc.ID]{
 		Make: func() (objc.ID, error) {
@@ -147,7 +147,7 @@ func exerciseVideoView(lib *swiftui.Library, player objc.ID) (err error) {
 	}
 	defer func() { err = errors.Join(err, video.Close()) }()
 	show := pure.NewState(true)
-	host, err := pure.NewHost(lib, func() pure.Viewable {
+	host, err := pure.NewHostWithLib(lib, func() pure.Viewable {
 		if show.Get() {
 			return pure.ZStack(video).FrameSize(320, 200)
 		}

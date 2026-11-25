@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math"
 
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // TableColumnSpec describes one column in the curated [Table] layout.
@@ -47,8 +47,8 @@ func Table(rows int, columns ...TableColumnSpec) View {
 }
 
 func stretchTableCell(cell View) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		value, err := cell.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		value, err := cell.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -59,7 +59,7 @@ func stretchTableCell(cell View) View {
 		limit := math.Inf(1)
 		out, err := s.lib.FrameMinWidth(value, nil, nil, &limit, nil, nil, nil, center)
 		if err != nil {
-			return nil, fmt.Errorf("pure: table cell frame: %w", err)
+			return nil, fmt.Errorf("swiftui: table cell frame: %w", err)
 		}
 		s.Track(out)
 		return out, nil

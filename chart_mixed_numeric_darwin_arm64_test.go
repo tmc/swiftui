@@ -20,7 +20,7 @@ func TestChartCoordinateTypes(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer charts.Close()
-	scope := NewScope(lib)
+	scope := newScope(lib)
 	defer scope.Close()
 
 	// This coordinate cannot be represented exactly by a float64.

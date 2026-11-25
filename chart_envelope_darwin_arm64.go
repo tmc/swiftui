@@ -11,7 +11,7 @@ import (
 	"github.com/tmc/swiftui/internal/chartsbind"
 	"github.com/tmc/swiftui/internal/chartsdomain"
 	"github.com/tmc/swiftui/internal/chartstrainingaxis"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartEnvelope describes a numeric whisker and interquartile box for a category.
@@ -25,7 +25,7 @@ type ChartEnvelope struct {
 func CategoryEnvelopeChart(rows []ChartEnvelope, reference ChartVerticalReference, annotation View) View {
 	rows = slices.Clone(rows)
 	reference.Dash = slices.Clone(reference.Dash)
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsbind.Default()
 		if err := c.Err(); err != nil {
 			return nil, err
@@ -35,7 +35,7 @@ func CategoryEnvelopeChart(rows []ChartEnvelope, reference ChartVerticalReferenc
 			if !finiteChartCoordinate(row.Minimum) || !finiteChartCoordinate(row.Lower) ||
 				!finiteChartCoordinate(row.Upper) || !finiteChartCoordinate(row.Maximum) ||
 				row.Minimum > row.Lower || row.Lower > row.Upper || row.Upper > row.Maximum {
-				return nil, fmt.Errorf("ui: invalid chart envelope for %q", row.Category)
+				return nil, fmt.Errorf("swiftui: invalid chart envelope for %q", row.Category)
 			}
 			mark, err := envelopeMark(s, c, row)
 			if err != nil {
@@ -123,7 +123,7 @@ func envelopeMark(s *Scope, c *chartsbind.Library, row ChartEnvelope) (chartsbin
 // axis, with 50-second X ticks displayed in milliseconds.
 func (v View) ChartEnvelopeAxes(categories []string) View {
 	categories = slices.Clone(categories)
-	categoriesView := View{build: func(s *Scope) (swiftui.View, error) {
+	categoriesView := View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsdomain.Default()
 		if err := c.Err(); err != nil {
 			return nil, err
@@ -155,7 +155,7 @@ func (v View) ChartEnvelopeAxes(categories []string) View {
 }
 
 func envelopeAxis(v View, x bool) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsaxis.Default()
 		if err := c.Err(); err != nil {
 			return nil, err
@@ -195,7 +195,7 @@ func envelopeAxis(v View, x bool) View {
 					return swiftValue{}, err
 				}
 				if !ok {
-					return swiftValue{}, fmt.Errorf("ui: expected a numeric latency axis tick")
+					return swiftValue{}, fmt.Errorf("swiftui: expected a numeric latency axis tick")
 				}
 				return envelopeNumericLabel(c, fmt.Sprintf("%.0f ms", n*1000))
 			}

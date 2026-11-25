@@ -14,7 +14,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // MenuBarConfig describes an AppKit status item and its optional popover.
@@ -103,11 +103,11 @@ func validateMenuBar(config *MenuBarConfig) error {
 		return nil
 	}
 	if strings.ContainsRune(config.Label, 0) || strings.ContainsRune(config.SystemImage, 0) {
-		return fmt.Errorf("pure: status label or symbol contains NUL")
+		return fmt.Errorf("swiftui: status label or symbol contains NUL")
 	}
 	if config.Width < 0 || math.IsNaN(config.Width) || math.IsInf(config.Width, 0) ||
 		math.IsNaN(config.Height) || math.IsInf(config.Height, 0) {
-		return fmt.Errorf("pure: invalid status popover dimensions")
+		return fmt.Errorf("swiftui: invalid status popover dimensions")
 	}
 	return nil
 }
@@ -160,7 +160,7 @@ func registerStatusTarget() (objc.Class, error) {
 	})
 }
 
-func newStatusItem(app objc.ID, lib *swiftui.Library, config MenuBarConfig) (_ *statusItem, err error) {
+func newStatusItem(app objc.ID, lib *swiftuibind.Library, config MenuBarConfig) (_ *statusItem, err error) {
 	s := &statusItem{app: app, pending: make(map[uintptr]struct{})}
 	ready := false
 	defer func() {
@@ -173,12 +173,12 @@ func newStatusItem(app objc.ID, lib *swiftui.Library, config MenuBarConfig) (_ *
 	const variableLength = -1.0 // NSVariableStatusItemLength
 	s.item = s.bar.Send(sel("statusItemWithLength:"), float64(variableLength))
 	if s.item == 0 {
-		return nil, fmt.Errorf("pure: create AppKit status item")
+		return nil, fmt.Errorf("swiftui: create AppKit status item")
 	}
 	s.item.Send(sel("retain"))
 	s.button = s.item.Send(sel("button"))
 	if s.button == 0 {
-		return nil, fmt.Errorf("pure: AppKit status item returned no button")
+		return nil, fmt.Errorf("swiftui: AppKit status item returned no button")
 	}
 	s.update(config.Label, &config.SystemImage, MenuBarLabelStyle{})
 
@@ -192,7 +192,7 @@ func newStatusItem(app objc.ID, lib *swiftui.Library, config MenuBarConfig) (_ *
 		}
 		s.target = objc.ID(class).Send(sel("new"))
 		if s.target == 0 {
-			return nil, fmt.Errorf("pure: create AppKit status item target")
+			return nil, fmt.Errorf("swiftui: create AppKit status item target")
 		}
 		statusTargets[s.target] = s
 		s.button.Send(sel("setTarget:"), s.target)
@@ -204,7 +204,7 @@ func newStatusItem(app objc.ID, lib *swiftui.Library, config MenuBarConfig) (_ *
 	return s, nil
 }
 
-func (s *statusItem) buildPopover(lib *swiftui.Library, config MenuBarConfig) error {
+func (s *statusItem) buildPopover(lib *swiftuibind.Library, config MenuBarConfig) error {
 	width := config.Width
 	if width == 0 {
 		width = 320
@@ -215,7 +215,7 @@ func (s *statusItem) buildPopover(lib *swiftui.Library, config MenuBarConfig) er
 		fixedHeight = &height
 	}
 	view := config.Content.view().Frame(&width, fixedHeight, AlignCenter)
-	host, err := NewHost(lib, func() Viewable { return view })
+	host, err := newHostWithLib(lib, func() Viewable { return view })
 	if err != nil {
 		return err
 	}
@@ -228,10 +228,10 @@ func (s *statusItem) buildPopover(lib *swiftui.Library, config MenuBarConfig) er
 	if fixedHeight == nil {
 		options := lib.NSHostingSizingOptions().PreferredContentSize()
 		if options == nil {
-			return errors.Join(fmt.Errorf("pure: create popover sizing options"), lib.Err())
+			return errors.Join(fmt.Errorf("swiftui: create popover sizing options"), lib.Err())
 		}
 		defer options.Close()
-		if err := host.Controller().SetSizingOptions(options); err != nil {
+		if err := host.controller().SetSizingOptions(options); err != nil {
 			return err
 		}
 		size, err := host.FittingSize()
@@ -240,7 +240,7 @@ func (s *statusItem) buildPopover(lib *swiftui.Library, config MenuBarConfig) er
 		}
 		height = max(1, size.Height)
 	}
-	controller, err := host.Controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
+	controller, err := host.controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
 		return *(*objc.ID)(ptr), nil
 	})
 	if err != nil {
@@ -250,12 +250,12 @@ func (s *statusItem) buildPopover(lib *swiftui.Library, config MenuBarConfig) er
 	sel := objc.RegisterName
 	s.popover = objc.ID(objc.GetClass("NSPopover")).Send(sel("new"))
 	if s.popover == 0 {
-		return fmt.Errorf("pure: create AppKit status popover")
+		return fmt.Errorf("swiftui: create AppKit status popover")
 	}
 	const transient = 1 // NSPopoverBehaviorTransient
 	s.popover.Send(sel("setBehavior:"), int(transient))
 	s.popover.Send(sel("setContentViewController:"), controller)
-	sendWindowSize()(s.popover, sel("setContentSize:"), swiftui.CGSize{Width: width, Height: height})
+	sendWindowSize()(s.popover, sel("setContentSize:"), swiftuibind.CGSize{Width: width, Height: height})
 	return nil
 }
 

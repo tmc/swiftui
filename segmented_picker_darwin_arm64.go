@@ -6,14 +6,14 @@ import (
 	"errors"
 
 	"github.com/tmc/swiftgo"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 	"github.com/tmc/swiftui/internal/swiftuisegmented"
 )
 
 // SegmentedPicker presents the choices as a native segmented control.
 func SegmentedPicker[T comparable](title string, selection Binding[T], options ...Viewable) View {
 	picker := Picker(title, selection, options...)
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		library := swiftuisegmented.Default()
 		style := library.SegmentedPickerStyle().New()
 		defer style.Close()
@@ -25,7 +25,7 @@ func SegmentedPicker[T comparable](title string, selection Binding[T], options .
 			return nil, err
 		}
 		defer value.Close()
-		view, err := picker.Materialize(s)
+		view, err := picker.materialize(s)
 		if err != nil {
 			return nil, err
 		}

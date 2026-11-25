@@ -12,7 +12,7 @@ import (
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 var trackedSceneDeallocs atomic.Int32
@@ -32,7 +32,7 @@ var trackedSceneClass = sync.OnceValues(func() (objc.Class, error) {
 
 func TestSwiftUISceneViewOptionsAndOwnership(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -54,7 +54,7 @@ func TestSwiftUISceneViewOptionsAndOwnership(t *testing.T) {
 	})
 }
 
-func checkSceneView(lib *swiftui.Library, options int32) error {
+func checkSceneView(lib *swiftuibind.Library, options int32) error {
 	sceneClass, err := trackedSceneClass()
 	if err != nil {
 		return err
@@ -83,7 +83,7 @@ func checkSceneView(lib *swiftui.Library, options int32) error {
 	defer v.Close()
 
 	show := true
-	host, err := ui.NewHost(lib, func() ui.Viewable {
+	host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 		if show {
 			return ui.VStack(ui.Text("SceneKit"), v)
 		}

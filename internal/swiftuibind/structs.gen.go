@@ -2,7 +2,7 @@
 
 //go:build darwin && arm64
 
-package swiftui
+package swiftuibind
 
 // EdgeInsets represents the @frozen Swift SwiftUI.EdgeInsets value struct.
 type EdgeInsets struct {

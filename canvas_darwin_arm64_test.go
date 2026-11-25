@@ -15,16 +15,16 @@ import (
 
 func canvasPass() *ui.CanvasOps {
 	p := ui.NewPath().Move(-4.2, 2.5).Line(22, 28).
-		Quad(31.25, -9, 31, 12.125).Cubic(28, 42, -4, 18, 40, 36).Close().
+		Quad(31.25, -9, 31, 12.125).Cubic(28, 42, -4, 18, 40, 36).CloseSubpath().
 		Arc(48, 30, 10, -2.4, 0.7, false).
 		Rect(50, -1, 12, 19).Ellipse(55, 29, 11, 40)
 	return ui.NewCanvasOps().
 		Clip(ui.NewPath().Rect(-2, -3, 74.5, 63)).
 		Translate(4, 6).Scale(1.06, 0.92).Rotate(-0.04).
 		Opacity(0.625).
-		Fill(p, ui.CanvasColor{R: 0.8, G: 0.15, B: 0.2, A: 0.45}).
-		Stroke(p, ui.CanvasColor{R: 0.1, G: 0.2, B: 0.9, A: 0.8}, 2.25, []float64{4, 2.125, 3}).
-		Text("cañón 🏔️", 38, 17, ui.CanvasColor{R: 0.6, G: 0.2, B: 0.1, A: 1}, 17.5, ui.TextAnchorCenter)
+		Fill(p, ui.RGBA{Red: 0.8, Green: 0.15, Blue: 0.2, Alpha: 0.45}).
+		Stroke(p, ui.RGBA{Red: 0.1, Green: 0.2, Blue: 0.9, Alpha: 0.8}, 2.25, []float64{4, 2.125, 3}).
+		Text("cañón 🏔️", 38, 17, ui.RGBA{Red: 0.6, Green: 0.2, Blue: 0.1, Alpha: 1}, 17.5, ui.TextAnchorCenter)
 }
 
 func TestCanvasRendersAndPublishes(t *testing.T) {
@@ -118,7 +118,7 @@ func TestCanvasStateMarksHostDirty(t *testing.T) {
 	runOnMain(t, func() error {
 		state := ui.NewCanvasState(canvasPass())
 		view := ui.Canvas(state, 83, 68)
-		host, err := ui.NewHost(nil, func() ui.Viewable { return view })
+		host, err := ui.NewHost(func() ui.Viewable { return view })
 		if err != nil {
 			return err
 		}

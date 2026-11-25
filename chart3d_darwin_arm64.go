@@ -11,7 +11,7 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftclosure"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // PointChart3D builds a native Charts chart with one point. It requires
@@ -97,24 +97,24 @@ func materializeSurface3D(s *Scope, charts *chartsbind.Library, xLabel, yLabel, 
 }
 
 func chart3D(content func(*Scope, *chartsbind.Library) (swiftValue, error)) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		charts := chartsbind.Default()
 		if err := charts.Err(); err != nil {
-			return nil, fmt.Errorf("ui: open Charts: %w", err)
+			return nil, fmt.Errorf("swiftui: open Charts: %w", err)
 		}
 		mark, err := content(s, charts)
 		if err != nil {
-			return nil, fmt.Errorf("ui: Chart3D content: %w", err)
+			return nil, fmt.Errorf("swiftui: Chart3D content: %w", err)
 		}
 		s.Track(mark.Value)
 		chart, err := charts.Chart3D().NewContent(chartsbind.ValueBuilder[swiftValue]{Fallback: mark})
 		if err != nil {
-			return nil, fmt.Errorf("ui: Chart3D: %w", err)
+			return nil, fmt.Errorf("swiftui: Chart3D: %w", err)
 		}
 		s.Track(chart)
 		value, err := copyChartValue(s.lib.SwiftLibrary(), chart.SwiftValue())
 		if err != nil {
-			return nil, fmt.Errorf("ui: Chart3D view: %w", err)
+			return nil, fmt.Errorf("swiftui: Chart3D view: %w", err)
 		}
 		s.Track(value)
 		return swiftValue{value}, nil

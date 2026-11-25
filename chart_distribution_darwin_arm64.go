@@ -9,7 +9,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartsbind"
 	"github.com/tmc/swiftui/internal/chartssector"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // CategoryRuleStyle describes a vertical rule and optional annotation.
@@ -30,9 +30,9 @@ func CategoryDistributionChart(xLabel, yLabel string, bars []CategoryBar, color 
 	for i := range rules {
 		rules[i].Dash = slices.Clone(rules[i].Dash)
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if len(bars)+len(rules) == 0 {
-			return Empty().Materialize(s)
+			return Empty().materialize(s)
 		}
 		c, sector := chartsbind.Default(), chartssector.Default()
 		if err := errors.Join(c.Err(), sector.Err()); err != nil {

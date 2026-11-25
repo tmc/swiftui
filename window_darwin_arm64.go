@@ -11,7 +11,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 type windowRender struct {
@@ -35,10 +35,10 @@ var (
 // after locking it to its initial OS thread with runtime.LockOSThread.
 func RunWindow(title string, width, height float64, render func() Viewable) error {
 	if !validWindowSize(width, height) {
-		return fmt.Errorf("pure: invalid window dimensions")
+		return fmt.Errorf("swiftui: invalid window dimensions")
 	}
 	if render == nil {
-		return fmt.Errorf("pure: RunWindow: nil render function")
+		return fmt.Errorf("swiftui: RunWindow: nil render function")
 	}
 	resizable := false
 	return Run(App{Windows: []WindowConfig{{
@@ -52,12 +52,12 @@ func sharedApplication() objc.ID {
 }
 
 type windowFrame struct {
-	Origin swiftui.CGPoint
-	Size   swiftui.CGSize
+	Origin swiftuibind.CGPoint
+	Size   swiftuibind.CGSize
 }
 
 func newConfiguredWindow(config WindowConfig, host *Host) (objc.ID, error) {
-	controller, err := host.Controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
+	controller, err := host.controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
 		return *(*objc.ID)(ptr), nil
 	})
 	if err != nil {
@@ -68,10 +68,10 @@ func newConfiguredWindow(config WindowConfig, host *Host) (objc.ID, error) {
 		if err := host.lib.Err(); err != nil {
 			return 0, err
 		}
-		return 0, fmt.Errorf("pure: create hosting sizing options")
+		return 0, fmt.Errorf("swiftui: create hosting sizing options")
 	}
 	defer options.Close()
-	if err := host.Controller().SetSizingOptions(options); err != nil {
+	if err := host.controller().SetSizingOptions(options); err != nil {
 		return 0, err
 	}
 	const (
@@ -96,14 +96,14 @@ func newConfiguredWindow(config WindowConfig, host *Host) (objc.ID, error) {
 		class = "NSPanel"
 		style |= utilityWindow
 	}
-	size := swiftui.CGSize{Width: config.Width, Height: config.Height}
+	size := swiftuibind.CGSize{Width: config.Width, Height: config.Height}
 	sel := objc.RegisterName
 	window := objc.ID(objc.GetClass(class)).Send(sel("alloc")).Send(
 		sel("initWithContentRect:styleMask:backing:defer:"),
 		windowFrame{Size: size}, style, uint(buffered), false,
 	)
 	if window == 0 {
-		return 0, fmt.Errorf("pure: create AppKit window")
+		return 0, fmt.Errorf("swiftui: create AppKit window")
 	}
 	window.Send(sel("setReleasedWhenClosed:"), false)
 	window.Send(sel("setTitle:"), windowString(config.Title))
@@ -119,13 +119,13 @@ func newConfiguredWindow(config WindowConfig, host *Host) (objc.ID, error) {
 		window.Send(sel("setHidesOnDeactivate:"), true)
 	}
 	if canResize {
-		sendWindowSize()(window, sel("setContentMinSize:"), swiftui.CGSize{Width: min(300, size.Width), Height: min(200, size.Height)})
+		sendWindowSize()(window, sel("setContentMinSize:"), swiftuibind.CGSize{Width: min(300, size.Width), Height: min(200, size.Height)})
 	}
 	return window, nil
 }
 
-var sendWindowSize = sync.OnceValue(func() func(objc.ID, objc.SEL, swiftui.CGSize) {
-	var send func(objc.ID, objc.SEL, swiftui.CGSize)
+var sendWindowSize = sync.OnceValue(func() func(objc.ID, objc.SEL, swiftuibind.CGSize) {
+	var send func(objc.ID, objc.SEL, swiftuibind.CGSize)
 	purego.RegisterLibFunc(&send, purego.RTLD_DEFAULT, "objc_msgSend")
 	return send
 })
@@ -168,7 +168,7 @@ func stopApplicationLoop() {
 	const applicationDefined = 15 // NSEventTypeApplicationDefined
 	event := objc.ID(objc.GetClass("NSEvent")).Send(
 		objc.RegisterName("otherEventWithType:location:modifierFlags:timestamp:windowNumber:context:subtype:data1:data2:"),
-		uint(applicationDefined), swiftui.CGPoint{}, uint(0), float64(0), 0, objc.ID(0), int16(0), 0, 0,
+		uint(applicationDefined), swiftuibind.CGPoint{}, uint(0), float64(0), 0, objc.ID(0), int16(0), 0, 0,
 	)
 	if event != 0 {
 		app.Send(objc.RegisterName("postEvent:atStart:"), event, true)
@@ -178,11 +178,11 @@ func stopApplicationLoop() {
 func openMainQueue() (func(uintptr), error) {
 	queue, err := purego.Dlsym(purego.RTLD_DEFAULT, "_dispatch_main_q")
 	if err != nil {
-		return nil, fmt.Errorf("pure: find main dispatch queue: %w", err)
+		return nil, fmt.Errorf("swiftui: find main dispatch queue: %w", err)
 	}
 	pc, err := purego.Dlsym(purego.RTLD_DEFAULT, "dispatch_async_f")
 	if err != nil {
-		return nil, fmt.Errorf("pure: find dispatch_async_f: %w", err)
+		return nil, fmt.Errorf("swiftui: find dispatch_async_f: %w", err)
 	}
 	var dispatch func(queue, context, callback uintptr)
 	purego.RegisterFunc(&dispatch, pc)
@@ -192,7 +192,7 @@ func openMainQueue() (func(uintptr), error) {
 
 func attachWindowRender(host *Host) (*windowRender, error) {
 	if host.closed.Load() || host.windowRenderID != 0 {
-		return nil, fmt.Errorf("pure: window host is closed or already scheduled")
+		return nil, fmt.Errorf("swiftui: window host is closed or already scheduled")
 	}
 	post, err := mainQueuePost()
 	if err != nil {
@@ -236,7 +236,7 @@ func newDispatchID() (uintptr, error) {
 	for {
 		old := lastDispatchID.Load()
 		if old == uint64(^uintptr(0)) {
-			return 0, fmt.Errorf("pure: main dispatch IDs exhausted")
+			return 0, fmt.Errorf("swiftui: main dispatch IDs exhausted")
 		}
 		if lastDispatchID.CompareAndSwap(old, old+1) {
 			return uintptr(old + 1), nil

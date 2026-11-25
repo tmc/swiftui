@@ -14,7 +14,7 @@ import (
 
 	"github.com/tmc/swiftgo"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 	"github.com/tmc/swiftui/internal/webpagebind"
 )
 
@@ -86,13 +86,13 @@ func TestWebPageBorrowAndHost(t *testing.T) {
 				send(pool, "drain")
 			}
 		}()
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
 		defer lib.Close()
 		view := p.View()
-		host, err := ui.NewHost(lib, func() ui.Viewable {
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 			return ui.VStack(ui.Text("Stock WebKit"), view.FrameSize(200, 100))
 		})
 		if err != nil {
@@ -148,7 +148,7 @@ func TestWebPageBorrowAndHost(t *testing.T) {
 		}
 		scope := ui.NewScope(lib)
 		defer scope.Close()
-		if _, err := view.Materialize(scope); !errors.Is(err, swiftgo.ErrClosed) {
+		if _, err := ui.MaterializeView(view, scope); !errors.Is(err, swiftgo.ErrClosed) {
 			return fmt.Errorf("materialize after close: %v", err)
 		}
 		return nil

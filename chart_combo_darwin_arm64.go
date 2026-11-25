@@ -10,7 +10,7 @@ import (
 	"github.com/tmc/swiftui/internal/chartsdomain"
 	"github.com/tmc/swiftui/internal/chartssector"
 	"github.com/tmc/swiftui/internal/chartstraining"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // CategoryBarLineRow pairs a bar and a line value at one category.
@@ -45,7 +45,7 @@ func CategoryBarLineChart(xLabel, yLabel string, rows []CategoryBarLineRow, styl
 		copy.Dash = slices.Clone(gate.Dash)
 		gate = &copy
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsbind.Default()
 		a := chartstraining.Default()
 		p := chartssector.Default()
@@ -63,7 +63,7 @@ func CategoryBarLineChart(xLabel, yLabel string, rows []CategoryBarLineRow, styl
 		marks := make([]chartsbind.ChartContent, 0, len(rows)*3+1)
 		for _, row := range rows {
 			if !finiteChartCoordinate(row.Bar) || !finiteChartCoordinate(row.LineValue) {
-				return nil, fmt.Errorf("ui: nonfinite bar or line value")
+				return nil, fmt.Errorf("swiftui: nonfinite bar or line value")
 			}
 			x, err := chartCoordinate(s, c, xLabel, row.Category)
 			if err != nil {
@@ -191,7 +191,7 @@ func styleCategoryPoint(s *Scope, c *chartsbind.Library, a *chartstraining.Libra
 
 func makeChartGate(s *Scope, c *chartsbind.Library, a *chartstraining.Library, spec ChartGate) (chartsbind.ChartContent, error) {
 	if !finiteChartCoordinate(spec.Value) {
-		return nil, fmt.Errorf("ui: nonfinite gate value")
+		return nil, fmt.Errorf("swiftui: nonfinite gate value")
 	}
 	y, err := chartCoordinate(s, c, spec.Label, spec.Value)
 	if err != nil {

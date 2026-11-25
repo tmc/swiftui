@@ -8,12 +8,12 @@ import (
 
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestViewMenuMaterialization(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -25,7 +25,7 @@ func TestViewMenuMaterialization(t *testing.T) {
 			ui.MenuView(ui.Label("Options", "ellipsis.circle"), content),
 		} {
 			scope := ui.NewScope(lib)
-			out, err := menu.Materialize(scope)
+			out, err := ui.MaterializeView(menu, scope)
 			if err != nil {
 				scope.Close()
 				return err

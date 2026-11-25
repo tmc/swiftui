@@ -7,11 +7,11 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftgo/swiftclosure"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestChartNumberBindingNativeOptional(t *testing.T) {
-	s := NewScope(swiftui.Default())
+	s := newScope(swiftuibind.Default())
 	defer s.Close()
 	before := swiftclosure.EscapingContextsLive()
 	state := NewState(ChartOptionalNumber{})

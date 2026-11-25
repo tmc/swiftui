@@ -2,11 +2,11 @@
 
 package swiftui
 
-import swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+import "github.com/tmc/swiftui/internal/swiftuibind"
 
 // Circle creates a native SwiftUI circle centered in its layout space.
 func Circle() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		shape := s.lib.Circle().New()
 		if shape == nil {
 			return nil, s.valueError()

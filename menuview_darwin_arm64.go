@@ -8,7 +8,7 @@ import (
 
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftclosure"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Menu creates a SwiftUI dropdown menu with a text label and view content.
@@ -18,7 +18,7 @@ func Menu(label string, content Viewable) View {
 
 // MenuView creates a SwiftUI dropdown menu with a custom label and view content.
 func MenuView(label, content Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c, err := eraseBuilderView(s, content)
 		if err != nil {
 			return nil, err
@@ -82,11 +82,11 @@ func MenuView(label, content Viewable) View {
 	}}
 }
 
-func eraseBuilderView(s *Scope, source Viewable) (*swiftui.AnyView, error) {
+func eraseBuilderView(s *Scope, source Viewable) (*swiftuibind.AnyView, error) {
 	if source == nil {
 		source = Empty()
 	}
-	value, err := source.view().Materialize(s)
+	value, err := source.view().materialize(s)
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func eraseBuilderView(s *Scope, source Viewable) (*swiftui.AnyView, error) {
 	return out, nil
 }
 
-func lendFixedView(value swiftui.SwiftValue) (*swiftclosure.Escaping, error) {
+func lendFixedView(value swiftuibind.SwiftValue) (*swiftclosure.Escaping, error) {
 	typ, err := value.SwiftType()
 	if err != nil {
 		return nil, err

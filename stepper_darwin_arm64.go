@@ -5,16 +5,16 @@ package swiftui
 import (
 	"fmt"
 
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Stepper increments and decrements selection by one within the inclusive
 // bounds. Keep the selection within the bounds when updating it in Go.
 func Stepper(title string, selection Binding[int], min, max int) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		value := selection.Get()
 		if min > max || value < min || value > max {
-			return nil, fmt.Errorf("pure: stepper value %d outside range %d through %d", value, min, max)
+			return nil, fmt.Errorf("swiftui: stepper value %d outside range %d through %d", value, min, max)
 		}
 		var increment, decrement func()
 		if value < max {

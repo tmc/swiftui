@@ -1,5 +1,4 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && arm64
 
 // Command benchview renders a live benchstat comparison window.
 //

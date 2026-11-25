@@ -13,7 +13,7 @@ import (
 func TestPointChart(t *testing.T) {
 	runOnMain(t, func() error {
 		view := ui.VStack(ui.Text("Measurements"), ui.PointChart("Latency milliseconds", 3, "Count", 7).FrameSize(240, 140))
-		host, err := ui.NewHost(nil, func() ui.Viewable { return view })
+		host, err := ui.NewHost(func() ui.Viewable { return view })
 		if err != nil {
 			return err
 		}
@@ -31,7 +31,7 @@ func TestPointChart(t *testing.T) {
 
 func TestPointChartRejectsNonFinite(t *testing.T) {
 	runOnMain(t, func() error {
-		host, err := ui.NewHost(nil, func() ui.Viewable { return ui.PointChart("x", math.NaN(), "y", 7) })
+		host, err := ui.NewHost(func() ui.Viewable { return ui.PointChart("x", math.NaN(), "y", 7) })
 		if err == nil {
 			_ = host.Close()
 			return fmt.Errorf("PointChart accepted NaN")

@@ -10,7 +10,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // NewLocalAuthView returns a Button labelled with reason. Activating it asks
@@ -44,20 +44,20 @@ type localAuthAction struct {
 
 func localAuthView(action *localAuthAction) View {
 	btn := Button(action.reason, action.evaluate)
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if strings.TrimSpace(action.reason) == "" || strings.ContainsRune(action.reason, 0) || !utf8.ValidString(action.reason) {
-			return nil, fmt.Errorf("pure: LocalAuthentication reason must be nonempty UTF-8 without NUL")
+			return nil, fmt.Errorf("swiftui: LocalAuthentication reason must be nonempty UTF-8 without NUL")
 		}
 		if err := loadLocalAuthentication(); err != nil {
-			return nil, fmt.Errorf("pure: load LocalAuthentication: %w", err)
+			return nil, fmt.Errorf("swiftui: load LocalAuthentication: %w", err)
 		}
-		value, err := btn.Materialize(s)
+		value, err := btn.materialize(s)
 		if err != nil {
 			return nil, err
 		}
 		out, err := s.lib.OnDisappear(value, action.cancel)
 		if err != nil {
-			return nil, fmt.Errorf("pure: observe authentication button disappearance: %w", err)
+			return nil, fmt.Errorf("swiftui: observe authentication button disappearance: %w", err)
 		}
 		s.Track(out)
 		return out, nil

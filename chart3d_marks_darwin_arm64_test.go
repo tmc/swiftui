@@ -35,7 +35,7 @@ func TestNativeChart3DMarks(t *testing.T) {
 				view ui.View
 			}{{"red", red}, {"first-color", original}, {"accent", ui.Chart3D(c.mark)}} {
 				view := style.view.FrameSize(240, 180)
-				host, err := ui.NewHost(nil, func() ui.Viewable { return view })
+				host, err := ui.NewHost(func() ui.Viewable { return view })
 				if err != nil {
 					return fmt.Errorf("%s %s: %w", c.name, style.name, err)
 				}

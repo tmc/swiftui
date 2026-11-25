@@ -25,7 +25,7 @@ func TestNativeChart3DIntegerCoordinates(t *testing.T) {
 			{"Z", chart.ChartZIntegerScale(domain, ui.Chart3DScaleAutomatic)},
 			{"mixed", ui.MixedChart3D([]ui.Chart3DMark{mark}, nil)},
 		} {
-			host, err := ui.NewHost(nil, func() ui.Viewable { return row.view.FrameSize(240, 180) })
+			host, err := ui.NewHost(func() ui.Viewable { return row.view.FrameSize(240, 180) })
 			if err != nil {
 				return fmt.Errorf("%s: %w", row.name, err)
 			}
@@ -46,7 +46,7 @@ func TestNativeChart3DIntegerCoordinates(t *testing.T) {
 			chart.ChartXIntegerScale(ui.Chart3DIntegerDomain{Lower: 5, Upper: 1}, ui.Chart3DScaleAutomatic),
 			ui.Chart3D(ui.PointMark3D(y, ui.Chart3DIntegerValue("Y", 2), z)),
 		} {
-			host, err := ui.NewHost(nil, func() ui.Viewable { return view })
+			host, err := ui.NewHost(func() ui.Viewable { return view })
 			if err == nil {
 				_ = host.Close()
 				return fmt.Errorf("accepted an unsupported integer coordinate or domain")

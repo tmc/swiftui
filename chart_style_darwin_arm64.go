@@ -11,7 +11,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftui/internal/chartsdomain"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartSeriesColor maps a series name to a SwiftUI color.
@@ -51,20 +51,20 @@ func withChartSeriesColorsType(chart View, colors []ChartSeriesColor, category b
 	for i, color := range colors {
 		names[i] = color.Name
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsdomain.Default()
 		if err := c.Err(); err != nil {
-			return nil, fmt.Errorf("ui: open Charts scale bindings: %w", err)
+			return nil, fmt.Errorf("swiftui: open Charts scale bindings: %w", err)
 		}
 		lib := c.SwiftLibrary()
 		domain, err := chartCategoryDomain(lib, names)
 		if err != nil {
-			return nil, fmt.Errorf("ui: chart series names: %w", err)
+			return nil, fmt.Errorf("swiftui: chart series names: %w", err)
 		}
 		defer domain.Close()
 		palette, err := chartSeriesPalette(s, lib, colors)
 		if err != nil {
-			return nil, fmt.Errorf("ui: chart series colors: %w", err)
+			return nil, fmt.Errorf("swiftui: chart series colors: %w", err)
 		}
 		defer palette.Close()
 		root, err := erasedChartView(s, lib, chart)
@@ -76,7 +76,7 @@ func withChartSeriesColorsType(chart View, colors []ChartSeriesColor, category b
 		if category {
 			scale := c.ScaleType().Category()
 			if scale == nil {
-				return nil, fmt.Errorf("ui: categorical foreground scale: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
+				return nil, fmt.Errorf("swiftui: categorical foreground scale: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
 			}
 			defer scale.Close()
 			out, err = c.ChartForegroundStyleScale(swiftValue{root}, swiftValue{domain}, swiftValue{palette}, scale)
@@ -84,12 +84,12 @@ func withChartSeriesColorsType(chart View, colors []ChartSeriesColor, category b
 			out, err = c.ChartForegroundStyleScaleDefault(swiftValue{root}, swiftValue{domain}, swiftValue{palette})
 		}
 		if err != nil {
-			return nil, fmt.Errorf("ui: set chart foreground style scale: %w", err)
+			return nil, fmt.Errorf("swiftui: set chart foreground style scale: %w", err)
 		}
 		defer out.Close()
 		result, err := copyChartValue(s.lib.SwiftLibrary(), out.SwiftValue())
 		if err != nil {
-			return nil, fmt.Errorf("ui: styled chart view: %w", err)
+			return nil, fmt.Errorf("swiftui: styled chart view: %w", err)
 		}
 		s.Track(result)
 		return swiftValue{result}, nil

@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !glasslegacy
+//go:build darwin && arm64
 
 // Command glass shows SwiftUI materials over a colorful music-player
 // backdrop. Run it from this directory with go run .

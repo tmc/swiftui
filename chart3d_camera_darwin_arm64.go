@@ -10,7 +10,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // CameraProjection selects the projection of a native three-dimensional chart.
@@ -143,7 +143,7 @@ const (
 )
 
 func chartCameraModifier(view View, symbol string, newOption func(*swiftgo.Library) (*swiftgo.Value, error)) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		charts := chartsbind.Default()
 		if err := charts.Err(); err != nil {
 			return nil, err
@@ -180,7 +180,7 @@ func chartCameraModifier(view View, symbol string, newOption func(*swiftgo.Libra
 }
 
 func erasedChartView(s *Scope, lib *swiftgo.Library, v View) (*swiftgo.Value, error) {
-	root, err := v.Materialize(s)
+	root, err := v.materialize(s)
 	if err != nil {
 		return nil, err
 	}
@@ -192,7 +192,7 @@ func erasedChartView(s *Scope, lib *swiftgo.Library, v View) (*swiftgo.Value, er
 	return copyChartValue(lib, erased.SwiftValue())
 }
 
-func callChartViewModifier(s *Scope, lib *swiftgo.Library, base *swiftgo.Value, plan swiftcall.Plan, domain []uintptr, args func(func([]swiftcall.Arg) error) error) (swiftui.View, error) {
+func callChartViewModifier(s *Scope, lib *swiftgo.Library, base *swiftgo.Value, plan swiftcall.Plan, domain []uintptr, args func(func([]swiftcall.Arg) error) error) (swiftuibind.View, error) {
 	rt, err := lib.Runtime()
 	if err != nil {
 		return nil, err
@@ -229,7 +229,7 @@ func callChartViewModifier(s *Scope, lib *swiftgo.Library, base *swiftgo.Value, 
 		})
 	})
 	if err != nil {
-		return nil, fmt.Errorf("ui: Chart3D modifier: %w", err)
+		return nil, fmt.Errorf("swiftui: Chart3D modifier: %w", err)
 	}
 	defer out.Close()
 	value, err := copyChartValue(s.lib.SwiftLibrary(), out)

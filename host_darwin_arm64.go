@@ -13,7 +13,7 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftasync"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Host owns a SwiftUI [swiftui.NSHostingController] whose root view is a
@@ -30,11 +30,11 @@ import (
 // macOS main thread. [Host.MarkDirty], [Host.Dirty], [Host.BindChan], and
 // [Host.BindStream] are safe for concurrent use from any goroutine.
 type Host struct {
-	lib        *swiftui.Library
-	ownsLib    bool
-	renderFn   func() Viewable
-	root       *GoView
-	controller *swiftui.NSHostingController[*swiftui.AnyView]
+	lib      *swiftuibind.Library
+	ownsLib  bool
+	renderFn func() Viewable
+	root     *GoView
+	ctrl     *swiftuibind.NSHostingController[*swiftuibind.AnyView]
 
 	dirty    atomic.Bool
 	closeMu  sync.Mutex
@@ -46,8 +46,9 @@ type Host struct {
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
 
-	subMu  sync.Mutex
-	unsubs []func()
+	subMu         sync.Mutex
+	unsubs        []func()
+	closeCleanups []func()
 
 	// Outcome of the latest body evaluation; main thread only.
 	windowRenderID uintptr
@@ -57,19 +58,22 @@ type Host struct {
 }
 
 // NewHost creates a [Host] backed by NSHostingController<AnyView> and performs
-// the initial render. If lib is nil, NewHost opens SwiftUI with
-// [swiftgo.WithAutoClose] and closes it when [Host.Close] is called.
+// the initial render.
 // A panic in render propagates to the caller.
 // Call NewHost on the macOS main thread.
-func NewHost(lib *swiftui.Library, render func() Viewable) (*Host, error) {
-	return newHost(lib, render, hostLayout)
+func NewHost(render func() Viewable) (*Host, error) {
+	return newHost(nil, render, hostLayout)
 }
 
 // NewHostForWindow creates a [Host] that measures the initial render and
 // defers AppKit layout until its hosting controller is attached to a window.
 // Use it when embedding a host in a window. Call it on the macOS main thread.
-func NewHostForWindow(lib *swiftui.Library, render func() Viewable) (*Host, error) {
-	return newHost(lib, render, hostMeasure)
+func NewHostForWindow(render func() Viewable) (*Host, error) {
+	return newHost(nil, render, hostMeasure)
+}
+
+func newHostWithLib(lib *swiftuibind.Library, render func() Viewable) (*Host, error) {
+	return newHost(lib, render, hostLayout)
 }
 
 type hostPreparation int
@@ -80,16 +84,16 @@ const (
 	hostDefer
 )
 
-func newHost(lib *swiftui.Library, render func() Viewable, prepare hostPreparation) (*Host, error) {
+func newHost(lib *swiftuibind.Library, render func() Viewable, prepare hostPreparation) (*Host, error) {
 	if render == nil {
-		return nil, fmt.Errorf("pure: NewHost: nil render function")
+		return nil, fmt.Errorf("swiftui: NewHost: nil render function")
 	}
 	ownsLib := false
 	if lib == nil {
 		var err error
-		lib, err = swiftui.Open(swiftgo.WithAutoClose())
+		lib, err = swiftuibind.Open(swiftgo.WithAutoClose())
 		if err != nil {
-			return nil, fmt.Errorf("pure: open SwiftUI: %w", err)
+			return nil, fmt.Errorf("swiftui: open SwiftUI: %w", err)
 		}
 		ownsLib = true
 	}
@@ -110,17 +114,17 @@ func newHost(lib *swiftui.Library, render func() Viewable, prepare hostPreparati
 	}()
 
 	var err error
-	if h.root, err = NewGoView(lib, h.body); err != nil {
+	if h.root, err = newGoViewWithLib(lib, h.body); err != nil {
 		return nil, err
 	}
 	rootAny, err := lib.AnyView().New(h.root)
 	if err != nil {
-		return nil, fmt.Errorf("pure: AnyView.New: %w", err)
+		return nil, fmt.Errorf("swiftui: AnyView.New: %w", err)
 	}
-	h.controller, err = lib.NSHostingController().NewRootView(rootAny)
+	h.ctrl, err = lib.NSHostingController().NewRootView(rootAny)
 	closeErr := rootAny.Close()
 	if err != nil {
-		return nil, fmt.Errorf("pure: NSHostingController.NewRootView: %w", err)
+		return nil, fmt.Errorf("swiftui: NSHostingController.NewRootView: %w", err)
 	}
 	if closeErr != nil {
 		return nil, closeErr
@@ -134,13 +138,22 @@ func newHost(lib *swiftui.Library, render func() Viewable, prepare hostPreparati
 	return h, nil
 }
 
-// Controller returns the underlying SwiftUI NSHostingController for embedding
+// controller returns the underlying SwiftUI NSHostingController for embedding
 // in an AppKit NSWindow or NSViewController hierarchy.
-func (h *Host) Controller() *swiftui.NSHostingController[*swiftui.AnyView] {
+func (h *Host) controller() *swiftuibind.NSHostingController[*swiftuibind.AnyView] {
 	if h == nil {
 		return nil
 	}
-	return h.controller
+	return h.ctrl
+}
+
+// NSView returns the AppKit NSView managed by the host's NSHostingController.
+// Call NSView on the macOS main thread.
+func (h *Host) NSView() (objc.ID, error) {
+	if h == nil || h.closed.Load() || h.ctrl == nil {
+		return 0, swiftgo.ErrClosed
+	}
+	return h.hostingView()
 }
 
 // Err reports an error from the latest SwiftUI body evaluation. SwiftUI can
@@ -202,6 +215,25 @@ func (h *Host) trackSub(unsub func()) {
 	h.subMu.Unlock()
 }
 
+func (h *Host) trackClose(cleanup func()) {
+	if cleanup == nil {
+		return
+	}
+	h.subMu.Lock()
+	h.closeCleanups = append(h.closeCleanups, cleanup)
+	h.subMu.Unlock()
+}
+
+func (h *Host) clearCloseCleanups() {
+	h.subMu.Lock()
+	cleanups := h.closeCleanups
+	h.closeCleanups = nil
+	h.subMu.Unlock()
+	for _, fn := range cleanups {
+		fn()
+	}
+}
+
 func (h *Host) clearSubs() {
 	h.subMu.Lock()
 	unsubs := h.unsubs
@@ -223,7 +255,7 @@ func (h *Host) Render() error {
 	}
 	h.renderMu.Lock()
 	defer h.renderMu.Unlock()
-	if h.closed.Load() || h.controller == nil {
+	if h.closed.Load() || h.ctrl == nil {
 		return swiftgo.ErrClosed
 	}
 
@@ -259,7 +291,7 @@ func (h *Host) flush(layout bool) error {
 	if layout {
 		objc.Send[objc.ID](view, selLayoutSubtreeIfNeeded())
 	} else {
-		_, layoutErr = h.controller.SizeThatFits(swiftui.CGSize{})
+		_, layoutErr = h.ctrl.SizeThatFits(swiftuibind.CGSize{})
 	}
 	return h.renderResult(layoutErr)
 }
@@ -270,7 +302,7 @@ func (h *Host) measureAttached() error {
 	if err := h.renderResult(nil); err != nil {
 		return err
 	}
-	_, err := h.controller.SizeThatFits(swiftui.CGSize{})
+	_, err := h.ctrl.SizeThatFits(swiftuibind.CGSize{})
 	return h.renderResult(err)
 }
 
@@ -289,16 +321,17 @@ func (h *Host) renderResult(layoutErr error) error {
 // body is the root GoView body. It records the outcome for [Host.flush].
 func (h *Host) body(*BodyContext) Viewable {
 	h.bodyErr = nil
+	h.clearSubs()
 	defer h.recordPanic()
 	var root View
 	if v := h.evalRender(); v != nil {
 		root = v.view()
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		defer h.recordPanic()
 		pushRenderTracker(h)
 		defer popRenderTracker()
-		v, err := root.Materialize(s)
+		v, err := root.materialize(s)
 		if err != nil {
 			h.bodyErr = err
 		}
@@ -330,10 +363,10 @@ var (
 
 // hostingView returns the NSHostingController's view.
 func (h *Host) hostingView() (objc.ID, error) {
-	return h.controller.SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
+	return h.ctrl.SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
 		view := objc.Send[objc.ID](objc.ID(*(*uintptr)(ptr)), selView())
 		if view == 0 {
-			return 0, fmt.Errorf("pure: NSHostingController.view returned nil")
+			return 0, fmt.Errorf("swiftui: NSHostingController.view returned nil")
 		}
 		return view, nil
 	})
@@ -342,24 +375,28 @@ func (h *Host) hostingView() (objc.ID, error) {
 // FittingSize returns the ideal intrinsic AppKit fitting size of the hosted
 // root view (via NSHostingController.view.fittingSize). Call on the macOS main
 // thread.
-func (h *Host) FittingSize() (swiftui.CGSize, error) {
-	if h == nil || h.closed.Load() || h.controller == nil {
-		return swiftui.CGSize{}, swiftgo.ErrClosed
+func (h *Host) FittingSize() (Size, error) {
+	if h == nil || h.closed.Load() || h.ctrl == nil {
+		return Size{}, swiftgo.ErrClosed
 	}
 	view, err := h.hostingView()
 	if err != nil {
-		return swiftui.CGSize{}, err
+		return Size{}, err
 	}
-	return objc.Send[swiftui.CGSize](view, selFittingSize()), nil
+	return sizeFromBind(objc.Send[swiftuibind.CGSize](view, selFittingSize())), nil
 }
 
 // SizeThatFits returns the SwiftUI layout size that best fits proposed via
 // NSHostingController.sizeThatFits(in:). Call on the macOS main thread.
-func (h *Host) SizeThatFits(proposed swiftui.CGSize) (swiftui.CGSize, error) {
-	if h == nil || h.closed.Load() || h.controller == nil {
-		return swiftui.CGSize{}, swiftgo.ErrClosed
+func (h *Host) SizeThatFits(proposed Size) (Size, error) {
+	if h == nil || h.closed.Load() || h.ctrl == nil {
+		return Size{}, swiftgo.ErrClosed
 	}
-	return h.controller.SizeThatFits(proposed)
+	sz, err := h.ctrl.SizeThatFits(proposed.toBind())
+	if err != nil {
+		return Size{}, err
+	}
+	return sizeFromBind(sz), nil
 }
 
 // BindChan bridges a Go channel into dst for the lifetime of h. The background
@@ -440,10 +477,11 @@ func (h *Host) Close() error {
 	h.cancel()
 	h.wg.Wait()
 	h.clearSubs()
+	h.clearCloseCleanups()
 
 	h.renderMu.Lock()
-	ctrl, root := h.controller, h.root
-	h.controller, h.root = nil, nil
+	ctrl, root := h.ctrl, h.root
+	h.ctrl, h.root = nil, nil
 	h.renderMu.Unlock()
 
 	var errs []error

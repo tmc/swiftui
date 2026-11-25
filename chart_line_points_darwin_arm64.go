@@ -8,7 +8,7 @@ import (
 
 	"github.com/tmc/swiftui/internal/chartsbind"
 	"github.com/tmc/swiftui/internal/chartstraining"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // LinePointStyle styles a cardinal line and the points along it.
@@ -27,7 +27,7 @@ func StyledLinePointChart(xLabel, yLabel string, points []ChartPoint, style Line
 		copy.Dash = slices.Clone(gate.Dash)
 		gate = &copy
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsbind.Default()
 		a := chartstraining.Default()
 		for _, err := range []error{c.Err(), a.Err()} {
@@ -38,15 +38,15 @@ func StyledLinePointChart(xLabel, yLabel string, points []ChartPoint, style Line
 		marks := make([]chartsbind.ChartContent, 0, 2*len(points)+1)
 		for _, point := range points {
 			if !finiteChartCoordinate(point.Y) {
-				return nil, fmt.Errorf("ui: line chart coordinate must be finite")
+				return nil, fmt.Errorf("swiftui: line chart coordinate must be finite")
 			}
 			x, err := chartCoordinate(s, c, xLabel, point.X)
 			if err != nil {
-				return nil, fmt.Errorf("ui: line chart X: %w", err)
+				return nil, fmt.Errorf("swiftui: line chart X: %w", err)
 			}
 			y, err := chartCoordinate(s, c, yLabel, point.Y)
 			if err != nil {
-				return nil, fmt.Errorf("ui: line chart Y: %w", err)
+				return nil, fmt.Errorf("swiftui: line chart Y: %w", err)
 			}
 			line, err := c.LineMark().NewXY(x, y)
 			if err != nil {

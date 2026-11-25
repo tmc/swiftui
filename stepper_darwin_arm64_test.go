@@ -12,12 +12,12 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestStepperNativeBounds(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -44,14 +44,14 @@ func TestStepperNativeBounds(t *testing.T) {
 	})
 }
 
-func exerciseStepper(lib *swiftui.Library) error {
+func exerciseStepper(lib *swiftuibind.Library) error {
 	count := ui.NewState(1)
 	setters := 0
 	control := ui.Stepper("Count", ui.NewBinding(count.Get, func(value int) {
 		setters++
 		count.Set(value)
 	}), 1, 3)
-	host, err := ui.NewHost(lib, func() ui.Viewable { return control.FrameSize(240, 80) })
+	host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return control.FrameSize(240, 80) })
 	if err != nil {
 		return err
 	}

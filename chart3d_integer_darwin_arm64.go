@@ -28,7 +28,7 @@ func (v View) ChartZIntegerScale(domain Chart3DIntegerDomain, scale Chart3DScale
 
 func (d Chart3DIntegerDomain) materialize(lib *swiftgo.Library) (*swiftgo.Value, uintptr, error) {
 	if d.Lower > d.Upper {
-		return nil, 0, fmt.Errorf("ui: invalid chart domain [%d, %d]", d.Lower, d.Upper)
+		return nil, 0, fmt.Errorf("swiftui: invalid chart domain [%d, %d]", d.Lower, d.Upper)
 	}
 	return materializeChart3DScaleDomain(lib, "SNySiG", d.Lower, d.Upper)
 }

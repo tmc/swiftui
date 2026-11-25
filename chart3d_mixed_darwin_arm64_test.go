@@ -10,12 +10,12 @@ import (
 
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestNativeMixedChart3D(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -58,7 +58,7 @@ func TestNativeMixedChart3D(t *testing.T) {
 		// materialized chart and its callback intact.
 		marks[1] = ui.RectangleMark3D(p("X", 1), p("Y", 2), p("Z", 3))
 		surface.Function = nil
-		host, err := ui.NewHost(lib, func() ui.Viewable { return mixed.FrameSize(240, 180) })
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return mixed.FrameSize(240, 180) })
 		if err != nil {
 			return err
 		}

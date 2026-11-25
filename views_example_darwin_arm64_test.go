@@ -28,7 +28,7 @@ func Example() {
 	}
 
 	onMainThread(func() {
-		host, err := ui.NewHost(nil, render)
+		host, err := ui.NewHost(render)
 		if err != nil {
 			fmt.Println("error:", err)
 			return

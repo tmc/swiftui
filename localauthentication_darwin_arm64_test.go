@@ -10,7 +10,7 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo/swiftclosure"
 	pure "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestLocalAuthInvalidatedContext(t *testing.T) {
@@ -38,7 +38,7 @@ func TestLocalAuthInvalidatedContext(t *testing.T) {
 
 func TestLocalAuthRejectsInvalidReason(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -46,7 +46,7 @@ func TestLocalAuthRejectsInvalidReason(t *testing.T) {
 		s := pure.NewScope(lib)
 		defer s.Close()
 		for _, reason := range []string{"", "  ", "embedded\x00nul", "\xff"} {
-			if _, err := pure.NewLocalAuthView(reason).Materialize(s); err == nil {
+			if _, err := pure.MaterializeView(pure.NewLocalAuthView(reason), s); err == nil {
 				return fmt.Errorf("invalid reason %q was accepted", reason)
 			}
 		}
@@ -57,7 +57,7 @@ func TestLocalAuthRejectsInvalidReason(t *testing.T) {
 func TestLocalAuthButtonNativeDispatch(t *testing.T) {
 	replies := make(chan error, 8)
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -97,9 +97,9 @@ func TestLocalAuthButtonNativeDispatch(t *testing.T) {
 	}
 }
 
-func clickLocalAuthButton(lib *swiftui.Library, replies chan<- error) error {
+func clickLocalAuthButton(lib *swiftuibind.Library, replies chan<- error) error {
 	button := pure.MakeInvalidatedLocalAuthButton(replies)
-	host, err := pure.NewHost(lib, func() pure.Viewable { return button.FrameSize(320, 120) })
+	host, err := pure.NewHostWithLib(lib, func() pure.Viewable { return button.FrameSize(320, 120) })
 	if err != nil {
 		return err
 	}
@@ -123,8 +123,8 @@ func clickLocalAuthButton(lib *swiftui.Library, replies chan<- error) error {
 	// The only control is centered in a fixed-size hosting view. SwiftUI
 	// may draw the button itself without creating a native NSButton.
 	bounds := objc.Send[nsRect](view, objc.RegisterName("bounds"))
-	center := swiftui.CGPoint{X: bounds.X + bounds.W/2, Y: bounds.Y + bounds.H/2}
-	location := objc.Send[swiftui.CGPoint](view, objc.RegisterName("convertPoint:toView:"), center, objc.ID(0))
+	center := swiftuibind.CGPoint{X: bounds.X + bounds.W/2, Y: bounds.Y + bounds.H/2}
+	location := objc.Send[swiftuibind.CGPoint](view, objc.RegisterName("convertPoint:toView:"), center, objc.ID(0))
 	if !clickInWindow(win, location) {
 		return fmt.Errorf("create native AppKit mouse events")
 	}

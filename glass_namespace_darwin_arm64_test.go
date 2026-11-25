@@ -9,7 +9,7 @@ import (
 
 	"github.com/tmc/swiftgo"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestGlassNamespaceHosted(t *testing.T) {
@@ -24,7 +24,7 @@ func TestGlassNamespaceHosted(t *testing.T) {
 			))
 		}
 		for range 2 {
-			host, err := ui.NewHost(nil, makeView)
+			host, err := ui.NewHost(makeView)
 			if err != nil {
 				return err
 			}
@@ -43,15 +43,17 @@ func TestGlassNamespaceHosted(t *testing.T) {
 				return err
 			}
 		}
-		ns.Release()
-		lib, err := swiftui.Open()
+		if err := ns.Close(); err != nil {
+			return err
+		}
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
 		defer lib.Close()
 		scope := ui.NewScope(lib)
 		defer scope.Close()
-		if _, err := ui.Text("Closed").GlassEffectID("id", ns).Materialize(scope); !errors.Is(err, swiftgo.ErrClosed) {
+		if _, err := ui.MaterializeView(ui.Text("Closed").GlassEffectID("id", ns), scope); !errors.Is(err, swiftgo.ErrClosed) {
 			return fmt.Errorf("closed namespace: got %v, want ErrClosed", err)
 		}
 		return nil

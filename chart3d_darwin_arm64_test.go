@@ -10,13 +10,13 @@ import (
 
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestChart3DPoint(t *testing.T) {
 	runOnMain(t, func() error {
 		view := ui.VStack(ui.Text("Point clouds"), ui.PointChart3D("X", 1, "Y", 2, "Z", 3).FrameSize(240, 180))
-		host, err := ui.NewHost(nil, func() ui.Viewable { return view })
+		host, err := ui.NewHost(func() ui.Viewable { return view })
 		if err != nil {
 			return err
 		}
@@ -35,7 +35,7 @@ func TestChart3DPoint(t *testing.T) {
 
 func TestChart3DSurface(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -55,7 +55,7 @@ func TestChart3DSurface(t *testing.T) {
 			}
 			return x * z
 		}).FrameSize(240, 180)
-		host, err := ui.NewHost(lib, func() ui.Viewable { return view })
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return view })
 		if err != nil {
 			return err
 		}

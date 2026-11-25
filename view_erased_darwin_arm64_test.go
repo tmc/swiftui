@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestErasedViewOwnsValueAndKeepsParentMetadata(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -20,7 +20,7 @@ func TestErasedViewOwnsValueAndKeepsParentMetadata(t *testing.T) {
 		var parentType uintptr
 		for _, body := range []ui.View{ui.Text("Report"), ui.GroupBox("Preview", ui.Text("CSV")), {}} {
 			scope := ui.NewScope(lib)
-			rendered, err := ui.VStack(ui.Text("Header"), body.Erased()).View.Materialize(scope)
+			rendered, err := ui.MaterializeView(ui.VStack(ui.Text("Header"), body.Erased()), scope)
 			if err != nil {
 				scope.Close()
 				return err

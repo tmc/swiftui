@@ -18,7 +18,7 @@ import (
 	"github.com/tmc/swiftgo/swiftkeypath"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 //go:embed chart_mixed_plan.gen.json
@@ -34,35 +34,35 @@ type ChartPoint struct {
 // supplied coordinate. Data is copied when the view description is created.
 func LinePointChart(xLabel, yLabel string, points []ChartPoint) View {
 	points = append([]ChartPoint(nil), points...)
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if len(points) == 0 {
-			return Empty().Materialize(s)
+			return Empty().materialize(s)
 		}
 		c := chartsbind.Default()
 		if err := c.Err(); err != nil {
-			return nil, fmt.Errorf("ui: open Charts: %w", err)
+			return nil, fmt.Errorf("swiftui: open Charts: %w", err)
 		}
 		marks := make([]chartsbind.ChartContent, 0, 2*len(points))
 		for _, point := range points {
 			if math.IsNaN(point.Y) || math.IsInf(point.Y, 0) {
-				return nil, fmt.Errorf("ui: line chart: coordinates must be finite")
+				return nil, fmt.Errorf("swiftui: line chart: coordinates must be finite")
 			}
 			x, err := chartCoordinate(s, c, xLabel, point.X)
 			if err != nil {
-				return nil, fmt.Errorf("ui: line chart x: %w", err)
+				return nil, fmt.Errorf("swiftui: line chart x: %w", err)
 			}
 			y, err := chartCoordinate(s, c, yLabel, point.Y)
 			if err != nil {
-				return nil, fmt.Errorf("ui: line chart y: %w", err)
+				return nil, fmt.Errorf("swiftui: line chart y: %w", err)
 			}
 			line, err := c.LineMark().NewXY(x, y)
 			if err != nil {
-				return nil, fmt.Errorf("ui: line chart mark: %w", err)
+				return nil, fmt.Errorf("swiftui: line chart mark: %w", err)
 			}
 			s.Track(line)
 			dot, err := c.PointMark().NewXY(x, y)
 			if err != nil {
-				return nil, fmt.Errorf("ui: line chart point: %w", err)
+				return nil, fmt.Errorf("swiftui: line chart point: %w", err)
 			}
 			s.Track(dot)
 			marks = append(marks, line, dot)
@@ -71,9 +71,9 @@ func LinePointChart(xLabel, yLabel string, points []ChartPoint) View {
 	}}
 }
 
-func renderChartMarks(s *Scope, c *chartsbind.Library, marks []chartsbind.ChartContent) (swiftui.View, error) {
+func renderChartMarks(s *Scope, c *chartsbind.Library, marks []chartsbind.ChartContent) (swiftuibind.View, error) {
 	if len(marks) == 0 {
-		return Empty().Materialize(s)
+		return Empty().materialize(s)
 	}
 	erased := make([]*chartsbind.AnyChartContent, 0, len(marks))
 	handoff := false
@@ -87,29 +87,29 @@ func renderChartMarks(s *Scope, c *chartsbind.Library, marks []chartsbind.ChartC
 	for _, mark := range marks {
 		v := c.AnyChartContent().New(mark)
 		if v == nil {
-			return nil, fmt.Errorf("ui: erase chart mark: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
+			return nil, fmt.Errorf("swiftui: erase chart mark: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
 		}
 		erased = append(erased, v)
 	}
 	abi, err := mixedChartABI()
 	if err != nil {
-		return nil, fmt.Errorf("ui: chart ABI: %w", err)
+		return nil, fmt.Errorf("swiftui: chart ABI: %w", err)
 	}
 	items, err := abi.newRows(erased)
 	if err != nil {
-		return nil, fmt.Errorf("ui: chart rows: %w", err)
+		return nil, fmt.Errorf("swiftui: chart rows: %w", err)
 	}
 	// Swift owns the enclosing callback and its mark captures from here.
 	handoff = true
 	s.Track(items)
 	chart, err := c.Chart().NewContent(chartsbind.ValueBuilder[swiftValue]{Fallback: swiftValue{items}})
 	if err != nil {
-		return nil, fmt.Errorf("ui: create chart: %w", err)
+		return nil, fmt.Errorf("swiftui: create chart: %w", err)
 	}
 	s.Track(chart)
 	out, err := copyChartValue(s.lib.SwiftLibrary(), chart.SwiftValue())
 	if err != nil {
-		return nil, fmt.Errorf("ui: chart view: %w", err)
+		return nil, fmt.Errorf("swiftui: chart view: %w", err)
 	}
 	s.Track(out)
 	return swiftValue{out}, nil

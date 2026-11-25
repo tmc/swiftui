@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestTranslationPresentation(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -22,7 +22,7 @@ func TestTranslationPresentation(t *testing.T) {
 			s := ui.NewScope(lib)
 			// Build the legacy constant-true value without mounting it.
 			// A mounted presentation may fetch languages or show a prompt.
-			_, err := ui.TranslationPresentation(ui.Text("Translation anchor"), text).Materialize(s)
+			_, err := ui.MaterializeView(ui.TranslationPresentation(ui.Text("Translation anchor"), text), s)
 			closeErr := s.Close()
 			if err != nil {
 				return fmt.Errorf("materialize %q: %w", text, err)
@@ -32,10 +32,10 @@ func TestTranslationPresentation(t *testing.T) {
 			}
 		}
 		content := ui.Text("Translation anchor")
-		fitting := func(view ui.View) (swiftui.CGSize, error) {
-			host, err := ui.NewHost(lib, func() ui.Viewable { return view })
+		fitting := func(view ui.View) (ui.Size, error) {
+			host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return view })
 			if err != nil {
-				return swiftui.CGSize{}, err
+				return ui.Size{}, err
 			}
 			defer host.Close()
 			return host.FittingSize()

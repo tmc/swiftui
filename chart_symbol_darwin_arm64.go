@@ -9,7 +9,7 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartsdomain"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartSymbol is a stock Swift Charts point symbol.
@@ -79,20 +79,20 @@ func withChartSeriesSymbols(chart View, symbols []ChartSeriesSymbol) View {
 	for i, symbol := range symbols {
 		names[i] = symbol.Name
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsdomain.Default()
 		if err := c.Err(); err != nil {
-			return nil, fmt.Errorf("ui: open Charts symbol bindings: %w", err)
+			return nil, fmt.Errorf("swiftui: open Charts symbol bindings: %w", err)
 		}
 		lib := c.SwiftLibrary()
 		domain, err := chartCategoryDomain(lib, names)
 		if err != nil {
-			return nil, fmt.Errorf("ui: chart symbol series: %w", err)
+			return nil, fmt.Errorf("swiftui: chart symbol series: %w", err)
 		}
 		defer domain.Close()
 		palette, err := chartSeriesSymbols(c, symbols)
 		if err != nil {
-			return nil, fmt.Errorf("ui: chart series symbols: %w", err)
+			return nil, fmt.Errorf("swiftui: chart series symbols: %w", err)
 		}
 		defer palette.Close()
 		root, err := erasedChartView(s, lib, chart)
@@ -102,12 +102,12 @@ func withChartSeriesSymbols(chart View, symbols []ChartSeriesSymbol) View {
 		defer root.Close()
 		out, err := c.ChartSymbolScale(swiftValue{root}, swiftValue{domain}, swiftValue{palette})
 		if err != nil {
-			return nil, fmt.Errorf("ui: set chart symbol scale: %w", err)
+			return nil, fmt.Errorf("swiftui: set chart symbol scale: %w", err)
 		}
 		defer out.Close()
 		result, err := copyChartValue(s.lib.SwiftLibrary(), out.SwiftValue())
 		if err != nil {
-			return nil, fmt.Errorf("ui: chart symbol view: %w", err)
+			return nil, fmt.Errorf("swiftui: chart symbol view: %w", err)
 		}
 		s.Track(result)
 		return swiftValue{result}, nil

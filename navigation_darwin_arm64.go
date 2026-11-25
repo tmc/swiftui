@@ -3,12 +3,12 @@
 package swiftui
 
 import (
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // GroupBox displays content inside a native titled SwiftUI group.
 func GroupBox(title string, content Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		label, err := boxSwiftString(s, title)
 		if err != nil {
 			return nil, err
@@ -17,7 +17,7 @@ func GroupBox(title string, content Viewable) View {
 		if err != nil {
 			return nil, err
 		}
-		view, err := s.lib.GroupBox().NewContentGenericParamClosure(label, swiftui.ValueBuilder[swiftui.View]{Fallback: value})
+		view, err := s.lib.GroupBox().NewContentGenericParamClosure(label, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: value})
 		if err != nil {
 			return nil, err
 		}
@@ -28,7 +28,7 @@ func GroupBox(title string, content Viewable) View {
 
 // NavigationLink pushes destination when selected in a NavigationStack.
 func NavigationLink(title string, destination Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		label, err := boxSwiftString(s, title)
 		if err != nil {
 			return nil, err
@@ -54,7 +54,7 @@ func DisclosureGroup(title string, expanded Binding[bool], content Viewable) Vie
 // DisclosureGroupView shows or hides content using expanded and a custom
 // label. SwiftUI writes user changes back through the binding.
 func DisclosureGroupView(label Viewable, expanded Binding[bool], content Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		labelValue, err := materializeChildren(s, []Viewable{label})
 		if err != nil {
 			return nil, err
@@ -63,7 +63,7 @@ func DisclosureGroupView(label Viewable, expanded Binding[bool], content Viewabl
 		if err != nil {
 			return nil, err
 		}
-		wide, err := expanded.SwiftBinding(s)
+		wide, err := expanded.swiftBinding(s)
 		if err != nil {
 			return nil, err
 		}
@@ -79,8 +79,8 @@ func DisclosureGroupView(label Viewable, expanded Binding[bool], content Viewabl
 		defer binding.Close()
 		view, err := s.lib.DisclosureGroup().NewIsExpandedContentLabel(
 			binding,
-			swiftui.EscapingValueBuilder[swiftui.View]{Fallback: contentValue},
-			swiftui.ValueBuilder[swiftui.View]{Fallback: labelValue},
+			swiftuibind.EscapingValueBuilder[swiftuibind.View]{Fallback: contentValue},
+			swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: labelValue},
 		)
 		if err != nil {
 			return nil, err
@@ -92,12 +92,12 @@ func DisclosureGroupView(label Viewable, expanded Binding[bool], content Viewabl
 
 // NavigationStack presents a native SwiftUI stack with content as its root.
 func NavigationStack(content Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		value, err := materializeChildren(s, []Viewable{content})
 		if err != nil {
 			return nil, err
 		}
-		view, err := s.lib.NavigationStack().NewRoot(swiftui.ValueBuilder[swiftui.View]{Fallback: value})
+		view, err := s.lib.NavigationStack().NewRoot(swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: value})
 		if err != nil {
 			return nil, err
 		}

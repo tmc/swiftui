@@ -8,12 +8,12 @@ import (
 
 	"github.com/ebitengine/purego/objc"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestLazyStackOrientationsNative(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -22,17 +22,17 @@ func TestLazyStackOrientationsNative(t *testing.T) {
 		pool := send(class("NSAutoreleasePool"), "new")
 		defer send(pool, "drain")
 
-		fitting := func(v ui.Viewable) (swiftui.CGSize, error) {
-			host, err := ui.NewHost(lib, func() ui.Viewable { return v })
+		fitting := func(v ui.Viewable) (swiftuibind.CGSize, error) {
+			host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return v })
 			if err != nil {
-				return swiftui.CGSize{}, err
+				return swiftuibind.CGSize{}, err
 			}
 			defer host.Close()
 			root, err := hostingView(host)
 			if err != nil {
-				return swiftui.CGSize{}, err
+				return swiftuibind.CGSize{}, err
 			}
-			return objc.Send[swiftui.CGSize](root, objc.RegisterName("fittingSize")), nil
+			return objc.Send[swiftuibind.CGSize](root, objc.RegisterName("fittingSize")), nil
 		}
 		cells := []ui.Viewable{
 			ui.Text("One").FrameSize(70, 35),
@@ -65,7 +65,7 @@ func TestLazyStackOrientationsNative(t *testing.T) {
 
 func TestLazyViewportNative(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -94,7 +94,7 @@ func TestLazyViewportNative(t *testing.T) {
 			cells = append(cells, ui.VStack(view).FrameSize(150, 28).ID(i+1))
 		}
 		content := ui.ScrollView(ui.LazyVStack(cells...)).FrameSize(260, 160)
-		host, err := ui.NewHost(lib, func() ui.Viewable { return content })
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return content })
 		if err != nil {
 			return err
 		}
@@ -103,7 +103,7 @@ func TestLazyViewportNative(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		send(root, "setFrameSize:", swiftui.CGSize{Width: 260, Height: 160})
+		send(root, "setFrameSize:", swiftuibind.CGSize{Width: 260, Height: 160})
 		send(root, "layoutSubtreeIfNeeded")
 		scrolls := findViews(root, "NSScrollView")
 		if len(scrolls) != 1 {

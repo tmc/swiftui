@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"sync"
 
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // DynamicView builds content from the current state. The containing Host
@@ -54,52 +54,52 @@ func AnimatedDynamicViewByValue[T int | float64, V Viewable](state *State[T], tr
 }
 
 func dynamicView[T any, V Viewable](state *State[T], build func(T) V, decorate func(View, T) View) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if state == nil || build == nil {
-			return nil, fmt.Errorf("ui: dynamic view requires a state and builder")
+			return nil, fmt.Errorf("swiftui: dynamic view requires a state and builder")
 		}
 		value := state.Get()
 		var content View
 		if child := Viewable(build(value)); child != nil {
 			content = child.view()
 		}
-		return decorate(content, value).Materialize(s)
+		return decorate(content, value).materialize(s)
 	}}
 }
 
 func applyDynamicTransition(v View, transition Transition) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
 		t, err := materializeDynamicTransition(s, transition)
 		if err != nil {
-			return nil, fmt.Errorf("ui: dynamic transition: %w", err)
+			return nil, fmt.Errorf("swiftui: dynamic transition: %w", err)
 		}
 		out, err := s.lib.Transition(inner, t)
 		if err != nil {
-			return nil, fmt.Errorf("ui: dynamic transition: %w", err)
+			return nil, fmt.Errorf("swiftui: dynamic transition: %w", err)
 		}
 		s.Track(out)
 		return out, nil
 	}}
 }
 
-func materializeDynamicTransition(s *Scope, transition Transition) (*swiftui.AnyTransition, error) {
+func materializeDynamicTransition(s *Scope, transition Transition) (*swiftuibind.AnyTransition, error) {
 	typeOfTransition := s.lib.AnyTransition()
-	var t *swiftui.AnyTransition
+	var t *swiftuibind.AnyTransition
 	var err error
 	switch transition {
 	case TransitionOpacity:
 		t = typeOfTransition.Opacity()
 	case TransitionMove:
-		insertion, err := typeOfTransition.Move(swiftui.EdgeTrailing)
+		insertion, err := typeOfTransition.Move(swiftuibind.EdgeTrailing)
 		if err != nil {
 			return nil, err
 		}
 		s.Track(insertion)
-		removal, err := typeOfTransition.Move(swiftui.EdgeLeading)
+		removal, err := typeOfTransition.Move(swiftuibind.EdgeLeading)
 		if err != nil {
 			return nil, err
 		}
@@ -122,7 +122,7 @@ func materializeDynamicTransition(s *Scope, transition Transition) (*swiftui.Any
 		s.Track(opacity)
 		t = scale.Combined(opacity)
 	case TransitionPush:
-		t, err = typeOfTransition.Push(swiftui.EdgeTrailing)
+		t, err = typeOfTransition.Push(swiftuibind.EdgeTrailing)
 	default:
 		t = typeOfTransition.Slide()
 	}

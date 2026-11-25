@@ -7,12 +7,12 @@ import (
 	"testing"
 
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestToolbarItemPlacementsMaterialize(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -20,7 +20,7 @@ func TestToolbarItemPlacementsMaterialize(t *testing.T) {
 		for p := ui.ToolbarItemPlacementAutomatic; p <= ui.ToolbarItemPlacementStatus+1; p++ {
 			view := ui.Text("Document").ToolbarItem(p, ui.Text("Toolbar item"))
 			scope := ui.NewScope(lib)
-			value, err := view.Materialize(scope)
+			value, err := ui.MaterializeView(view, scope)
 			if err != nil {
 				scope.Close()
 				return fmt.Errorf("placement %d: %w", p, err)

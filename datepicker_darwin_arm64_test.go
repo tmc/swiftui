@@ -9,12 +9,12 @@ import (
 
 	"github.com/ebitengine/purego/objc"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestDatePickerNativeBinding(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -24,7 +24,7 @@ func TestDatePickerNativeBinding(t *testing.T) {
 		send(app, "finishLaunching")
 		const initial = 1704106800.25
 		date := ui.NewState(float64(initial))
-		host, err := ui.NewHost(lib, func() ui.Viewable {
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 			return ui.DatePicker("Réunion", date.Binding()).FrameSize(320, 80)
 		})
 		if err != nil {

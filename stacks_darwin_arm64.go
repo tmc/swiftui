@@ -9,7 +9,7 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftgo/swiftruntime"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 const maxFlatTupleChildren = 10
@@ -54,18 +54,18 @@ func (v VStackView) buildView() View {
 	align := v.align
 	spacing := v.spacing
 	children := v.children
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		content, err := materializeChildren(s, children)
 		if err != nil {
-			return nil, fmt.Errorf("ui: VStack: %w", err)
+			return nil, fmt.Errorf("swiftui: VStack: %w", err)
 		}
 		ha, err := align.materialize(s)
 		if err != nil {
-			return nil, fmt.Errorf("ui: VStack alignment: %w", err)
+			return nil, fmt.Errorf("swiftui: VStack alignment: %w", err)
 		}
-		stack, err := s.lib.VStack().NewAlignmentSpacingContent(ha, spacing, swiftui.ValueBuilder[swiftui.View]{Fallback: content})
+		stack, err := s.lib.VStack().NewAlignmentSpacingContent(ha, spacing, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: content})
 		if err != nil {
-			return nil, fmt.Errorf("ui: VStack: %w", err)
+			return nil, fmt.Errorf("swiftui: VStack: %w", err)
 		}
 		s.Track(stack)
 		return stack, nil
@@ -110,18 +110,18 @@ func (v HStackView) buildView() View {
 	align := v.align
 	spacing := v.spacing
 	children := v.children
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		content, err := materializeChildren(s, children)
 		if err != nil {
-			return nil, fmt.Errorf("ui: HStack: %w", err)
+			return nil, fmt.Errorf("swiftui: HStack: %w", err)
 		}
 		va, err := align.materialize(s)
 		if err != nil {
-			return nil, fmt.Errorf("ui: HStack alignment: %w", err)
+			return nil, fmt.Errorf("swiftui: HStack alignment: %w", err)
 		}
-		stack, err := s.lib.HStack().NewAlignmentSpacingContent(va, spacing, swiftui.ValueBuilder[swiftui.View]{Fallback: content})
+		stack, err := s.lib.HStack().NewAlignmentSpacingContent(va, spacing, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: content})
 		if err != nil {
-			return nil, fmt.Errorf("ui: HStack: %w", err)
+			return nil, fmt.Errorf("swiftui: HStack: %w", err)
 		}
 		s.Track(stack)
 		return stack, nil
@@ -156,18 +156,18 @@ func (v ZStackView) Alignment(a Alignment) ZStackView {
 func (v ZStackView) buildView() View {
 	align := v.align
 	children := v.children
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		content, err := materializeChildren(s, children)
 		if err != nil {
-			return nil, fmt.Errorf("ui: ZStack: %w", err)
+			return nil, fmt.Errorf("swiftui: ZStack: %w", err)
 		}
 		al, err := align.materialize(s)
 		if err != nil {
-			return nil, fmt.Errorf("ui: ZStack alignment: %w", err)
+			return nil, fmt.Errorf("swiftui: ZStack alignment: %w", err)
 		}
-		stack, err := s.lib.ZStack().NewAlignmentContent(al, swiftui.ValueBuilder[swiftui.View]{Fallback: content})
+		stack, err := s.lib.ZStack().NewAlignmentContent(al, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: content})
 		if err != nil {
-			return nil, fmt.Errorf("ui: ZStack: %w", err)
+			return nil, fmt.Errorf("swiftui: ZStack: %w", err)
 		}
 		s.Track(stack)
 		return stack, nil
@@ -206,14 +206,14 @@ func ForEach[T any](items []T, fn func(T) Viewable) View {
 			children = append(children, v)
 		}
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		return materializeChildren(s, children)
 	}}
 }
 
 // ForEachSeq builds a concrete TupleView from a Go iterator sequence.
 func ForEachSeq[T any](seq iter.Seq[T], fn func(T) Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if seq == nil {
 			return materializeEmpty(s)
 		}
@@ -230,7 +230,7 @@ func ForEachSeq[T any](seq iter.Seq[T], fn func(T) Viewable) View {
 // ForEachKeyed builds a concrete TupleView from a keyed iterator sequence,
 // attaching each element's key via [View.ID].
 func ForEachKeyed[K comparable, T any](seq iter.Seq2[K, T], fn func(K, T) Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if seq == nil {
 			return materializeEmpty(s)
 		}
@@ -250,8 +250,8 @@ func ForEachKeyed[K comparable, T any](seq iter.Seq2[K, T], fn func(K, T) Viewab
 // materializeChildren materializes non-empty children into a single concrete
 // SwiftUI view: EmptyView for 0, the child itself for 1, or a concrete
 // heterogeneous TupleView (balanced in chunks of up to 10) for 2+.
-func materializeChildren(s *Scope, children []Viewable) (swiftui.View, error) {
-	views := make([]swiftui.View, 0, len(children))
+func materializeChildren(s *Scope, children []Viewable) (swiftuibind.View, error) {
+	views := make([]swiftuibind.View, 0, len(children))
 	for _, c := range children {
 		if c == nil {
 			continue
@@ -260,7 +260,7 @@ func materializeChildren(s *Scope, children []Viewable) (swiftui.View, error) {
 		if cv.IsEmpty() {
 			continue
 		}
-		mv, err := cv.Materialize(s)
+		mv, err := cv.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -269,7 +269,7 @@ func materializeChildren(s *Scope, children []Viewable) (swiftui.View, error) {
 	return packTupleViews(s, views)
 }
 
-func packTupleViews(s *Scope, views []swiftui.View) (swiftui.View, error) {
+func packTupleViews(s *Scope, views []swiftuibind.View) (swiftuibind.View, error) {
 	switch len(views) {
 	case 0:
 		return materializeEmpty(s)
@@ -280,7 +280,7 @@ func packTupleViews(s *Scope, views []swiftui.View) (swiftui.View, error) {
 		return makeConcreteTupleView(s, views)
 	}
 	// Chunk into groups of maxFlatTupleChildren and recursively pack.
-	groups := make([]swiftui.View, 0, (len(views)+maxFlatTupleChildren-1)/maxFlatTupleChildren)
+	groups := make([]swiftuibind.View, 0, (len(views)+maxFlatTupleChildren-1)/maxFlatTupleChildren)
 	for i := 0; i < len(views); i += maxFlatTupleChildren {
 		end := min(i+maxFlatTupleChildren, len(views))
 		g, err := packTupleViews(s, views[i:end])
@@ -292,7 +292,7 @@ func packTupleViews(s *Scope, views []swiftui.View) (swiftui.View, error) {
 	return packTupleViews(s, groups)
 }
 
-func makeConcreteTupleView(s *Scope, views []swiftui.View) (swiftui.View, error) {
+func makeConcreteTupleView(s *Scope, views []swiftuibind.View) (swiftuibind.View, error) {
 	slib := s.lib.SwiftLibrary()
 	rt, err := slib.Runtime()
 	if err != nil {

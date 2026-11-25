@@ -7,15 +7,14 @@ import (
 	"testing"
 
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestARViewPlaceholder(t *testing.T) {
 	runOnMain(t, func() error {
-		fitting := func(view ui.View) (swiftui.CGSize, error) {
-			host, err := ui.NewHost(nil, func() ui.Viewable { return view })
+		fitting := func(view ui.View) (ui.Size, error) {
+			host, err := ui.NewHost(func() ui.Viewable { return view })
 			if err != nil {
-				return swiftui.CGSize{}, err
+				return ui.Size{}, err
 			}
 			defer host.Close()
 			return host.FittingSize()

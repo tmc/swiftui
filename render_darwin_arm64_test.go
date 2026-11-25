@@ -14,14 +14,14 @@ import (
 
 	"github.com/ebitengine/purego/objc"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestRenderPNG(t *testing.T) {
 	dir := t.TempDir()
 	path := filepath.Join(dir, "SwiftUI 🦊.png")
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}

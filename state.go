@@ -31,6 +31,9 @@ func popRenderTracker() {
 }
 
 func currentRenderTracker() renderTracker {
+	if !onAppMainThread() {
+		return nil
+	}
 	trackerMu.Lock()
 	defer trackerMu.Unlock()
 	if n := len(activeTrackers); n > 0 {
@@ -74,6 +77,12 @@ func (s *State[T]) Get() T {
 	s.mu.Lock()
 	v := s.val
 	if tr := currentRenderTracker(); tr != nil {
+		if s.subs == nil {
+			s.subs = make(map[uint64]func())
+		}
+		if s.hosts == nil {
+			s.hosts = make(map[renderTracker]uint64)
+		}
 		if _, exists := s.hosts[tr]; !exists {
 			s.nextID++
 			id := s.nextID
@@ -137,6 +146,9 @@ func (s *State[T]) Subscribe(fn func()) func() {
 		return func() {}
 	}
 	s.mu.Lock()
+	if s.subs == nil {
+		s.subs = make(map[uint64]func())
+	}
 	s.nextID++
 	id := s.nextID
 	s.subs[id] = fn

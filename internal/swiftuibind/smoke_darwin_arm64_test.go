@@ -1,4 +1,4 @@
-package swiftui
+package swiftuibind
 
 import (
 	"testing"

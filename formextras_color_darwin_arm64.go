@@ -7,7 +7,7 @@ import (
 	"unsafe"
 
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // RGBA holds the red, green, blue, and alpha components of an sRGB color.
@@ -18,16 +18,16 @@ type RGBA struct {
 // ColorPicker returns a native SwiftUI color picker that reads and updates
 // selection. It allows opacity editing when supportsOpacity is true.
 func ColorPicker(title string, selection Binding[RGBA], supportsOpacity bool) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		lib := s.lib
 		raw := lib.SwiftLibrary()
 		key, err := inputTitle(s, title)
 		if err != nil {
 			return nil, err
 		}
-		build := func() (swiftui.SwiftValue, error) {
+		build := func() (swiftuibind.SwiftValue, error) {
 			c := selection.Get()
-			out := lib.Color().NewRedGreenBlueOpacity(swiftui.ColorRGBColorSpaceSRGB, c.Red, c.Green, c.Blue, c.Alpha)
+			out := lib.Color().NewRedGreenBlueOpacity(swiftuibind.ColorRGBColorSpaceSRGB, c.Red, c.Green, c.Blue, c.Alpha)
 			if out == nil {
 				return nil, lib.Err()
 			}
@@ -42,7 +42,7 @@ func ColorPicker(title string, selection Binding[RGBA], supportsOpacity bool) Vi
 		if err != nil {
 			return nil, err
 		}
-		binding, err := lib.Binding().NewGetSet(swiftui.EscapingValueBuilder[swiftui.SwiftValue]{
+		binding, err := lib.Binding().NewGetSet(swiftuibind.EscapingValueBuilder[swiftuibind.SwiftValue]{
 			Fallback:   fallback,
 			BuildOwned: build,
 		}, func(src unsafe.Pointer) error {
@@ -88,7 +88,7 @@ func ColorPicker(title string, selection Binding[RGBA], supportsOpacity bool) Vi
 	}}
 }
 
-func readPickerColor(lib *swiftui.Library, color *swiftui.Color) (RGBA, error) {
+func readPickerColor(lib *swiftuibind.Library, color *swiftuibind.Color) (RGBA, error) {
 	native := lib.NSColor().New(color)
 	if native == nil {
 		return RGBA{}, lib.Err()
@@ -99,7 +99,7 @@ func readPickerColor(lib *swiftui.Library, color *swiftui.Color) (RGBA, error) {
 		space := objc.ID(objc.GetClass("NSColorSpace")).Send(objc.RegisterName("sRGBColorSpace"))
 		srgb := id.Send(objc.RegisterName("colorUsingColorSpace:"), space)
 		if srgb == 0 {
-			return RGBA{}, fmt.Errorf("pure: color selection cannot be converted to sRGB")
+			return RGBA{}, fmt.Errorf("swiftui: color selection cannot be converted to sRGB")
 		}
 		return RGBA{
 			Red:   objc.Send[float64](srgb, objc.RegisterName("redComponent")),

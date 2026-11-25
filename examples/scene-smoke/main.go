@@ -1,5 +1,4 @@
-//go:build darwin
-// +build darwin
+//go:build darwin && arm64
 
 // Command scene-smoke exercises native AppKit window and menu behavior.
 //
@@ -16,7 +15,6 @@
 //	cd examples/scene-smoke
 //	go run .
 //
-// On Apple silicon, use -tags=scenesmokelegacy to compare the legacy runner.
 // Pass -auto to run only the unattended checks and exit non-zero on failure.
 package main
 

@@ -11,12 +11,12 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestWithAnimationTransaction(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -28,7 +28,7 @@ func TestWithAnimationTransaction(t *testing.T) {
 		value := ui.NewState(0)
 		var renderAnimated, updateAnimated bool
 		var renderErr, updateErr error
-		host, err := ui.NewHost(lib, func() ui.Viewable {
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 			renderAnimated, renderErr = current()
 			return ui.Textf("Value %d", value.Get())
 		})

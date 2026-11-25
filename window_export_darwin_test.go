@@ -10,13 +10,13 @@ import (
 	"github.com/ebitengine/purego"
 
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ExerciseWindowLifetime is a test-only entry point for the main-thread
 // harness in the external test package.
 func ExerciseWindowLifetime() error {
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -51,7 +51,7 @@ func ExerciseWindowLifetime() error {
 }
 
 func exerciseWindow(previous uintptr) (id uintptr, err error) {
-	host, err := NewHost(nil, func() Viewable { return Text("test window") })
+	host, err := NewHost(func() Viewable { return Text("test window") })
 	if err != nil {
 		return 0, err
 	}

@@ -6,7 +6,7 @@ import (
 	"sync"
 
 	"github.com/tmc/swiftgo"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Namespace coordinates Liquid Glass identifiers within a hosted view tree.
@@ -15,17 +15,14 @@ import (
 // needed. A Namespace must not be copied after it has been used.
 type Namespace struct {
 	mu     sync.Mutex
-	ids    map[*swiftui.Library]*swiftui.NamespaceID
+	ids    map[*swiftuibind.Library]*swiftuibind.NamespaceID
 	closed bool
 }
 
 // NewNamespace allocates a namespace for glass effect IDs and unions.
 func NewNamespace() *Namespace { return new(Namespace) }
 
-// Release closes the namespace. It is safe to call more than once.
-func (ns *Namespace) Release() { _ = ns.Close() }
-
-// Close releases any native IDs held by ns.
+// Close releases any native IDs held by ns. Close is idempotent.
 func (ns *Namespace) Close() error {
 	if ns == nil {
 		return nil
@@ -58,7 +55,7 @@ func glassNamespaceView(v View, id string, ns *Namespace, union bool) View {
 	if union {
 		name = "GlassEffectUnion"
 	}
-	return glassView(v, name, func(s *Scope, base *swiftui.AnyView) (swiftui.View, error) {
+	return glassView(v, name, func(s *Scope, base *swiftuibind.AnyView) (swiftuibind.View, error) {
 		if ns == nil {
 			return nil, swiftgo.ErrClosed
 		}
@@ -72,8 +69,8 @@ func glassNamespaceView(v View, id string, ns *Namespace, union bool) View {
 		if err != nil {
 			return nil, err
 		}
-		optional := swiftui.SwiftOptional[swiftValue]{Value: value, Present: true}
-		var out *swiftui.SwiftOpaqueValue
+		optional := swiftuibind.SwiftOptional[swiftValue]{Value: value, Present: true}
+		var out *swiftuibind.SwiftOpaqueValue
 		if union {
 			out, err = s.lib.GlassEffectUnion(base, optional, nsID)
 		} else {
@@ -89,7 +86,7 @@ func glassNamespaceView(v View, id string, ns *Namespace, union bool) View {
 
 // id returns the native namespace for the receiving library. The caller holds
 // mu through its borrowed Swift call.
-func (ns *Namespace) id(s *Scope) (*swiftui.NamespaceID, error) {
+func (ns *Namespace) id(s *Scope) (*swiftuibind.NamespaceID, error) {
 	if ns.closed {
 		return nil, swiftgo.ErrClosed
 	}
@@ -112,7 +109,7 @@ func (ns *Namespace) id(s *Scope) (*swiftui.NamespaceID, error) {
 		return nil, s.valueError()
 	}
 	if ns.ids == nil {
-		ns.ids = make(map[*swiftui.Library]*swiftui.NamespaceID)
+		ns.ids = make(map[*swiftuibind.Library]*swiftuibind.NamespaceID)
 	}
 	ns.ids[s.lib] = id
 	return id, nil

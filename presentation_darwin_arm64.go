@@ -11,7 +11,7 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftclosure"
 	"github.com/tmc/swiftgo/swiftruntime"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Sheet presents content in a native SwiftUI sheet. SwiftUI writes false to
@@ -26,16 +26,16 @@ func (v View) Popover(presented Binding[bool], content Viewable) View {
 	return v.presentation(presented, content, popoverPlan)
 }
 
-// FullScreenCover presents content using a sheet, the macOS presentation
-// used by the legacy full-screen cover.
+// FullScreenCover presents content using a sheet, which is the standard
+// full-screen presentation on macOS.
 func (v View) FullScreenCover(presented Binding[bool], content Viewable) View {
 	return v.Sheet(presented, content)
 }
 
 // ContextMenu attaches menuItems to the view's native context menu.
 func (v View) ContextMenu(menuItems Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		base, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		base, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -43,13 +43,13 @@ func (v View) ContextMenu(menuItems Viewable) View {
 		if menuItems != nil {
 			items = menuItems.view()
 		}
-		content, err := items.Materialize(s)
+		content, err := items.materialize(s)
 		if err != nil {
 			return nil, err
 		}
-		out, err := s.lib.ContextMenuMenuItems(base, swiftui.ValueBuilder[swiftui.View]{Fallback: content})
+		out, err := s.lib.ContextMenuMenuItems(base, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: content})
 		if err != nil {
-			return nil, fmt.Errorf("ui: context menu: %w", err)
+			return nil, fmt.Errorf("swiftui: context menu: %w", err)
 		}
 		s.Track(out)
 		return out, nil
@@ -57,7 +57,7 @@ func (v View) ContextMenu(menuItems Viewable) View {
 }
 
 func (v View) presentation(presented Binding[bool], content Viewable, plan swiftcall.Plan) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		base, err := erasedPresentationView(s, v)
 		if err != nil {
 			return nil, err
@@ -66,13 +66,13 @@ func (v View) presentation(presented Binding[bool], content Viewable, plan swift
 		if err != nil {
 			return nil, err
 		}
-		binding, err := presented.SwiftBinding(s)
+		binding, err := presented.swiftBinding(s)
 		if err != nil {
 			return nil, err
 		}
 		out, err := buildPresentation(s, base, binding.SwiftValue(), body, plan)
 		if err != nil {
-			return nil, fmt.Errorf("ui: presentation: %w", err)
+			return nil, fmt.Errorf("swiftui: presentation: %w", err)
 		}
 		s.Track(out)
 		return swiftValue{out}, nil
@@ -81,27 +81,27 @@ func (v View) presentation(presented Binding[bool], content Viewable, plan swift
 
 // Alert presents title and message with an OK action.
 func (v View) Alert(title, message string, presented Binding[bool]) View {
-	return v.dialog(title, presented, Button("OK", nil), func(s *Scope, anchor, actions swiftui.View, title swiftValue, binding *swiftui.BindingBool) (swiftui.View, error) {
-		msg, err := Text(message).Materialize(s)
+	return v.dialog(title, presented, Button("OK", nil), func(s *Scope, anchor, actions swiftuibind.View, title swiftValue, binding *swiftuibind.BindingBool) (swiftuibind.View, error) {
+		msg, err := Text(message).materialize(s)
 		if err != nil {
 			return nil, err
 		}
 		return s.lib.AlertIsPresentedActionsMessageGenericParamBindingBoolClosureClosure(anchor, title, binding,
-			swiftui.ValueBuilder[swiftui.View]{Fallback: actions}, swiftui.ValueBuilder[swiftui.View]{Fallback: msg})
+			swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: actions}, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: msg})
 	})
 }
 
 // ConfirmationDialog presents actions while presented is true.
 func (v View) ConfirmationDialog(title string, presented Binding[bool], actions Viewable) View {
-	return v.dialog(title, presented, actions, func(s *Scope, anchor, actions swiftui.View, title swiftValue, binding *swiftui.BindingBool) (swiftui.View, error) {
+	return v.dialog(title, presented, actions, func(s *Scope, anchor, actions swiftuibind.View, title swiftValue, binding *swiftuibind.BindingBool) (swiftuibind.View, error) {
 		return s.lib.ConfirmationDialogIsPresentedTitleVisibilityActionsGenericParamBindingBoolVisibilityClosure(anchor, title, binding,
-			swiftui.VisibilityAutomatic, swiftui.ValueBuilder[swiftui.View]{Fallback: actions})
+			swiftuibind.VisibilityAutomatic, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: actions})
 	})
 }
 
-func (v View) dialog(title string, presented Binding[bool], actions Viewable, build func(*Scope, swiftui.View, swiftui.View, swiftValue, *swiftui.BindingBool) (swiftui.View, error)) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		base, err := v.Materialize(s)
+func (v View) dialog(title string, presented Binding[bool], actions Viewable, build func(*Scope, swiftuibind.View, swiftuibind.View, swiftValue, *swiftuibind.BindingBool) (swiftuibind.View, error)) View {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		base, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -109,7 +109,7 @@ func (v View) dialog(title string, presented Binding[bool], actions Viewable, bu
 		if actions != nil {
 			actionView = actions.view()
 		}
-		buttons, err := actionView.Materialize(s)
+		buttons, err := actionView.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -117,7 +117,7 @@ func (v View) dialog(title string, presented Binding[bool], actions Viewable, bu
 		if err != nil {
 			return nil, err
 		}
-		binding, err := presented.SwiftBinding(s)
+		binding, err := presented.swiftBinding(s)
 		if err != nil {
 			return nil, err
 		}
@@ -133,19 +133,19 @@ func (v View) dialog(title string, presented Binding[bool], actions Viewable, bu
 		s.Track(boolBinding)
 		out, err := build(s, base, buttons, label, boolBinding)
 		if err != nil {
-			return nil, fmt.Errorf("ui: dialog: %w", err)
+			return nil, fmt.Errorf("swiftui: dialog: %w", err)
 		}
 		s.Track(out.SwiftValue())
 		return out, nil
 	}}
 }
 
-func erasedPresentationView(s *Scope, v Viewable) (*swiftui.AnyView, error) {
+func erasedPresentationView(s *Scope, v Viewable) (*swiftuibind.AnyView, error) {
 	var view View
 	if v != nil {
 		view = v.view()
 	}
-	built, err := view.Materialize(s)
+	built, err := view.materialize(s)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +179,7 @@ var sheetPlan = swiftcall.Plan{
 	IndirectResult: true,
 }
 
-func buildPresentation(s *Scope, base *swiftui.AnyView, binding *swiftgo.Value, body *swiftui.AnyView, plan swiftcall.Plan) (*swiftgo.Value, error) {
+func buildPresentation(s *Scope, base *swiftuibind.AnyView, binding *swiftgo.Value, body *swiftuibind.AnyView, plan swiftcall.Plan) (*swiftgo.Value, error) {
 	lib := s.lib.SwiftLibrary()
 	rt, err := lib.Runtime()
 	if err != nil {

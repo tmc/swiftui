@@ -8,7 +8,7 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftgo/swiftstring"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 type bindingCodec[T any] struct {
@@ -77,32 +77,32 @@ func scalarBindingCodec[T any]() (bindingCodec[T], error) {
 	return out, nil
 }
 
-// SwiftBinding materializes a two-way SwiftUI binding tracked by s.
+// swiftBinding materializes a two-way SwiftUI binding tracked by s.
 // Bool, Int, Double and String use Go bool, int, float64 and string, including
 // named types with those underlying types. Swift can retain the callbacks
 // beyond s.Close, so custom getter and setter functions must be concurrency-safe.
-func (b Binding[T]) SwiftBinding(s *Scope) (*swiftui.Binding[swiftui.SwiftValue], error) {
+func (b Binding[T]) swiftBinding(s *Scope) (*swiftuibind.Binding[swiftuibind.SwiftValue], error) {
 	if s == nil || s.lib == nil {
-		return nil, fmt.Errorf("pure: Binding.SwiftBinding: nil scope")
+		return nil, fmt.Errorf("swiftui: Binding.SwiftBinding: nil scope")
 	}
 	codec, err := scalarBindingCodec[T]()
 	if err != nil {
-		return nil, fmt.Errorf("pure: Binding.SwiftBinding: %w", err)
+		return nil, fmt.Errorf("swiftui: Binding.SwiftBinding: %w", err)
 	}
 	lib := s.lib.SwiftLibrary()
 	meta, err := lib.TypeByMangledName(codec.mangled)
 	if err != nil {
-		return nil, fmt.Errorf("pure: Binding metadata: %w", err)
+		return nil, fmt.Errorf("swiftui: Binding metadata: %w", err)
 	}
 	initial := b.Get()
 	seed, err := lib.NewValue(meta, func(p unsafe.Pointer) error { return codec.write(p, initial) })
 	if err != nil {
-		return nil, fmt.Errorf("pure: Binding seed: %w", err)
+		return nil, fmt.Errorf("swiftui: Binding seed: %w", err)
 	}
 	defer seed.Close()
-	sb, err := s.lib.Binding().NewGetSet(swiftui.EscapingValueBuilder[swiftui.SwiftValue]{
+	sb, err := s.lib.Binding().NewGetSet(swiftuibind.EscapingValueBuilder[swiftuibind.SwiftValue]{
 		Fallback: swiftValue{seed},
-		BuildOwned: func() (swiftui.SwiftValue, error) {
+		BuildOwned: func() (swiftuibind.SwiftValue, error) {
 			current := b.Get()
 			v, err := lib.NewValue(meta, func(p unsafe.Pointer) error { return codec.write(p, current) })
 			if err != nil {
@@ -119,7 +119,7 @@ func (b Binding[T]) SwiftBinding(s *Scope) (*swiftui.Binding[swiftui.SwiftValue]
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("pure: Binding.init(get:set:): %w", err)
+		return nil, fmt.Errorf("swiftui: Binding.init(get:set:): %w", err)
 	}
 	s.Track(sb)
 	return sb, nil

@@ -22,7 +22,7 @@ func TestNativeChart3DAxisLabels(t *testing.T) {
 			{"z long", chart.ChartZAxisLabel("Depth axis with Unicode π and a long title", ui.AxisLabelPosition(ui.AnnotationBottomTrailing), ui.AxisLabelAlignment(ui.AlignBottomTrailing), ui.AxisLabelSpacing(9))},
 		}
 		for _, row := range variants {
-			host, err := ui.NewHost(nil, func() ui.Viewable { return row.view })
+			host, err := ui.NewHost(func() ui.Viewable { return row.view })
 			if err != nil {
 				return fmt.Errorf("%s: %w", row.name, err)
 			}

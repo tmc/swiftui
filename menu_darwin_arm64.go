@@ -64,7 +64,7 @@ func (m ShortcutModifier) appKitMask() uint {
 func validateCommands(groups []CommandGroup) error {
 	for _, group := range groups {
 		if strings.ContainsRune(group.Title, 0) {
-			return fmt.Errorf("pure: command group title contains NUL")
+			return fmt.Errorf("swiftui: command group title contains NUL")
 		}
 		if err := validateCommandItems(group.Items); err != nil {
 			return err
@@ -76,11 +76,11 @@ func validateCommands(groups []CommandGroup) error {
 func validateCommandItems(items []CommandItem) error {
 	for _, item := range items {
 		if strings.ContainsRune(item.Title, 0) || strings.ContainsRune(item.ShortcutKey, 0) {
-			return fmt.Errorf("pure: command title or shortcut contains NUL")
+			return fmt.Errorf("swiftui: command title or shortcut contains NUL")
 		}
 		const allModifiers = ShortcutModifierCommand | ShortcutModifierShift | ShortcutModifierOption | ShortcutModifierControl
 		if item.ShortcutModifiers & ^allModifiers != 0 {
-			return fmt.Errorf("pure: invalid command shortcut modifiers %#x", item.ShortcutModifiers)
+			return fmt.Errorf("swiftui: invalid command shortcut modifiers %#x", item.ShortcutModifiers)
 		}
 		if err := validateCommandItems(item.Children); err != nil {
 			return err
@@ -215,7 +215,7 @@ func addSubmenu(menu, submenu objc.ID, title string) error {
 	sel := objc.RegisterName
 	item := newMenuItem(title, 0, "")
 	if item == 0 {
-		return fmt.Errorf("pure: create submenu item %q", title)
+		return fmt.Errorf("swiftui: create submenu item %q", title)
 	}
 	defer item.Send(sel("release"))
 	item.Send(sel("setSubmenu:"), submenu)
@@ -256,14 +256,14 @@ func (m *commandMenus) addItem(menu objc.ID, command CommandItem) error {
 	}
 	item := newMenuItem(command.Title, action, command.ShortcutKey)
 	if item == 0 {
-		return fmt.Errorf("pure: create command item %q", command.Title)
+		return fmt.Errorf("swiftui: create command item %q", command.Title)
 	}
 	defer item.Send(sel("release"))
 
 	if len(command.Children) != 0 {
 		submenu := newMenu(command.Title)
 		if submenu == 0 {
-			return fmt.Errorf("pure: create command submenu %q", command.Title)
+			return fmt.Errorf("swiftui: create command submenu %q", command.Title)
 		}
 		defer submenu.Send(sel("release"))
 		if err := m.add(submenu, command.Children); err != nil {
@@ -302,7 +302,7 @@ func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 	sel := objc.RegisterName
 	target := objc.ID(class).Send(sel("new"))
 	if target == 0 {
-		return nil, fmt.Errorf("pure: create AppKit command target")
+		return nil, fmt.Errorf("swiftui: create AppKit command target")
 	}
 	menus := &commandMenus{
 		run:      run,
@@ -324,7 +324,7 @@ func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 	defer mainMenu.Send(sel("release"))
 	defer appMenu.Send(sel("release"))
 	if mainMenu == 0 || appMenu == 0 {
-		return nil, fmt.Errorf("pure: create AppKit application menu")
+		return nil, fmt.Errorf("swiftui: create AppKit application menu")
 	}
 	if err := addSubmenu(mainMenu, appMenu, name); err != nil {
 		return nil, err
@@ -346,7 +346,7 @@ func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 	if app.Settings != nil {
 		item := newMenuItem("Settings…", sel("pureOpenSettings:"), ",")
 		if item == 0 {
-			return nil, fmt.Errorf("pure: create AppKit Settings command")
+			return nil, fmt.Errorf("swiftui: create AppKit Settings command")
 		}
 		defer item.Send(sel("release"))
 		item.Send(sel("setTarget:"), run.delegate)
@@ -399,7 +399,7 @@ func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 func (m *commandMenus) addTopLevel(mainMenu objc.ID, title string, items []CommandItem, windows bool) error {
 	menu := newMenu(title)
 	if menu == 0 {
-		return fmt.Errorf("pure: create AppKit menu %q", title)
+		return fmt.Errorf("swiftui: create AppKit menu %q", title)
 	}
 	defer menu.Send(objc.RegisterName("release"))
 	if err := m.add(menu, items); err != nil {

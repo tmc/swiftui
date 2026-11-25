@@ -10,8 +10,8 @@ import (
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo"
-	avkit "github.com/tmc/swiftui/internal/avkitbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/avkitbind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // VideoPlayer presents a native AVPlayer in SwiftUI. Construct, render,
@@ -48,10 +48,10 @@ func NewVideoPlayerWithOverlay(player objc.ID, overlay Viewable) (*VideoPlayer, 
 	}
 	if player != 0 {
 		if err := loadAVFoundation(); err != nil {
-			return nil, fmt.Errorf("pure: load AVFoundation: %w", err)
+			return nil, fmt.Errorf("swiftui: load AVFoundation: %w", err)
 		}
 		if !objc.Send[bool](player, objc.RegisterName("isKindOfClass:"), objc.ID(objc.GetClass("AVPlayer"))) {
-			return nil, fmt.Errorf("pure: video player requires an AVPlayer object")
+			return nil, fmt.Errorf("swiftui: video player requires an AVPlayer object")
 		}
 		player.Send(objc.RegisterName("retain"))
 	}
@@ -78,7 +78,7 @@ func (p *VideoPlayer) view() View {
 	return View{build: p.materialize}
 }
 
-func (p *VideoPlayer) materialize(s *Scope) (swiftui.View, error) {
+func (p *VideoPlayer) materialize(s *Scope) (swiftuibind.View, error) {
 	if !onAppMainThread() {
 		return nil, ErrMainThread
 	}
@@ -87,20 +87,20 @@ func (p *VideoPlayer) materialize(s *Scope) (swiftui.View, error) {
 	}
 	// The Swift overlay resolves its AVPlayerView superclass from AVKit.
 	if err := loadAVKit(); err != nil {
-		return nil, fmt.Errorf("pure: load AVKit: %w", err)
+		return nil, fmt.Errorf("swiftui: load AVKit: %w", err)
 	}
 	host := s.lib.SwiftLibrary()
 	rt, err := host.Runtime()
 	if err != nil {
 		return nil, err
 	}
-	kit, err := avkit.Open(swiftgo.WithRuntime(rt))
+	kit, err := avkitbind.Open(swiftgo.WithRuntime(rt))
 	if err != nil {
 		return nil, err
 	}
 	defer kit.Close()
 
-	var player *avkit.AVPlayer
+	var player *avkitbind.AVPlayer
 	if p.player != 0 {
 		typ, err := kit.AVPlayer().SwiftType()
 		if err != nil {
@@ -121,7 +121,7 @@ func (p *VideoPlayer) materialize(s *Scope) (swiftui.View, error) {
 		defer player.Close()
 	}
 
-	var result swiftui.View
+	var result swiftuibind.View
 	if p.overlay == nil {
 		view, err := kit.VideoPlayerEmptyView().NewPlayer(player)
 		if err != nil {
@@ -130,11 +130,11 @@ func (p *VideoPlayer) materialize(s *Scope) (swiftui.View, error) {
 		defer view.Close()
 		result = view
 	} else {
-		overlay, err := p.overlay.view().Materialize(s)
+		overlay, err := p.overlay.view().materialize(s)
 		if err != nil {
 			return nil, err
 		}
-		view, err := kit.VideoPlayer().NewPlayerVideoOverlay(player, avkit.ValueBuilder[swiftui.View]{Fallback: overlay})
+		view, err := kit.VideoPlayer().NewPlayerVideoOverlay(player, avkitbind.ValueBuilder[swiftuibind.View]{Fallback: overlay})
 		if err != nil {
 			return nil, err
 		}

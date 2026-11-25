@@ -10,12 +10,12 @@ import (
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestSpriteViewNative(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -69,7 +69,7 @@ func TestSpriteViewNative(t *testing.T) {
 			casePool := send(class("NSAutoreleasePool"), "new")
 			err := func() error {
 				defer send(casePool, "drain")
-				scene := send(send(class("SKScene"), "alloc"), "initWithSize:", swiftui.CGSize{Width: 128, Height: 96})
+				scene := send(send(class("SKScene"), "alloc"), "initWithSize:", swiftuibind.CGSize{Width: 128, Height: 96})
 				if scene == 0 {
 					return fmt.Errorf("init SKScene returned nil")
 				}
@@ -80,7 +80,7 @@ func TestSpriteViewNative(t *testing.T) {
 					return err
 				}
 				defer v.Close()
-				host, err := ui.NewHost(lib, func() ui.Viewable {
+				host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 					return ui.VStack(ui.Text("SpriteKit"), v)
 				})
 				if err != nil {
@@ -91,7 +91,7 @@ func TestSpriteViewNative(t *testing.T) {
 				if err != nil {
 					return err
 				}
-				size := objc.Send[swiftui.CGSize](root, objc.RegisterName("fittingSize"))
+				size := objc.Send[swiftuibind.CGSize](root, objc.RegisterName("fittingSize"))
 				if size.Width <= 0 || size.Height <= 0 {
 					return fmt.Errorf("invalid host fitting size: %+v", size)
 				}

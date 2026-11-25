@@ -9,7 +9,7 @@ import (
 
 	"github.com/ebitengine/purego/objc"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestDatePickerOptionsNativeBounds(t *testing.T) {
@@ -27,7 +27,7 @@ func TestDatePickerOptionsNativeBounds(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			runOnMain(t, func() error {
-				lib, err := swiftui.Open()
+				lib, err := swiftuibind.Open()
 				if err != nil {
 					return err
 				}
@@ -36,7 +36,7 @@ func TestDatePickerOptionsNativeBounds(t *testing.T) {
 				send(app, "setActivationPolicy:", int(1))
 				send(app, "finishLaunching")
 				date := ui.NewState(float64(initial))
-				host, err := ui.NewHost(lib, func() ui.Viewable {
+				host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 					return ui.DatePickerOptions("Appointment", date.Binding(), tt.lower, tt.upper, tt.date, tt.time).FrameSize(320, 80)
 				})
 				if err != nil {

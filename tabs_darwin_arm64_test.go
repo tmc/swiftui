@@ -12,12 +12,12 @@ import (
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestTabViewNativeSelection(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -26,7 +26,7 @@ func TestTabViewNativeSelection(t *testing.T) {
 		send(app, "setActivationPolicy:", int(1))
 		send(app, "finishLaunching")
 		version := ui.NewState(0)
-		host, err := ui.NewHost(lib, func() ui.Viewable {
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 			return ui.TabView(
 				ui.Text("First page").TabItem("First", "1.circle"),
 				ui.Textf("Second page %d", version.Get()).TabItem("Second", "2.circle"),

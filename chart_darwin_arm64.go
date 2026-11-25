@@ -9,41 +9,41 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // PointChart returns a Swift Charts chart containing one point. The labels
 // name its axes. Coordinates must be finite.
 func PointChart(xLabel string, x float64, yLabel string, y float64) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) {
-			return nil, fmt.Errorf("ui: point chart: coordinates must be finite")
+			return nil, fmt.Errorf("swiftui: point chart: coordinates must be finite")
 		}
 		charts := chartsbind.Default()
 		if err := charts.Err(); err != nil {
-			return nil, fmt.Errorf("ui: open Charts: %w", err)
+			return nil, fmt.Errorf("swiftui: open Charts: %w", err)
 		}
 		a, err := chartCoordinate(s, charts, xLabel, x)
 		if err != nil {
-			return nil, fmt.Errorf("ui: point chart x: %w", err)
+			return nil, fmt.Errorf("swiftui: point chart x: %w", err)
 		}
 		b, err := chartCoordinate(s, charts, yLabel, y)
 		if err != nil {
-			return nil, fmt.Errorf("ui: point chart y: %w", err)
+			return nil, fmt.Errorf("swiftui: point chart y: %w", err)
 		}
 		mark, err := charts.PointMark().NewXY(a, b)
 		if err != nil {
-			return nil, fmt.Errorf("ui: point chart mark: %w", err)
+			return nil, fmt.Errorf("swiftui: point chart mark: %w", err)
 		}
 		s.Track(mark)
 		chart, err := charts.Chart().NewContent(chartsbind.ValueBuilder[*chartsbind.PointMark]{Fallback: mark})
 		if err != nil {
-			return nil, fmt.Errorf("ui: point chart: %w", err)
+			return nil, fmt.Errorf("swiftui: point chart: %w", err)
 		}
 		s.Track(chart)
 		out, err := copyChartValue(s.lib.SwiftLibrary(), chart.SwiftValue())
 		if err != nil {
-			return nil, fmt.Errorf("ui: point chart view: %w", err)
+			return nil, fmt.Errorf("swiftui: point chart view: %w", err)
 		}
 		s.Track(out)
 		return swiftValue{out}, nil

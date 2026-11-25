@@ -81,7 +81,7 @@ func chartExplicitAxis[T string | int | float64](v View, style chartAxisStyle, m
 		if err != nil {
 			return nil, err
 		}
-		owner := NewScope(s.lib)
+		owner := newScope(s.lib)
 		defer owner.Close()
 		array := chartsaxis.SwiftArray[swiftValue]{ElementType: element, Elements: make([]swiftValue, 0, len(values))}
 		for _, value := range values {

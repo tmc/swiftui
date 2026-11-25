@@ -22,7 +22,7 @@ func (h *Host) WithAnimation(animation Animation, update func()) error {
 		return swiftgo.ErrClosed
 	}
 	if update == nil {
-		return fmt.Errorf("ui: missing animation update")
+		return fmt.Errorf("swiftui: missing animation update")
 	}
 	var updateErr error
 	err := runOnAppMain(func() {
@@ -30,7 +30,7 @@ func (h *Host) WithAnimation(animation Animation, update func()) error {
 			updateErr = swiftgo.ErrClosed
 			return
 		}
-		scope := NewScope(h.lib)
+		scope := newScope(h.lib)
 		defer scope.Close()
 		updateErr = withAnimation(scope, animation, func() error {
 			update()
@@ -78,7 +78,7 @@ func withAnimation(scope *Scope, animation Animation, update func() error) error
 	}
 	defer optional.Destroy()
 	if optional.Type().Layout().Size != 8 {
-		return fmt.Errorf("ui: optional animation does not fit one arm64 register")
+		return fmt.Errorf("swiftui: optional animation does not fit one arm64 register")
 	}
 	rt, err := lib.Runtime()
 	if err != nil {

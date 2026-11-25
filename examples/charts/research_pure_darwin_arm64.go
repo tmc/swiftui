@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !legacy
+//go:build darwin && arm64
 
 package main
 
@@ -50,7 +50,7 @@ func matrixStockCard() showcaseCard {
 
 func matrixStockLegend() ui.View {
 	line := func(text string) ui.Viewable {
-		return ui.HStack(ui.Text(text).Font(ui.FontCaption2).SecondaryForegroundStyle().LineLimit(0), ui.Spacer())
+		return ui.HStack(ui.Text(text).Font(ui.FontCaption2).SecondaryForeground().LineLimit(0), ui.Spacer())
 	}
 	return ui.VStack(line(matrixModelLegend), line(matrixTaskLegend)).Spacing(6).View
 }
@@ -63,7 +63,7 @@ func matrixStockChart() ui.View {
 		cells[i] = ui.ChartMatrixCell{X: cell.X, Y: cell.Y, Color: ui.ColorRGB(r, g, b)}
 	}
 	note := ui.Text(fmt.Sprintf("%s leads %.1f", best.Model, best.Score)).Font(ui.FontCaption2).
-		SecondaryForegroundStyle().Padding(6).
+		SecondaryForeground().Padding(6).
 		BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 		Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 	point := ui.ChartMatrixHighlight{

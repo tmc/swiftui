@@ -5,4 +5,4 @@
 // Package foundation provides CGO_ENABLED=0 Go bindings for /System/Library/Frameworks/Foundation.framework/Versions/C/Foundation.
 //
 // Requires macOS 26.0 or later.
-package foundation
+package foundationdatebind

@@ -9,13 +9,13 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // CenterMultilineText centers each line of multiline text within v.
 func (v View) CenterMultilineText() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -58,8 +58,8 @@ func (v View) TertiaryForeground() View {
 }
 
 func (v View) hierarchicalForeground(symbol string) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -69,7 +69,7 @@ func (v View) hierarchicalForeground(symbol string) View {
 			return nil, err
 		}
 		if layout := typ.Layout(); layout.Size != 4 || layout.Alignment != 4 || !layout.Trivial {
-			return nil, fmt.Errorf("ui: unexpected hierarchical style layout: %+v", layout)
+			return nil, fmt.Errorf("swiftui: unexpected hierarchical style layout: %+v", layout)
 		}
 		getter, err := lib.Bind(swiftcall.Plan{
 			Symbol: symbol,
@@ -110,13 +110,13 @@ func RoundedRectangleStroke(cornerRadius float64, color Color, lineWidth float64
 }
 
 func shapeStroke(shape View, color Color, lineWidth float64) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		lib := s.lib.SwiftLibrary()
 		rt, err := lib.Runtime()
 		if err != nil {
 			return nil, err
 		}
-		base, err := shape.Materialize(s)
+		base, err := shape.materialize(s)
 		if err != nil {
 			return nil, err
 		}

@@ -12,7 +12,7 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftgo/swiftstring"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 const translationPresentationSymbol = "$s7SwiftUI4ViewP013_Translation_aB0E23translationPresentation11isPresented4text16attachmentAnchor9arrowEdge17replacementActionQrAA7BindingVySbG_SSAA017PopoverAttachmentK0OAA0M0OySScSgtF"
@@ -48,13 +48,13 @@ func TranslationPresentation(view Viewable, text string) View {
 }
 
 func translationPresentation(view Viewable, text string, presented bool) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if view == nil {
-			return nil, fmt.Errorf("pure: translation presentation: nil content")
+			return nil, fmt.Errorf("swiftui: translation presentation: nil content")
 		}
 		result, err := buildTranslationPresentation(s, view, text, presented)
 		if err != nil {
-			return nil, fmt.Errorf("pure: translation presentation: %w", err)
+			return nil, fmt.Errorf("swiftui: translation presentation: %w", err)
 		}
 		return result, nil
 	}}
@@ -80,7 +80,7 @@ var translationPresentationPlan = swiftcall.Plan{
 	},
 }
 
-func buildTranslationPresentation(s *Scope, view Viewable, text string, presented bool) (swiftui.View, error) {
+func buildTranslationPresentation(s *Scope, view Viewable, text string, presented bool) (swiftuibind.View, error) {
 	overlay, err := loadTranslationOverlay()
 	if err != nil {
 		return nil, err
@@ -90,7 +90,7 @@ func buildTranslationPresentation(s *Scope, view Viewable, text string, presente
 	if err != nil {
 		return nil, err
 	}
-	content, err := view.view().Materialize(s)
+	content, err := view.view().materialize(s)
 	if err != nil {
 		return nil, err
 	}
@@ -119,7 +119,7 @@ func buildTranslationPresentation(s *Scope, view Viewable, text string, presente
 	if err != nil {
 		return nil, err
 	}
-	binding, err := ConstantBinding(presented).SwiftConstant(s)
+	binding, err := ConstantBinding(presented).swiftConstant(s)
 	if err != nil {
 		return nil, err
 	}

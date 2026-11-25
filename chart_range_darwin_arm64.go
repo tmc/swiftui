@@ -10,7 +10,7 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // CategoryRange is a horizontal interval at one category.
@@ -34,7 +34,7 @@ type CategoryWhisker struct {
 
 // CategoryIntervalChart returns horizontal range bars followed by capped
 // whiskers and their points. It copies both inputs and preserves endpoint
-// order. The whisker caps use the benchmark chart dimensions.
+// order.
 func CategoryIntervalChart(xLabel, yLabel string, ranges []CategoryRange, whiskers []CategoryWhisker) View {
 	return categoryIntervalChart(xLabel, yLabel, "", []CategoryIntervalSeries{{Ranges: ranges, Whiskers: whiskers}}, false, false, false, ChartIntervalOptions{})
 }
@@ -84,7 +84,7 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 		}
 		hasMarks = hasMarks || len(row.Ranges)+len(row.Whiskers) != 0
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if annotationErr != nil {
 			return nil, annotationErr
 		}
@@ -92,7 +92,7 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 			return nil, accessibilityErr
 		}
 		if !hasMarks && opts.Reference == nil {
-			return Empty().Materialize(s)
+			return Empty().materialize(s)
 		}
 		for _, row := range series {
 			if err := validateCategoryIntervals(row); err != nil {
@@ -101,19 +101,19 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 		}
 		c := chartsbind.Default()
 		if err := c.Err(); err != nil {
-			return nil, fmt.Errorf("ui: open Charts: %w", err)
+			return nil, fmt.Errorf("swiftui: open Charts: %w", err)
 		}
 		var axis *chartsbind.Axis
 		if grouped && !opts.AutomaticPositionAxis {
 			var err error
 			axis, err = categorySeriesAxis(s, c)
 			if err != nil {
-				return nil, fmt.Errorf("ui: category interval grouping axis: %w", err)
+				return nil, fmt.Errorf("swiftui: category interval grouping axis: %w", err)
 			}
 		}
 		var symbolBody *swiftgo.Value
 		if !symbol.IsEmpty() {
-			body, err := symbol.Materialize(s)
+			body, err := symbol.materialize(s)
 			if err != nil {
 				return nil, err
 			}
@@ -145,7 +145,7 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 				if spec, ok := accessibility[[2]int{i, index}]; ok {
 					result, err := applyIntervalAccessibility(s, c, part, spec)
 					if err != nil {
-						return nil, fmt.Errorf("ui: series %d mark %d accessibility: %w", i, index, err)
+						return nil, fmt.Errorf("swiftui: series %d mark %d accessibility: %w", i, index, err)
 					}
 					parts[index] = result
 				}
@@ -153,7 +153,7 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 			for _, a := range annotationPlan[i] {
 				result, err := annotateIntervalMark(s, c, parts[a.mark], a.annotation)
 				if err != nil {
-					return nil, fmt.Errorf("ui: series %d mark %d: %w", i, a.mark, err)
+					return nil, fmt.Errorf("swiftui: series %d mark %d: %w", i, a.mark, err)
 				}
 				parts[a.mark] = result
 			}
@@ -161,7 +161,7 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 				for index := len(row.Ranges) + 3; index < len(parts); index += 4 {
 					result, err := c.SymbolSymbol(parts[index], chartsbind.ValueBuilder[swiftValue]{Fallback: swiftValue{symbolBody}})
 					if err != nil {
-						return nil, fmt.Errorf("ui: series %d point symbol: %w", i, err)
+						return nil, fmt.Errorf("swiftui: series %d point symbol: %w", i, err)
 					}
 					s.Track(result)
 					parts[index] = result
@@ -172,7 +172,7 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 		if opts.Reference != nil {
 			rule, err := verticalChartRule(s, c, *opts.Reference)
 			if err != nil {
-				return nil, fmt.Errorf("ui: vertical chart reference: %w", err)
+				return nil, fmt.Errorf("swiftui: vertical chart reference: %w", err)
 			}
 			marks = append(marks, rule)
 		}
@@ -183,12 +183,12 @@ func categoryIntervalChart(xLabel, yLabel, seriesLabel string, input []CategoryI
 func validateCategoryIntervals(row CategoryIntervalSeries) error {
 	for i, r := range row.Ranges {
 		if !finiteChartCoordinate(r.Start) || !finiteChartCoordinate(r.End) {
-			return fmt.Errorf("ui: category range %d: endpoints must be finite", i)
+			return fmt.Errorf("swiftui: category range %d: endpoints must be finite", i)
 		}
 	}
 	for i, w := range row.Whiskers {
 		if !finiteChartCoordinate(w.Start) || !finiteChartCoordinate(w.End) || !finiteChartCoordinate(w.Point) {
-			return fmt.Errorf("ui: category whisker %d: coordinates must be finite", i)
+			return fmt.Errorf("swiftui: category whisker %d: coordinates must be finite", i)
 		}
 	}
 	return nil
@@ -206,7 +206,7 @@ func categorySeriesAxis(s *Scope, c *chartsbind.Library) (*chartsbind.Axis, erro
 	// swiftuibind exposes the same frozen enum as a Go byte. Charts
 	// uses a value wrapper so its Optional<Axis> can copy the payload.
 	value, err := c.SwiftLibrary().NewValue(typ, func(dst unsafe.Pointer) error {
-		*(*uint8)(dst) = uint8(swiftui.AxisVertical)
+		*(*uint8)(dst) = uint8(swiftuibind.AxisVertical)
 		return nil
 	})
 	if err != nil {
@@ -224,11 +224,11 @@ func categorySeriesAxis(s *Scope, c *chartsbind.Library) (*chartsbind.Axis, erro
 func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string, axis *chartsbind.Axis, marks []chartsbind.ChartContent, ranges int, colored, symbolized bool, fixed Color, hasFixed bool) error {
 	group, err := chartCoordinate(s, c, label, name)
 	if err != nil {
-		return fmt.Errorf("ui: category interval series: %w", err)
+		return fmt.Errorf("swiftui: category interval series: %w", err)
 	}
 	span := c.MarkDimension().Automatic()
 	if span == nil {
-		return fmt.Errorf("ui: category interval group span: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
+		return fmt.Errorf("swiftui: category interval group span: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
 	}
 	s.Track(span)
 	var fixedValue *swiftgo.Value
@@ -246,7 +246,7 @@ func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string,
 	for i, mark := range marks {
 		out, err := c.Position(mark, group, axis, span)
 		if err != nil {
-			return fmt.Errorf("ui: position category interval mark: %w", err)
+			return fmt.Errorf("swiftui: position category interval mark: %w", err)
 		}
 		s.Track(out)
 		previous := out
@@ -256,7 +256,7 @@ func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string,
 			out, err = c.ForegroundStyleBy(out, group)
 		}
 		if err != nil {
-			return fmt.Errorf("ui: color category interval mark: %w", err)
+			return fmt.Errorf("swiftui: color category interval mark: %w", err)
 		}
 		if out != previous {
 			s.Track(out)
@@ -264,7 +264,7 @@ func positionCategorySeries(s *Scope, c *chartsbind.Library, label, name string,
 		if _, point := mark.(*chartsbind.PointMark); symbolized && point {
 			out, err = c.SymbolBy(out, group)
 			if err != nil {
-				return fmt.Errorf("ui: symbolize category interval point: %w", err)
+				return fmt.Errorf("swiftui: symbolize category interval point: %w", err)
 			}
 			s.Track(out)
 		}
@@ -279,7 +279,7 @@ func categorySeriesMarks(s *Scope, c *chartsbind.Library, xLabel, yLabel string,
 	if len(ranges) != 0 {
 		height, err := c.MarkDimension().Fixed(12)
 		if err != nil {
-			return nil, fmt.Errorf("ui: category range height: %w", err)
+			return nil, fmt.Errorf("swiftui: category range height: %w", err)
 		}
 		s.Track(height)
 		for _, r := range ranges {
@@ -291,7 +291,7 @@ func categorySeriesMarks(s *Scope, c *chartsbind.Library, xLabel, yLabel string,
 				start, end, category, height,
 			)
 			if err != nil {
-				return nil, fmt.Errorf("ui: create category range mark: %w", err)
+				return nil, fmt.Errorf("swiftui: create category range mark: %w", err)
 			}
 			s.Track(mark)
 			marks = append(marks, mark)
@@ -300,12 +300,12 @@ func categorySeriesMarks(s *Scope, c *chartsbind.Library, xLabel, yLabel string,
 	if len(whiskers) != 0 {
 		capWidth, err := c.MarkDimension().Ratio(0.28)
 		if err != nil {
-			return nil, fmt.Errorf("ui: category whisker cap width: %w", err)
+			return nil, fmt.Errorf("swiftui: category whisker cap width: %w", err)
 		}
 		s.Track(capWidth)
 		capHeight, err := c.MarkDimension().Fixed(10)
 		if err != nil {
-			return nil, fmt.Errorf("ui: category whisker cap height: %w", err)
+			return nil, fmt.Errorf("swiftui: category whisker cap height: %w", err)
 		}
 		s.Track(capHeight)
 		for _, w := range whiskers {
@@ -324,15 +324,15 @@ func categoryIntervalValues(s *Scope, c *chartsbind.Library, xLabel, yLabel stri
 ) {
 	start, err := chartCoordinate(s, c, xLabel, r.Start)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("ui: category interval start: %w", err)
+		return nil, nil, nil, fmt.Errorf("swiftui: category interval start: %w", err)
 	}
 	end, err := chartCoordinate(s, c, xLabel, r.End)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("ui: category interval end: %w", err)
+		return nil, nil, nil, fmt.Errorf("swiftui: category interval end: %w", err)
 	}
 	category, err := chartCoordinate(s, c, yLabel, r.Category)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("ui: category interval label: %w", err)
+		return nil, nil, nil, fmt.Errorf("swiftui: category interval label: %w", err)
 	}
 	return start, end, category, nil
 }
@@ -345,25 +345,25 @@ func categoryWhiskerMarks(s *Scope, c *chartsbind.Library, xLabel, yLabel string
 	}
 	rule, err := c.RuleMark().NewXStartXEndYPlottableValuePlottableValuePlottableValue(start, end, category)
 	if err != nil {
-		return parts, fmt.Errorf("ui: create category whisker rule: %w", err)
+		return parts, fmt.Errorf("swiftui: create category whisker rule: %w", err)
 	}
 	s.Track(rule)
 	parts[0] = rule
 	for i, endpoint := range []*chartsbind.PlottableValue[swiftValue]{start, end} {
 		cap, err := c.RectangleMark().NewXY(endpoint, category, width, height)
 		if err != nil {
-			return parts, fmt.Errorf("ui: create category whisker cap: %w", err)
+			return parts, fmt.Errorf("swiftui: create category whisker cap: %w", err)
 		}
 		s.Track(cap)
 		parts[i+1] = cap
 	}
 	center, err := chartCoordinate(s, c, xLabel, w.Point)
 	if err != nil {
-		return parts, fmt.Errorf("ui: category whisker point: %w", err)
+		return parts, fmt.Errorf("swiftui: category whisker point: %w", err)
 	}
 	point, err := c.PointMark().NewXY(center, category)
 	if err != nil {
-		return parts, fmt.Errorf("ui: create category whisker point: %w", err)
+		return parts, fmt.Errorf("swiftui: create category whisker point: %w", err)
 	}
 	s.Track(point)
 	parts[3] = point

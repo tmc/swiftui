@@ -12,7 +12,7 @@ import (
 // packChartContent combines fixed mark groups without a nested ForEach closure.
 func packChartContent(s *Scope, c *chartsbind.Library, marks ...chartsbind.ChartContent) (swiftValue, error) {
 	if len(marks) == 0 {
-		return swiftValue{}, fmt.Errorf("ui: empty fixed chart group")
+		return swiftValue{}, fmt.Errorf("swiftui: empty fixed chart group")
 	}
 	builder := chartspair.Default()
 	if err := builder.Err(); err != nil {

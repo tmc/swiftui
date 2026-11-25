@@ -41,7 +41,7 @@ func gauge(value, lower, upper float64, label string) View {
 	return View{build: func(s *Scope) (sdk.View, error) {
 		if math.IsNaN(value) || math.IsInf(value, 0) || !(lower < upper) ||
 			math.IsInf(lower, 0) || math.IsInf(upper, 0) {
-			return nil, fmt.Errorf("ui: gauge requires a finite value and increasing finite bounds")
+			return nil, fmt.Errorf("swiftui: gauge requires a finite value and increasing finite bounds")
 		}
 		plans, err := richControlPlans()
 		if err != nil {
@@ -61,7 +61,7 @@ func gauge(value, lower, upper float64, label string) View {
 			return nil, err
 		}
 		if len(offsets) != 2 {
-			return nil, fmt.Errorf("ui: expected two ClosedRange fields, got %d", len(offsets))
+			return nil, fmt.Errorf("swiftui: expected two ClosedRange fields, got %d", len(offsets))
 		}
 		bounds, err := lib.NewValue(rng, func(p unsafe.Pointer) error {
 			*(*float64)(unsafe.Add(p, offsets[0])) = lower
@@ -99,7 +99,7 @@ func Link(title, address string) View {
 			return nil, err
 		}
 		if url == nil {
-			return Text(title).Materialize(s)
+			return Text(title).materialize(s)
 		}
 		defer url.Close()
 		return richTextControl(s, plans["link"], "7SwiftUI4LinkVyAA4TextVG", title,

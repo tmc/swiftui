@@ -26,20 +26,12 @@ var asyncPhasePlans = sync.OnceValues(func() (map[string]swiftcall.Plan, error) 
 	return plans, err
 })
 
-// ContentMode specifies how an image meets the size proposed by its parent.
-type ContentMode = sdk.ContentMode
-
-const (
-	ContentModeFit  = sdk.ContentModeFit
-	ContentModeFill = sdk.ContentModeFill
-)
-
 // AsyncImageContentMode shows a progress indicator while loading, a resized
 // image on success, and a warning symbol if the request fails.
 func AsyncImageContentMode(address string, mode ContentMode) View {
 	return View{build: func(s *Scope) (sdk.View, error) {
 		if mode != ContentModeFit && mode != ContentModeFill {
-			return nil, fmt.Errorf("ui: invalid async image content mode %d", mode)
+			return nil, fmt.Errorf("swiftui: invalid async image content mode %d", mode)
 		}
 		plans, err := asyncPhasePlans()
 		if err != nil {
@@ -54,7 +46,7 @@ func AsyncImageContentMode(address string, mode ContentMode) View {
 			return nil, err
 		}
 		if url == nil {
-			return ImageSystem("photo").view().Materialize(s)
+			return ImageSystem("photo").view().materialize(s)
 		}
 		defer url.Close()
 		lib := s.lib.SwiftLibrary()
@@ -151,9 +143,9 @@ func AsyncImageContentMode(address string, mode ContentMode) View {
 			return view.SwiftValue().Borrow(func(src unsafe.Pointer) error { return viewType.Copy(dst, src) })
 		}
 		empty := func(dst unsafe.Pointer) error {
-			scope := NewScope(cbLib)
+			scope := newScope(cbLib)
 			defer scope.Close()
-			v, err := Empty().Materialize(scope)
+			v, err := Empty().materialize(scope)
 			if err != nil {
 				return err
 			}
@@ -178,7 +170,7 @@ func AsyncImageContentMode(address string, mode ContentMode) View {
 						return err
 					}
 					defer resizable.Close()
-					fitted, err := cbLib.AspectRatioDefault(swiftValue{resizable}, mode)
+					fitted, err := cbLib.AspectRatioDefault(swiftValue{resizable}, mode.toBind())
 					if err != nil {
 						return err
 					}

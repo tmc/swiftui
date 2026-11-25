@@ -11,7 +11,7 @@ import (
 	"github.com/tmc/swiftui/internal/chartsbind"
 	"github.com/tmc/swiftui/internal/chartsdomain"
 	"github.com/tmc/swiftui/internal/chartstraining"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // CategoryScatterPoint places a circular point in a named category and series.
@@ -30,7 +30,7 @@ func CategoryScatterChart(xLabel, yLabel, seriesLabel string, points []CategoryS
 		cp.Dash = slices.Clone(cp.Dash)
 		rule = &cp
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c, a, shapes := chartsbind.Default(), chartstraining.Default(), chartsdomain.Default()
 		if err := errors.Join(c.Err(), a.Err(), shapes.Err()); err != nil {
 			return nil, err
@@ -48,7 +48,7 @@ func CategoryScatterChart(xLabel, yLabel, seriesLabel string, points []CategoryS
 		marks := make([]chartsbind.ChartContent, 0, len(points)+1)
 		for _, row := range points {
 			if !finiteChartCoordinate(row.Value) {
-				return nil, fmt.Errorf("ui: nonfinite category scatter point")
+				return nil, fmt.Errorf("swiftui: nonfinite category scatter point")
 			}
 			x, err := chartCoordinate(s, c, xLabel, row.Category)
 			if err != nil {

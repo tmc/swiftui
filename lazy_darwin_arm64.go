@@ -2,11 +2,11 @@
 
 package swiftui
 
-import swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+import "github.com/tmc/swiftui/internal/swiftuibind"
 
 // LazyVStack arranges children in a native vertical SwiftUI lazy stack.
 func LazyVStack(children ...Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		content, err := materializeChildren(s, children)
 		if err != nil {
 			return nil, err
@@ -21,7 +21,7 @@ func LazyVStack(children ...Viewable) View {
 		}
 		defer pins.Close()
 		stack, err := s.lib.LazyVStack().NewAlignmentSpacingPinnedViewsContent(
-			alignment, nil, pins, swiftui.ValueBuilder[swiftui.View]{Fallback: content},
+			alignment, nil, pins, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: content},
 		)
 		if err != nil {
 			return nil, err
@@ -33,7 +33,7 @@ func LazyVStack(children ...Viewable) View {
 
 // LazyHStack arranges children in a native horizontal SwiftUI lazy stack.
 func LazyHStack(children ...Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		content, err := materializeChildren(s, children)
 		if err != nil {
 			return nil, err
@@ -48,7 +48,7 @@ func LazyHStack(children ...Viewable) View {
 		}
 		defer pins.Close()
 		stack, err := s.lib.LazyHStack().NewAlignmentSpacingPinnedViewsContent(
-			alignment, nil, pins, swiftui.ValueBuilder[swiftui.View]{Fallback: content},
+			alignment, nil, pins, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: content},
 		)
 		if err != nil {
 			return nil, err

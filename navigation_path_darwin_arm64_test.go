@@ -8,12 +8,12 @@ import (
 
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestNavigationPathNativeOwnership(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -39,7 +39,7 @@ func TestNavigationPathNativeOwnership(t *testing.T) {
 		if got := path.Count(); got != 0 {
 			return fmt.Errorf("empty native path had %d elements", got)
 		}
-		host, err := ui.NewHost(lib, func() ui.Viewable {
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 			return ui.NavigationStackPath(path, ui.Text("Root").NavigationDestination(func(route string) ui.Viewable {
 				return ui.Text(route)
 			}))

@@ -15,7 +15,7 @@ import (
 	"github.com/tmc/swiftgo/swiftkeypath"
 	"github.com/tmc/swiftgo/swiftproto"
 	"github.com/tmc/swiftgo/swiftruntime"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // GoView is a SwiftUI view whose body is evaluated by Go inside SwiftUI's
@@ -40,7 +40,7 @@ import (
 // [GoView.Close] when done. Methods other than Close and Err must be called on
 // the macOS main thread.
 type GoView struct {
-	lib *swiftui.Library
+	lib *swiftuibind.Library
 	rt  *goViewRuntime
 	id  int64
 	fn  func(*BodyContext) Viewable
@@ -65,17 +65,17 @@ type BodyContext struct {
 // [GoView.Invalidate] increments.
 func (c *BodyContext) Revision() int { return c.rev }
 
-// Environment returns a copy of the SwiftUI environment the view is evaluated
+// environment returns a copy of the SwiftUI environment the view is evaluated
 // in. The value is closed when the body function returns.
-func (c *BodyContext) Environment() (*swiftui.EnvironmentValues, error) {
+func (c *BodyContext) environment() (*swiftuibind.EnvironmentValues, error) {
 	r := c.g.rt
 	tmp, err := swiftruntime.NewManagedValue(r.envValues)
 	if err != nil {
-		return nil, fmt.Errorf("pure: allocate EnvironmentValues: %w", err)
+		return nil, fmt.Errorf("swiftui: allocate EnvironmentValues: %w", err)
 	}
 	args := [7]uintptr{r.env.Pointer()}
 	if _, _, _, _, err := swiftcall.CallIndirect(r.envGet, c.self+r.envOff, uintptr(tmp.Pointer()), &args, 1); err != nil {
-		return nil, fmt.Errorf("pure: Environment.wrappedValue: %w", err)
+		return nil, fmt.Errorf("swiftui: Environment.wrappedValue: %w", err)
 	}
 	tmp.SetInitialized()
 	ev := c.g.lib.EnvironmentValues().New()
@@ -85,7 +85,7 @@ func (c *BodyContext) Environment() (*swiftui.EnvironmentValues, error) {
 		if err == nil {
 			err = swiftgo.ErrClosed
 		}
-		return nil, fmt.Errorf("pure: EnvironmentValues.New: %w", err)
+		return nil, fmt.Errorf("swiftui: EnvironmentValues.New: %w", err)
 	}
 	err = ev.SwiftValue().Mutate(func(p unsafe.Pointer) error {
 		if err := r.envValues.Destroy(p); err != nil {
@@ -96,7 +96,7 @@ func (c *BodyContext) Environment() (*swiftui.EnvironmentValues, error) {
 	if err != nil {
 		_ = tmp.Destroy()
 		_ = ev.Close()
-		return nil, fmt.Errorf("pure: EnvironmentValues: %w", err)
+		return nil, fmt.Errorf("swiftui: EnvironmentValues: %w", err)
 	}
 	tmp.Discard()
 	c.scope.Track(ev)
@@ -104,12 +104,12 @@ func (c *BodyContext) Environment() (*swiftui.EnvironmentValues, error) {
 }
 
 // ColorScheme reports the environment's color scheme.
-func (c *BodyContext) ColorScheme() (swiftui.ColorScheme, error) {
-	ev, err := c.Environment()
+func (c *BodyContext) ColorScheme() (ColorScheme, error) {
+	ev, err := c.environment()
 	if err != nil {
 		return 0, err
 	}
-	return ev.ColorScheme(), nil
+	return colorSchemeFromBind(ev.ColorScheme()), nil
 }
 
 var goViewIDs atomic.Int64
@@ -117,14 +117,17 @@ var goViewIDs atomic.Int64
 // goViews maps a GoView id field to its *GoView.
 var goViews sync.Map
 
-// NewGoView returns a GoView whose SwiftUI body is body(ctx). If lib is nil,
-// NewGoView uses [swiftui.Default].
-func NewGoView(lib *swiftui.Library, body func(*BodyContext) Viewable) (*GoView, error) {
+// NewGoView returns a GoView whose SwiftUI body is body(ctx).
+func NewGoView(body func(*BodyContext) Viewable) (*GoView, error) {
+	return newGoViewWithLib(nil, body)
+}
+
+func newGoViewWithLib(lib *swiftuibind.Library, body func(*BodyContext) Viewable) (*GoView, error) {
 	if body == nil {
-		return nil, errors.New("pure: NewGoView: nil body")
+		return nil, errors.New("swiftui: NewGoView: nil body")
 	}
 	if lib == nil {
-		lib = swiftui.Default()
+		lib = swiftuibind.Default()
 	}
 	r, err := loadGoViewRuntime()
 	if err != nil {
@@ -133,7 +136,7 @@ func NewGoView(lib *swiftui.Library, body func(*BodyContext) Viewable) (*GoView,
 	g := &GoView{lib: lib, rt: r, id: goViewIDs.Add(1), fn: body}
 	g.val, err = lib.SwiftLibrary().NewValue(r.typ, r.initValue(g.id))
 	if err != nil {
-		return nil, fmt.Errorf("pure: NewGoView: %w", err)
+		return nil, fmt.Errorf("swiftui: NewGoView: %w", err)
 	}
 	goViews.Store(g.id, g)
 	return g, nil
@@ -159,7 +162,7 @@ func (g *GoView) SwiftType() (swiftruntime.Type, error) {
 
 // view lets a GoView be used as a [Viewable] child of other ui views.
 func (g *GoView) view() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if g.SwiftValue() == nil {
 			return nil, swiftgo.ErrClosed
 		}
@@ -204,7 +207,7 @@ func (g *GoView) Invalidate() error {
 	}
 	g.mu.Unlock()
 	if err != nil {
-		return fmt.Errorf("pure: copy State: %w", err)
+		return fmt.Errorf("swiftui: copy State: %w", err)
 	}
 	defer st.Destroy()
 
@@ -217,7 +220,7 @@ func (g *GoView) Invalidate() error {
 	args := [7]uintptr{uintptr(unsafe.Pointer(&next)), r.state.Pointer()}
 	_, _, _, _, err = swiftcall.Call(r.stateSet, self, &args, 2)
 	if err != nil {
-		return fmt.Errorf("pure: State.wrappedValue set: %w", err)
+		return fmt.Errorf("swiftui: State.wrappedValue set: %w", err)
 	}
 	return nil
 }
@@ -261,7 +264,7 @@ func (g *GoView) body(self uintptr) (storage uintptr, err error) {
 		return 0, err
 	}
 
-	scope := NewScope(g.lib)
+	scope := newScope(g.lib)
 	defer func() {
 		if cerr := scope.Close(); err == nil {
 			err = cerr
@@ -272,13 +275,13 @@ func (g *GoView) body(self uintptr) (storage uintptr, err error) {
 	if v := g.fn(ctx); v != nil {
 		root = v.view()
 	}
-	concrete, err := root.Materialize(scope)
+	concrete, err := root.materialize(scope)
 	if err != nil {
 		return 0, err
 	}
 	av, err := g.lib.AnyView().New(concrete)
 	if err != nil {
-		return 0, fmt.Errorf("pure: AnyView.New: %w", err)
+		return 0, fmt.Errorf("swiftui: AnyView.New: %w", err)
 	}
 	err = av.SwiftValue().Borrow(func(p unsafe.Pointer) error {
 		storage = *(*uintptr)(p)
@@ -337,7 +340,7 @@ type goViewRuntime struct {
 var loadGoViewRuntime = sync.OnceValues(func() (*goViewRuntime, error) {
 	r, err := newGoViewRuntime()
 	if err != nil {
-		return nil, fmt.Errorf("pure: register GoView: %w", err)
+		return nil, fmt.Errorf("swiftui: register GoView: %w", err)
 	}
 	return r, nil
 })
@@ -347,7 +350,7 @@ func newGoViewRuntime() (*goViewRuntime, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := rt.Load(swiftui.DefaultImage); err != nil {
+	if err := rt.Load(swiftuibind.DefaultImage); err != nil {
 		return nil, err
 	}
 	var firstErr error
@@ -491,7 +494,7 @@ func (r *goViewRuntime) readState(addr uintptr) (int, error) {
 	var out int64
 	args := [7]uintptr{r.state.Pointer()}
 	if _, _, _, _, err := swiftcall.CallIndirect(r.stateGet, addr, uintptr(unsafe.Pointer(&out)), &args, 1); err != nil {
-		return 0, fmt.Errorf("pure: State.wrappedValue: %w", err)
+		return 0, fmt.Errorf("swiftui: State.wrappedValue: %w", err)
 	}
 	return int(out), nil
 }
@@ -512,7 +515,7 @@ func (r *goViewRuntime) body(f *swiftproto.Frame) {
 	storage, err := func() (storage uintptr, err error) {
 		defer func() {
 			if p := recover(); p != nil {
-				storage, err = 0, fmt.Errorf("pure: GoView body panicked: %v", p)
+				storage, err = 0, fmt.Errorf("swiftui: GoView body panicked: %v", p)
 			}
 		}()
 		return g.body(f.Self)

@@ -11,7 +11,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // NativeTableColumnSpec describes a string column in a native table.
@@ -46,7 +46,7 @@ type NativeTableView struct {
 // Use NewNativeTable on the macOS main thread.
 func NewNativeTable(selection, sortColumn *State[int], sortAscending *State[bool], rows [][]string, columns ...NativeTableColumnSpec) (*NativeTableView, error) {
 	if selection == nil || sortColumn == nil || sortAscending == nil {
-		return nil, fmt.Errorf("pure: native table requires selection and sort state")
+		return nil, fmt.Errorf("swiftui: native table requires selection and sort state")
 	}
 	t := &NativeTableView{
 		data: NewStateFunc(snapshotNativeTableData(rows, columns), nil), selection: selection,
@@ -64,7 +64,7 @@ func NewNativeTable(selection, sortColumn *State[int], sortAscending *State[bool
 		Update: func(scroll objc.ID) error {
 			c := mounts[scroll]
 			if c == nil {
-				return fmt.Errorf("pure: native table update has no mounted controller")
+				return fmt.Errorf("swiftui: native table update has no mounted controller")
 			}
 			data := t.data.Get()
 			c.apply(data)
@@ -102,12 +102,12 @@ func snapshotNativeTableData(rows [][]string, columns []NativeTableColumnSpec) n
 
 func (t *NativeTableView) view() View {
 	native := t.native.view()
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		// Observe both inputs in the host's tracked render pass. AppKit
 		// may defer its update until after that pass finishes.
 		t.data.Get()
 		t.selection.Get()
-		return native.Materialize(s)
+		return native.materialize(s)
 	}}
 }
 
@@ -147,13 +147,13 @@ var (
 
 func newNativeTableController(selection, sortColumn *State[int], sortAscending *State[bool]) (*nativeTableController, error) {
 	if selection == nil || sortColumn == nil || sortAscending == nil {
-		return nil, fmt.Errorf("pure: native table requires selection and sort state")
+		return nil, fmt.Errorf("swiftui: native table requires selection and sort state")
 	}
 	if _, err := nativeTableAppKit(); err != nil {
-		return nil, fmt.Errorf("pure: load AppKit: %w", err)
+		return nil, fmt.Errorf("swiftui: load AppKit: %w", err)
 	}
 	if !objc.Send[bool](objc.ID(objc.GetClass("NSThread")), objc.RegisterName("isMainThread")) {
-		return nil, fmt.Errorf("pure: native table requires the macOS main thread")
+		return nil, fmt.Errorf("swiftui: native table: %w", ErrMainThread)
 	}
 	class, err := nativeTableDelegate()
 	if err != nil {
@@ -169,7 +169,7 @@ func newNativeTableController(selection, sortColumn *State[int], sortAscending *
 	if header == 0 || c.scroll == 0 || c.table == 0 || c.delegate == 0 {
 		header.Send(objc.RegisterName("release"))
 		c.close()
-		return nil, fmt.Errorf("pure: allocate native table objects")
+		return nil, fmt.Errorf("swiftui: allocate native table objects")
 	}
 	nativeTableRoutes[c.delegate] = c
 	c.table.Send(objc.RegisterName("setDelegate:"), c.delegate)

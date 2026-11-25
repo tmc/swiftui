@@ -33,30 +33,36 @@ type SavePanelOptions struct {
 
 // OpenPanel presents a modal file picker and returns the selected paths.
 // Call it on the macOS main thread or while Run or RunWindow is running.
-// On cancellation or failure it returns nil, false.
-func OpenPanel(opts OpenPanelOptions) ([]string, bool) {
+// On user cancellation it returns nil, false, nil.
+func OpenPanel(opts OpenPanelOptions) ([]string, bool, error) {
 	var paths []string
-	_ = runFilePanel(func() {
+	err := runFilePanel(func() {
 		panel := newOpenPanel(opts)
 		if panel != 0 && panelAccepted(panel) {
 			paths = panelPaths(objc.Send[objc.ID](panel, objc.RegisterName("URLs")))
 		}
 	})
-	return paths, len(paths) != 0
+	if err != nil {
+		return nil, false, err
+	}
+	return paths, len(paths) != 0, nil
 }
 
 // SavePanel presents a modal save-location picker and returns the selected
 // path. Call it on the macOS main thread or while Run or RunWindow is running.
-// On cancellation or failure it returns an empty string and false.
-func SavePanel(opts SavePanelOptions) (string, bool) {
+// On user cancellation it returns "", false, nil.
+func SavePanel(opts SavePanelOptions) (string, bool, error) {
 	var path string
-	_ = runFilePanel(func() {
+	err := runFilePanel(func() {
 		panel := newSavePanel(opts)
 		if panel != 0 && panelAccepted(panel) {
 			path = panelURLPath(objc.Send[objc.ID](panel, objc.RegisterName("URL")))
 		}
 	})
-	return path, path != ""
+	if err != nil {
+		return "", false, err
+	}
+	return path, path != "", nil
 }
 
 // Keep the system image available for AppKit classes and callbacks for the

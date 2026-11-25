@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !scenesmokelegacy
+//go:build darwin && arm64
 
 package main
 

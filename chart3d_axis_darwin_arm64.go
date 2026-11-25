@@ -9,7 +9,7 @@ import (
 
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // AnnotationPosition controls the placement of a chart axis label.
@@ -80,7 +80,7 @@ func (v View) chartAxisLabel(axis, text string, opts []AxisLabelOption) View {
 			spacing = opt.spacing
 		}
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		charts := chartsbind.Default()
 		if err := charts.Err(); err != nil {
 			return nil, err
@@ -126,7 +126,7 @@ func (v View) chartAxisLabel(axis, text string, opts []AxisLabelOption) View {
 			owned := value.SwiftValue()
 			layout := owned.Type().Layout()
 			if layout.Size != 16 || layout.Alignment != 8 || !layout.Trivial {
-				return nil, fmt.Errorf("ui: unexpected Alignment layout: %+v", layout)
+				return nil, fmt.Errorf("swiftui: unexpected Alignment layout: %+v", layout)
 			}
 			if err := owned.Borrow(func(p unsafe.Pointer) error {
 				horizontal, vertical = (*[2]uintptr)(p)[0], (*[2]uintptr)(p)[1]

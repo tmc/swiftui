@@ -24,7 +24,7 @@ func TestDeterminateProgressTint(t *testing.T) {
 }
 
 func checkProgress(value, total float64) error {
-	host, err := ui.NewHost(nil, func() ui.Viewable {
+	host, err := ui.NewHost(func() ui.Viewable {
 		return ui.ProgressViewValue(value, total).Tint(ui.ColorRGB(.85, .15, .15)).FrameSize(200, 20)
 	})
 	if err != nil {
@@ -35,7 +35,7 @@ func checkProgress(value, total float64) error {
 		return err
 	}
 	sel := objc.RegisterName
-	root, err := host.Controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
+	root, err := ui.HostController(host).SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
 		return objc.Send[objc.ID](objc.ID(*(*uintptr)(ptr)), sel("view")), nil
 	})
 	if err != nil {

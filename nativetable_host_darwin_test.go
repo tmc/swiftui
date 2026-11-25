@@ -8,7 +8,7 @@ import (
 
 	"github.com/ebitengine/purego/objc"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestNativeTableSwiftUIHosting(t *testing.T) {
@@ -25,7 +25,7 @@ func TestNativeTableSwiftUIHosting(t *testing.T) {
 		send(class("NSApplication"), "sharedApplication")
 
 		show := ui.NewState(true)
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			if !show.Get() {
 				return ui.Text("Unmounted")
 			}
@@ -119,7 +119,7 @@ func TestNativeTableSwiftUIHeaderClicks(t *testing.T) {
 		send(app, "setActivationPolicy:", int(1))
 		send(app, "finishLaunching")
 		show := true
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			if !show {
 				return ui.Text("Unmounted")
 			}
@@ -164,8 +164,8 @@ func TestNativeTableSwiftUIHeaderClicks(t *testing.T) {
 			if rect.W <= 0 || rect.H <= 0 {
 				return fmt.Errorf("empty native header rect for column %d: %+v", step.index, rect)
 			}
-			point := swiftui.CGPoint{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2}
-			location := objc.Send[swiftui.CGPoint](header, objc.RegisterName("convertPoint:toView:"), point, objc.ID(0))
+			point := swiftuibind.CGPoint{X: rect.X + rect.W/2, Y: rect.Y + rect.H/2}
+			location := objc.Send[swiftuibind.CGPoint](header, objc.RegisterName("convertPoint:toView:"), point, objc.ID(0))
 			if !clickNativeTableHeader(app, win, header, location) {
 				return fmt.Errorf("could not create native header mouse events")
 			}
@@ -196,7 +196,7 @@ func tableCell(table objc.ID, column, row int) string {
 	return objc.Send[string](send(view, "stringValue"), objc.RegisterName("UTF8String"))
 }
 
-func clickNativeTableHeader(app, win, header objc.ID, location swiftui.CGPoint) bool {
+func clickNativeTableHeader(app, win, header objc.ID, location swiftuibind.CGPoint) bool {
 	number := objc.Send[int](win, objc.RegisterName("windowNumber"))
 	now := objc.Send[float64](send(class("NSProcessInfo"), "processInfo"), objc.RegisterName("systemUptime"))
 	mouse := func(kind uint, timestamp float64) objc.ID {

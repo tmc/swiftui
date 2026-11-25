@@ -10,7 +10,7 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartOptionalNumber is an optional Double used by Charts selection.
@@ -23,7 +23,7 @@ type ChartOptionalNumber struct {
 // ChartXSelection binds the selected x coordinate through the native Charts
 // modifier. Swift writes the current Double or no selection into binding.
 func (v View) ChartXSelection(binding Binding[ChartOptionalNumber]) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		charts := chartsbind.Default()
 		if err := charts.Err(); err != nil {
 			return nil, err
@@ -59,7 +59,7 @@ func (v View) ChartXSelection(binding Binding[ChartOptionalNumber]) View {
 	}}
 }
 
-func chartNumberBinding(s *Scope, b Binding[ChartOptionalNumber]) (*swiftui.Binding[swiftui.SwiftValue], error) {
+func chartNumberBinding(s *Scope, b Binding[ChartOptionalNumber]) (*swiftuibind.Binding[swiftuibind.SwiftValue], error) {
 	lib := s.lib.SwiftLibrary()
 	rt, err := lib.Runtime()
 	if err != nil {
@@ -74,7 +74,7 @@ func chartNumberBinding(s *Scope, b Binding[ChartOptionalNumber]) (*swiftui.Bind
 		return nil, err
 	}
 	if layout := double.Layout(); layout.Size != 8 || layout.Alignment != 8 || !layout.Trivial {
-		return nil, fmt.Errorf("ui: unexpected Double layout: %+v", layout)
+		return nil, fmt.Errorf("swiftui: unexpected Double layout: %+v", layout)
 	}
 	build := func() (*swiftgo.Value, error) {
 		value := b.Get()
@@ -87,9 +87,9 @@ func chartNumberBinding(s *Scope, b Binding[ChartOptionalNumber]) (*swiftui.Bind
 		return nil, err
 	}
 	defer seed.Close()
-	return s.lib.Binding().NewGetSet(swiftui.EscapingValueBuilder[swiftui.SwiftValue]{
+	return s.lib.Binding().NewGetSet(swiftuibind.EscapingValueBuilder[swiftuibind.SwiftValue]{
 		Fallback: swiftValue{seed},
-		BuildOwned: func() (swiftui.SwiftValue, error) {
+		BuildOwned: func() (swiftuibind.SwiftValue, error) {
 			value, err := build()
 			return swiftValue{value}, err
 		},

@@ -14,7 +14,7 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestWebViewNavigationAndLifetime(t *testing.T) {
@@ -35,7 +35,7 @@ func TestWebViewNavigationAndLifetime(t *testing.T) {
 	defer server.Close()
 
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -63,7 +63,7 @@ func TestWebViewNavigationAndLifetime(t *testing.T) {
 			return fmt.Errorf("premature navigation before mounting")
 		}
 		show := true
-		host, err := ui.NewHost(lib, func() ui.Viewable {
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 			if show {
 				return ui.VStack(ui.Text("Browser"), w)
 			}

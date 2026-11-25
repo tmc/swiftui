@@ -40,7 +40,7 @@ var openWebKit = sync.OnceValues(func() (uintptr, error) {
 // address is loaded when SwiftUI mounts it.
 func NewWebView(address string, opts WebViewOptions) (*WebView, error) {
 	if !swiftmainloop.OnMainThread() {
-		return nil, fmt.Errorf("pure: WebView requires the macOS main thread")
+		return nil, fmt.Errorf("swiftui: WebView: %w", ErrMainThread)
 	}
 	if address != "" {
 		parsed, err := parseWebAddress(address)
@@ -50,7 +50,7 @@ func NewWebView(address string, opts WebViewOptions) (*WebView, error) {
 		address = parsed
 	}
 	if _, err := openWebKit(); err != nil {
-		return nil, fmt.Errorf("pure: open WebKit: %w", err)
+		return nil, fmt.Errorf("swiftui: open WebKit: %w", err)
 	}
 	w := &WebView{target: address}
 	view, err := NewNativeView(NativeViewCallbacks[objc.ID]{
@@ -131,25 +131,25 @@ func (w *WebView) ready() error {
 		return swiftgo.ErrClosed
 	}
 	if !swiftmainloop.OnMainThread() {
-		return fmt.Errorf("pure: WebView requires the macOS main thread")
+		return fmt.Errorf("swiftui: WebView: %w", ErrMainThread)
 	}
 	return nil
 }
 
 func (w *WebView) mount(opts WebViewOptions) (objc.ID, error) {
 	if w.native != 0 {
-		return 0, fmt.Errorf("pure: WebView already mounted")
+		return 0, fmt.Errorf("swiftui: WebView already mounted")
 	}
 	config := objc.ID(objc.GetClass("WKWebViewConfiguration")).Send(objc.RegisterName("new"))
 	if config == 0 {
-		return 0, fmt.Errorf("pure: could not create WKWebViewConfiguration")
+		return 0, fmt.Errorf("swiftui: could not create WKWebViewConfiguration")
 	}
 	defer config.Send(objc.RegisterName("release"))
 	type rect struct{ X, Y, Width, Height float64 }
 	view := objc.ID(objc.GetClass("WKWebView")).Send(objc.RegisterName("alloc")).Send(
 		objc.RegisterName("initWithFrame:configuration:"), rect{}, config)
 	if view == 0 {
-		return 0, fmt.Errorf("pure: could not create WKWebView")
+		return 0, fmt.Errorf("swiftui: could not create WKWebView")
 	}
 	view.Send(objc.RegisterName("setAllowsBackForwardNavigationGestures:"), opts.BackForwardGestures)
 	view.Send(objc.RegisterName("setAllowsMagnification:"), opts.MagnificationGestures)
@@ -169,14 +169,14 @@ func (w *WebView) mount(opts WebViewOptions) (objc.ID, error) {
 
 func parseWebAddress(address string) (string, error) {
 	if strings.IndexByte(address, 0) >= 0 {
-		return "", fmt.Errorf("pure: WebView address contains NUL")
+		return "", fmt.Errorf("swiftui: WebView address contains NUL")
 	}
 	u, err := url.Parse(address)
 	if err != nil {
-		return "", fmt.Errorf("pure: parse WebView address: %w", err)
+		return "", fmt.Errorf("swiftui: parse WebView address: %w", err)
 	}
 	if !u.IsAbs() {
-		return "", fmt.Errorf("pure: WebView address must be absolute")
+		return "", fmt.Errorf("swiftui: WebView address must be absolute")
 	}
 	return u.String(), nil
 }
@@ -185,14 +185,14 @@ func loadWebAddress(view objc.ID, address string) error {
 	str := objc.ID(objc.GetClass("NSString")).Send(objc.RegisterName("stringWithUTF8String:"), address)
 	u := objc.ID(objc.GetClass("NSURL")).Send(objc.RegisterName("URLWithString:"), str)
 	if u == 0 {
-		return fmt.Errorf("pure: could not create WebView URL")
+		return fmt.Errorf("swiftui: could not create WebView URL")
 	}
 	req := objc.ID(objc.GetClass("NSURLRequest")).Send(objc.RegisterName("requestWithURL:"), u)
 	if req == 0 {
-		return fmt.Errorf("pure: could not create WebView request")
+		return fmt.Errorf("swiftui: could not create WebView request")
 	}
 	if view.Send(objc.RegisterName("loadRequest:"), req) == 0 {
-		return fmt.Errorf("pure: WebView rejected the navigation")
+		return fmt.Errorf("swiftui: WebView rejected the navigation")
 	}
 	return nil
 }

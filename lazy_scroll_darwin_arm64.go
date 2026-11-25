@@ -10,14 +10,14 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ScrollViewPosition requests a native vertical scroll offset for content.
 // A negative or non-finite offset leaves the current position alone.
 // Use NewStateFunc with a nil equality function to deliver repeated requests.
 func ScrollViewPosition(offset *State[float64], content Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		value, err := materializeChildren(s, []Viewable{content})
 		if err != nil {
 			return nil, err
@@ -32,9 +32,9 @@ func ScrollViewPosition(offset *State[float64], content Viewable) View {
 			return nil, err
 		}
 		defer seed.Close()
-		wide, err := s.lib.Binding().NewGetSet(swiftui.EscapingValueBuilder[swiftui.SwiftValue]{
+		wide, err := s.lib.Binding().NewGetSet(swiftuibind.EscapingValueBuilder[swiftuibind.SwiftValue]{
 			Fallback: swiftValue{seed},
-			BuildOwned: func() (swiftui.SwiftValue, error) {
+			BuildOwned: func() (swiftuibind.SwiftValue, error) {
 				copy, err := storage.Clone()
 				return swiftValue{copy}, err
 			},
@@ -117,11 +117,16 @@ func scrollPositionFor(s *Scope, offset *State[float64]) (*scrollPositionState, 
 				host.notifyDirty()
 			})
 			scrollPositions.Store(key, position)
-			host.trackSub(func() {
+			cleanup := func() {
 				unsubscribe()
 				scrollPositions.Delete(key)
 				value.Close()
-			})
+			}
+			if h, ok := host.(*Host); ok {
+				h.trackClose(cleanup)
+			} else {
+				host.trackSub(cleanup)
+			}
 		}
 	}
 	if offset != nil {
@@ -147,7 +152,7 @@ func scrollPositionFor(s *Scope, offset *State[float64]) (*scrollPositionState, 
 // Keep the owned binding value in one process-lifetime Swift runtime so its
 // cleanup can release Swift storage even after the hosting library closes.
 var scrollBindingLibrary = sync.OnceValues(func() (*swiftgo.Library, error) {
-	lib, err := swiftui.Open(swiftgo.WithAutoClose())
+	lib, err := swiftuibind.Open(swiftgo.WithAutoClose())
 	if err != nil {
 		return nil, err
 	}

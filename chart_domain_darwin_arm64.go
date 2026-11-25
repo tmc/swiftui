@@ -12,7 +12,7 @@ import (
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftgo/swiftstring"
 	"github.com/tmc/swiftui/internal/chartsdomain"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartYDomain sets the order of categorical y values in a two-dimensional
@@ -20,15 +20,15 @@ import (
 // including repeated labels. An empty slice sets an explicit empty domain.
 func (v View) ChartYDomain(categories []string) View {
 	categories = slices.Clone(categories)
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsdomain.Default()
 		if err := c.Err(); err != nil {
-			return nil, fmt.Errorf("ui: open Charts domain bindings: %w", err)
+			return nil, fmt.Errorf("swiftui: open Charts domain bindings: %w", err)
 		}
 		lib := c.SwiftLibrary()
 		domain, err := chartCategoryDomain(lib, categories)
 		if err != nil {
-			return nil, fmt.Errorf("ui: categorical y domain: %w", err)
+			return nil, fmt.Errorf("swiftui: categorical y domain: %w", err)
 		}
 		defer domain.Close()
 		root, err := erasedChartView(s, lib, v)
@@ -38,12 +38,12 @@ func (v View) ChartYDomain(categories []string) View {
 		defer root.Close()
 		out, err := c.ChartYScaleDefault(swiftValue{root}, swiftValue{domain})
 		if err != nil {
-			return nil, fmt.Errorf("ui: set categorical chart y domain: %w", err)
+			return nil, fmt.Errorf("swiftui: set categorical chart y domain: %w", err)
 		}
 		defer out.Close()
 		result, err := copyChartValue(s.lib.SwiftLibrary(), out.SwiftValue())
 		if err != nil {
-			return nil, fmt.Errorf("ui: categorical chart view: %w", err)
+			return nil, fmt.Errorf("swiftui: categorical chart view: %w", err)
 		}
 		s.Track(result)
 		return swiftValue{result}, nil

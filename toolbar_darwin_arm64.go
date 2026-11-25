@@ -7,7 +7,7 @@ import (
 
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ToolbarItemPlacement determines where SwiftUI places a toolbar item.
@@ -40,8 +40,8 @@ var toolbarPlacementSymbols = [...]string{
 // ToolbarItem adds a SwiftUI toolbar item to v. Unknown placements use
 // automatic placement.
 func (v View) ToolbarItem(placement ToolbarItemPlacement, content Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		base, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		base, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -49,7 +49,7 @@ func (v View) ToolbarItem(placement ToolbarItemPlacement, content Viewable) View
 		if err != nil {
 			return nil, err
 		}
-		out, err := s.lib.ToolbarContentClosure(base, swiftui.ValueBuilder[swiftui.ToolbarContent]{Fallback: item})
+		out, err := s.lib.ToolbarContentClosure(base, swiftuibind.ValueBuilder[swiftuibind.ToolbarContent]{Fallback: item})
 		if err != nil {
 			return nil, err
 		}

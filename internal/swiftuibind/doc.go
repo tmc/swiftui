@@ -4,4 +4,4 @@
 //
 // The library opens lazily. Run go generate from the pure module to replay
 // the pinned generation using a SwiftGen checkout supplied by SWIFTGEN_DIR.
-package swiftui
+package swiftuibind

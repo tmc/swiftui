@@ -10,12 +10,12 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestGoViewBodyEnvironmentAndInvalidate(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open(swiftgo.WithAutoClose())
+		lib, err := swiftuibind.Open(swiftgo.WithAutoClose())
 		if err != nil {
 			return fmt.Errorf("swiftui.Open: %w", err)
 		}
@@ -24,9 +24,9 @@ func TestGoViewBodyEnvironmentAndInvalidate(t *testing.T) {
 		var (
 			calls  int
 			rev    int
-			scheme swiftui.ColorScheme
+			scheme ui.ColorScheme
 		)
-		gv, err := ui.NewGoView(lib, func(ctx *ui.BodyContext) ui.Viewable {
+		gv, err := ui.NewGoViewWithLib(lib, func(ctx *ui.BodyContext) ui.Viewable {
 			calls++
 			rev = ctx.Revision()
 			cs, err := ctx.ColorScheme()
@@ -68,7 +68,7 @@ func TestGoViewBodyEnvironmentAndInvalidate(t *testing.T) {
 				objc.Send[objc.ID](view, objc.RegisterName("setAppearance:"), app)
 			}
 			objc.Send[objc.ID](view, objc.RegisterName("layoutSubtreeIfNeeded"))
-			sz := objc.Send[swiftui.CGSize](view, objc.RegisterName("fittingSize"))
+			sz := objc.Send[swiftuibind.CGSize](view, objc.RegisterName("fittingSize"))
 			if sz.Width <= 0 || sz.Height <= 0 {
 				return fmt.Errorf("fittingSize = %+v, want positive", sz)
 			}
@@ -78,7 +78,7 @@ func TestGoViewBodyEnvironmentAndInvalidate(t *testing.T) {
 		if err := layout("NSAppearanceNameDarkAqua"); err != nil {
 			return err
 		}
-		if calls == 0 || rev != 0 || scheme != swiftui.ColorSchemeDark {
+		if calls == 0 || rev != 0 || scheme != ui.ColorSchemeDark {
 			return fmt.Errorf("initial body: calls=%d rev=%d scheme=%v, want calls>0 rev=0 scheme=dark", calls, rev, scheme)
 		}
 
@@ -99,7 +99,7 @@ func TestGoViewBodyEnvironmentAndInvalidate(t *testing.T) {
 		if err := layout("NSAppearanceNameAqua"); err != nil {
 			return err
 		}
-		if calls <= before || scheme != swiftui.ColorSchemeLight || rev != 2 {
+		if calls <= before || scheme != ui.ColorSchemeLight || rev != 2 {
 			return fmt.Errorf("after aqua: calls=%d (before %d) scheme=%v rev=%d", calls, before, scheme, rev)
 		}
 

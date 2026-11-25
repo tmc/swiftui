@@ -33,7 +33,7 @@ func TestARViewPlaceholder(t *testing.T) {
 	}
 	done := make(chan error, 1)
 	mainWork <- func() {
-		h, err := swiftui.NewHost(nil, func() swiftui.Viewable { return arkit.NewARView() })
+		h, err := swiftui.NewHost(func() swiftui.Viewable { return arkit.NewARView() })
 		if err != nil {
 			done <- err
 			return

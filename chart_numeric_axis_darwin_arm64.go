@@ -9,7 +9,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftui/internal/chartsaxis"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartXNumericAxis uses native automatic X positions and grid lines. It
@@ -27,16 +27,16 @@ func (v View) ChartYFormattedGridStride(step int, format func(float64) string) V
 }
 
 func (v View) chartNumericAxis(format func(float64) string, step int, y bool) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if format == nil {
-			return nil, fmt.Errorf("ui: numeric chart axis: nil formatter")
+			return nil, fmt.Errorf("swiftui: numeric chart axis: nil formatter")
 		}
 		if y && step <= 0 {
-			return nil, fmt.Errorf("ui: numeric chart axis stride must be positive")
+			return nil, fmt.Errorf("swiftui: numeric chart axis stride must be positive")
 		}
 		c := chartsaxis.Default()
 		if err := c.Err(); err != nil {
-			return nil, fmt.Errorf("ui: open Charts axis bindings: %w", err)
+			return nil, fmt.Errorf("swiftui: open Charts axis bindings: %w", err)
 		}
 		lib := c.SwiftLibrary()
 		rt, err := lib.Runtime()
@@ -73,7 +73,7 @@ func (v View) chartNumericAxis(format func(float64) string, step int, y bool) Vi
 		defer position.Close()
 		defer values.Close()
 		if preset == nil || position == nil || values == nil {
-			return nil, fmt.Errorf("ui: numeric chart axis defaults: %w", chartAxisError(c))
+			return nil, fmt.Errorf("swiftui: numeric chart axis defaults: %w", chartAxisError(c))
 		}
 		fallback, err := chartNumericAxisMark(c, "", y)
 		if err != nil {
@@ -95,7 +95,7 @@ func (v View) chartNumericAxis(format func(float64) string, step int, y bool) Vi
 				},
 			})
 		if err != nil {
-			return nil, fmt.Errorf("ui: build numeric chart axis: %w", err)
+			return nil, fmt.Errorf("swiftui: build numeric chart axis: %w", err)
 		}
 		defer marks.Close()
 		apply := c.ChartXAxis[swiftValue, *chartAxisMarks]
@@ -104,7 +104,7 @@ func (v View) chartNumericAxis(format func(float64) string, step int, y bool) Vi
 		}
 		out, err := apply(swiftValue{root}, chartsaxis.ValueBuilder[*chartAxisMarks]{Fallback: marks})
 		if err != nil {
-			return nil, fmt.Errorf("ui: set numeric chart axis: %w", err)
+			return nil, fmt.Errorf("swiftui: set numeric chart axis: %w", err)
 		}
 		defer out.Close()
 		value, err := copyChartValue(s.lib.SwiftLibrary(), out.SwiftValue())
@@ -146,12 +146,12 @@ func chartNumericAxisValue(axis *chartsaxis.AxisValue, double, integer swiftrunt
 func chartNumericAxisMark(c *chartsaxis.Library, text string, dashed bool) (swiftValue, error) {
 	raw := c.Text().NewVerbatim(text)
 	if raw == nil {
-		return swiftValue{}, fmt.Errorf("ui: numeric chart axis text: %w", chartAxisError(c))
+		return swiftValue{}, fmt.Errorf("swiftui: numeric chart axis text: %w", chartAxisError(c))
 	}
 	defer raw.Close()
 	mono := raw.MonospacedDigit()
 	if mono == nil {
-		return swiftValue{}, fmt.Errorf("ui: numeric chart axis monospaced text: %w", chartAxisError(c))
+		return swiftValue{}, fmt.Errorf("swiftui: numeric chart axis monospaced text: %w", chartAxisError(c))
 	}
 	defer mono.Close()
 	collision := c.AxisValueLabelCollisionResolution().Automatic()
@@ -172,17 +172,17 @@ func chartNumericAxisMark(c *chartsaxis.Library, text string, dashed bool) (swif
 	}
 	defer grid.Close()
 	if collision == nil || orientation == nil || grid == nil {
-		return swiftValue{}, fmt.Errorf("ui: numeric chart axis mark defaults: %w", chartAxisError(c))
+		return swiftValue{}, fmt.Errorf("swiftui: numeric chart axis mark defaults: %w", chartAxisError(c))
 	}
 	label, err := c.AxisValueLabel().NewCenteredAnchorMultiLabelAlignmentCollisionResolutionOffsetsMarksOrientationHorizontalSpacingVerticalSpacingContent(
 		nil, nil, nil, collision, nil, orientation, nil, nil, chartsaxis.ValueBuilder[*chartsaxis.Text]{Fallback: mono})
 	if err != nil {
-		return swiftValue{}, fmt.Errorf("ui: numeric chart axis label: %w", err)
+		return swiftValue{}, fmt.Errorf("swiftui: numeric chart axis label: %w", err)
 	}
 	defer label.Close()
 	pair, err := c.BuildAxisMarkPair(grid, label)
 	if err != nil {
-		return swiftValue{}, fmt.Errorf("ui: numeric chart grid and label: %w", err)
+		return swiftValue{}, fmt.Errorf("swiftui: numeric chart grid and label: %w", err)
 	}
 	return swiftValue{pair.SwiftValue()}, nil
 }

@@ -6,15 +6,15 @@ import (
 	"fmt"
 	"math"
 
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // MaxFrame constrains the view's maximum dimensions. A zero dimension
 // leaves it unspecified, and a negative dimension allows unlimited growth.
 func (v View) MaxFrame(maxWidth, maxHeight float64) View {
 	w, h := maxFrameDimension(maxWidth), maxFrameDimension(maxHeight)
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -24,7 +24,7 @@ func (v View) MaxFrame(maxWidth, maxHeight float64) View {
 		}
 		out, err := s.lib.FrameMinWidth(inner, nil, nil, w, nil, nil, h, align)
 		if err != nil {
-			return nil, fmt.Errorf("ui: MaxFrame: %w", err)
+			return nil, fmt.Errorf("swiftui: MaxFrame: %w", err)
 		}
 		s.Track(out)
 		return out, nil
@@ -55,14 +55,14 @@ func (v View) ImageScale(scale ImageScale) View {
 	if scale < ImageScaleSmall || scale > ImageScaleLarge {
 		scale = ImageScaleMedium
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
-		out, err := s.lib.ImageScaleImageScale(inner, swiftui.ImageScale(scale))
+		out, err := s.lib.ImageScaleImageScale(inner, swiftuibind.ImageScale(scale))
 		if err != nil {
-			return nil, fmt.Errorf("ui: ImageScale: %w", err)
+			return nil, fmt.Errorf("swiftui: ImageScale: %w", err)
 		}
 		s.Track(out)
 		return out, nil
@@ -85,14 +85,14 @@ func (v View) ControlSize(size ControlSize) View {
 	if size < ControlSizeMini || size > ControlSizeExtraLarge {
 		size = ControlSizeRegular
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
-		out, err := s.lib.ControlSizeControlSize(inner, swiftui.ControlSize(size))
+		out, err := s.lib.ControlSizeControlSize(inner, swiftuibind.ControlSize(size))
 		if err != nil {
-			return nil, fmt.Errorf("ui: ControlSize: %w", err)
+			return nil, fmt.Errorf("swiftui: ControlSize: %w", err)
 		}
 		s.Track(out)
 		return out, nil
@@ -102,8 +102,8 @@ func (v View) ControlSize(size ControlSize) View {
 // MinFrame constrains the view's minimum dimensions. A nonpositive dimension
 // leaves it unspecified.
 func (v View) MinFrame(minWidth, minHeight float64) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -120,7 +120,7 @@ func (v View) MinFrame(minWidth, minHeight float64) View {
 		}
 		out, err := s.lib.FrameMinWidth(inner, w, nil, nil, h, nil, nil, align)
 		if err != nil {
-			return nil, fmt.Errorf("ui: MinFrame: %w", err)
+			return nil, fmt.Errorf("swiftui: MinFrame: %w", err)
 		}
 		s.Track(out)
 		return out, nil

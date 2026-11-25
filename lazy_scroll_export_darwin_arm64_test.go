@@ -7,11 +7,11 @@ import (
 
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo/swiftclosure"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func ExerciseScrollPositionOwnership() error {
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -26,7 +26,7 @@ func ExerciseScrollPositionOwnership() error {
 	}()
 
 	offset := NewStateFunc(40.0, nil)
-	host, err := NewHost(lib, func() Viewable {
+	host, err := newHostWithLib(lib, func() Viewable {
 		return ScrollViewPosition(offset, ScrollView(Text("Tall content").FrameSize(160, 1200)))
 	})
 	if err != nil {

@@ -39,7 +39,7 @@ func TestChart3DCameraAndScales(t *testing.T) {
 			{"z symmetric log", chart.ChartZScale(zeroToFive, ui.Chart3DScaleSymmetricLog(1))},
 			{"z without domain", chart.ChartZScale(nil, ui.Chart3DScaleLog)},
 		} {
-			host, err := ui.NewHost(nil, func() ui.Viewable { return row.view.FrameSize(240, 180) })
+			host, err := ui.NewHost(func() ui.Viewable { return row.view.FrameSize(240, 180) })
 			if err != nil {
 				return fmt.Errorf("%s: %w", row.name, err)
 			}
@@ -57,7 +57,7 @@ func TestChart3DCameraAndScales(t *testing.T) {
 			t.Logf("%s %gx%g", row.name, size.Width, size.Height)
 		}
 		for _, d := range []ui.Chart3DNumericDomain{{Lower: 5, Upper: 1}, {Lower: math.NaN(), Upper: 1}} {
-			host, err := ui.NewHost(nil, func() ui.Viewable { return chart.ChartXScale(&d, ui.Chart3DScaleAutomatic) })
+			host, err := ui.NewHost(func() ui.Viewable { return chart.ChartXScale(&d, ui.Chart3DScaleAutomatic) })
 			if err == nil {
 				host.Close()
 				return fmt.Errorf("accepted invalid domain: %v", d)

@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !legacy
+//go:build darwin && arm64
 
 // Command form demonstrates native SwiftUI form controls bound to Go state.
 package main

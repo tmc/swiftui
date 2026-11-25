@@ -7,7 +7,7 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftgo/swiftstring"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Empty returns a View that renders SwiftUI.EmptyView.
@@ -15,27 +15,27 @@ func Empty() View {
 	return View{build: materializeEmpty}
 }
 
-func materializeEmpty(s *Scope) (swiftui.View, error) {
+func materializeEmpty(s *Scope) (swiftuibind.View, error) {
 	typ, err := s.lib.EmptyView().SwiftType()
 	if err != nil {
-		return nil, fmt.Errorf("ui: EmptyView type: %w", err)
+		return nil, fmt.Errorf("swiftui: EmptyView type: %w", err)
 	}
 	val, err := s.lib.SwiftLibrary().NewValue(typ, func(unsafe.Pointer) error {
 		return nil
 	})
 	if err != nil {
-		return nil, fmt.Errorf("ui: EmptyView: %w", err)
+		return nil, fmt.Errorf("swiftui: EmptyView: %w", err)
 	}
 	s.Track(val)
 	return swiftValue{val}, nil
 }
 
-// Text returns a SwiftUI Text view displaying the verbatim string s.
+// Text returns a SwiftUI Text view displaying the verbatim string text.
 func Text(text string) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		tv := s.lib.Text().NewVerbatim(text)
 		if tv == nil {
-			return nil, fmt.Errorf("ui: Text: %w", s.valueError())
+			return nil, fmt.Errorf("swiftui: Text: %w", s.valueError())
 		}
 		s.Track(tv)
 		return tv, nil
@@ -56,22 +56,22 @@ func Button(label string, onTap func()) View {
 // ButtonView returns a SwiftUI Button with an arbitrary label view and tap
 // callback.
 func ButtonView(label Viewable, onTap func()) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		var lv View
 		if label != nil {
 			lv = label.view()
 		}
-		lbl, err := lv.Materialize(s)
+		lbl, err := lv.materialize(s)
 		if err != nil {
-			return nil, fmt.Errorf("ui: Button label: %w", err)
+			return nil, fmt.Errorf("swiftui: Button label: %w", err)
 		}
 		action := onTap
 		if action == nil {
 			action = func() {}
 		}
-		btn, err := s.lib.Button().NewActionLabel(action, swiftui.ValueBuilder[swiftui.View]{Fallback: lbl})
+		btn, err := s.lib.Button().NewActionLabel(action, swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: lbl})
 		if err != nil {
-			return nil, fmt.Errorf("ui: Button: %w", err)
+			return nil, fmt.Errorf("swiftui: Button: %w", err)
 		}
 		s.Track(btn)
 		return btn, nil
@@ -80,10 +80,10 @@ func ButtonView(label Viewable, onTap func()) View {
 
 // Divider returns a SwiftUI Divider view.
 func Divider() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		d := s.lib.Divider().New()
 		if d == nil {
-			return nil, fmt.Errorf("ui: Divider: %w", s.valueError())
+			return nil, fmt.Errorf("swiftui: Divider: %w", s.valueError())
 		}
 		s.Track(d)
 		return d, nil
@@ -92,10 +92,10 @@ func Divider() View {
 
 // Spacer returns a flexible SwiftUI Spacer view.
 func Spacer() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		sp := s.lib.Spacer().New()
 		if sp == nil {
-			return nil, fmt.Errorf("ui: Spacer: %w", s.valueError())
+			return nil, fmt.Errorf("swiftui: Spacer: %w", s.valueError())
 		}
 		s.Track(sp)
 		return sp, nil
@@ -104,11 +104,11 @@ func Spacer() View {
 
 // SpacerMinLength returns a SwiftUI Spacer with the specified minimum length.
 func SpacerMinLength(minLength float64) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		l := minLength
 		sp := s.lib.Spacer().NewMinLength(&l)
 		if sp == nil {
-			return nil, fmt.Errorf("ui: SpacerMinLength: %w", s.valueError())
+			return nil, fmt.Errorf("swiftui: SpacerMinLength: %w", s.valueError())
 		}
 		s.Track(sp)
 		return sp, nil
@@ -118,10 +118,10 @@ func SpacerMinLength(minLength float64) View {
 // Animation describes a SwiftUI animation curve. The zero value represents
 // the default animation.
 type Animation struct {
-	build func(*Scope) (*swiftui.Animation, error)
+	build func(*Scope) (*swiftuibind.Animation, error)
 }
 
-func (a Animation) materialize(s *Scope) (*swiftui.Animation, error) {
+func (a Animation) materialize(s *Scope) (*swiftuibind.Animation, error) {
 	if a.build == nil {
 		out := s.lib.Animation().Default()
 		if out == nil {
@@ -136,7 +136,7 @@ func (a Animation) materialize(s *Scope) (*swiftui.Animation, error) {
 // Spring returns a spring [Animation] with the given duration (in seconds) and
 // bounce factor.
 func Spring(duration, bounce float64) Animation {
-	return Animation{build: func(s *Scope) (*swiftui.Animation, error) {
+	return Animation{build: func(s *Scope) (*swiftuibind.Animation, error) {
 		sp := s.lib.Spring().NewDurationBounce(duration, bounce)
 		if sp == nil {
 			return nil, s.valueError()
@@ -153,7 +153,7 @@ func Spring(duration, bounce float64) Animation {
 
 // LinearAnimation returns a linear [Animation] of duration seconds.
 func LinearAnimation(duration float64) Animation {
-	return Animation{build: func(s *Scope) (*swiftui.Animation, error) {
+	return Animation{build: func(s *Scope) (*swiftuibind.Animation, error) {
 		anim, err := s.lib.Animation().LinearDuration(duration)
 		if err != nil {
 			return nil, err
@@ -165,7 +165,7 @@ func LinearAnimation(duration float64) Animation {
 
 // EaseInOutAnimation returns an ease-in-out [Animation] of duration seconds.
 func EaseInOutAnimation(duration float64) Animation {
-	return Animation{build: func(s *Scope) (*swiftui.Animation, error) {
+	return Animation{build: func(s *Scope) (*swiftuibind.Animation, error) {
 		anim, err := s.lib.Animation().EaseInOutDuration(duration)
 		if err != nil {
 			return nil, err
@@ -177,17 +177,17 @@ func EaseInOutAnimation(duration float64) Animation {
 
 // NoAnimation disables animations when passed to [View.AnimationValue].
 func NoAnimation() Animation {
-	return Animation{build: func(*Scope) (*swiftui.Animation, error) {
+	return Animation{build: func(*Scope) (*swiftuibind.Animation, error) {
 		return nil, nil
 	}}
 }
 
 // Font describes a SwiftUI font preset or custom font.
 type Font struct {
-	build func(*Scope) (*swiftui.Font, error)
+	build func(*Scope) (*swiftuibind.Font, error)
 }
 
-func (f Font) materialize(s *Scope) (*swiftui.Font, error) {
+func (f Font) materialize(s *Scope) (*swiftuibind.Font, error) {
 	if f.build == nil {
 		out := s.lib.Font().Body()
 		if out == nil {
@@ -199,9 +199,50 @@ func (f Font) materialize(s *Scope) (*swiftui.Font, error) {
 	return f.build(s)
 }
 
-func fontPreset(fn func(swiftui.FontType) *swiftui.Font) Font {
-	return Font{build: func(s *Scope) (*swiftui.Font, error) {
-		out := fn(s.lib.Font())
+type fontPresetKind uint8
+
+const (
+	fontKindLargeTitle fontPresetKind = iota
+	fontKindTitle
+	fontKindTitle2
+	fontKindTitle3
+	fontKindHeadline
+	fontKindSubheadline
+	fontKindBody
+	fontKindCallout
+	fontKindFootnote
+	fontKindCaption
+	fontKindCaption2
+)
+
+func fontPreset(kind fontPresetKind) Font {
+	return Font{build: func(s *Scope) (*swiftuibind.Font, error) {
+		ft := s.lib.Font()
+		var out *swiftuibind.Font
+		switch kind {
+		case fontKindLargeTitle:
+			out = ft.LargeTitle()
+		case fontKindTitle:
+			out = ft.Title()
+		case fontKindTitle2:
+			out = ft.Title2()
+		case fontKindTitle3:
+			out = ft.Title3()
+		case fontKindHeadline:
+			out = ft.Headline()
+		case fontKindSubheadline:
+			out = ft.Subheadline()
+		case fontKindBody:
+			out = ft.Body()
+		case fontKindCallout:
+			out = ft.Callout()
+		case fontKindFootnote:
+			out = ft.Footnote()
+		case fontKindCaption:
+			out = ft.Caption()
+		case fontKindCaption2:
+			out = ft.Caption2()
+		}
 		if out == nil {
 			return nil, s.valueError()
 		}
@@ -212,22 +253,22 @@ func fontPreset(fn func(swiftui.FontType) *swiftui.Font) Font {
 
 // Standard SwiftUI dynamic text styles.
 var (
-	FontLargeTitle  = fontPreset(swiftui.FontType.LargeTitle)
-	FontTitle       = fontPreset(swiftui.FontType.Title)
-	FontTitle2      = fontPreset(swiftui.FontType.Title2)
-	FontTitle3      = fontPreset(swiftui.FontType.Title3)
-	FontHeadline    = fontPreset(swiftui.FontType.Headline)
-	FontSubheadline = fontPreset(swiftui.FontType.Subheadline)
-	FontBody        = fontPreset(swiftui.FontType.Body)
-	FontCallout     = fontPreset(swiftui.FontType.Callout)
-	FontFootnote    = fontPreset(swiftui.FontType.Footnote)
-	FontCaption     = fontPreset(swiftui.FontType.Caption)
-	FontCaption2    = fontPreset(swiftui.FontType.Caption2)
+	FontLargeTitle  = fontPreset(fontKindLargeTitle)
+	FontTitle       = fontPreset(fontKindTitle)
+	FontTitle2      = fontPreset(fontKindTitle2)
+	FontTitle3      = fontPreset(fontKindTitle3)
+	FontHeadline    = fontPreset(fontKindHeadline)
+	FontSubheadline = fontPreset(fontKindSubheadline)
+	FontBody        = fontPreset(fontKindBody)
+	FontCallout     = fontPreset(fontKindCallout)
+	FontFootnote    = fontPreset(fontKindFootnote)
+	FontCaption     = fontPreset(fontKindCaption)
+	FontCaption2    = fontPreset(fontKindCaption2)
 )
 
 // CustomFont returns a [Font] with the given PostScript/family name and size.
 func CustomFont(name string, size float64) Font {
-	return Font{build: func(s *Scope) (*swiftui.Font, error) {
+	return Font{build: func(s *Scope) (*swiftuibind.Font, error) {
 		out, err := s.lib.Font().CustomSize(name, size)
 		if err != nil {
 			return nil, err
@@ -239,10 +280,10 @@ func CustomFont(name string, size float64) Font {
 
 // Color describes a SwiftUI color.
 type Color struct {
-	build func(*Scope) (*swiftui.Color, error)
+	build func(*Scope) (*swiftuibind.Color, error)
 }
 
-func (c Color) materialize(s *Scope) (*swiftui.Color, error) {
+func (c Color) materialize(s *Scope) (*swiftuibind.Color, error) {
 	if c.build == nil {
 		out := s.lib.Color().Primary()
 		if out == nil {
@@ -254,9 +295,74 @@ func (c Color) materialize(s *Scope) (*swiftui.Color, error) {
 	return c.build(s)
 }
 
-func colorPreset(fn func(swiftui.ColorType) *swiftui.Color) Color {
-	return Color{build: func(s *Scope) (*swiftui.Color, error) {
-		out := fn(s.lib.Color())
+type colorPresetKind uint8
+
+const (
+	colorKindRed colorPresetKind = iota
+	colorKindOrange
+	colorKindYellow
+	colorKindGreen
+	colorKindMint
+	colorKindTeal
+	colorKindCyan
+	colorKindBlue
+	colorKindIndigo
+	colorKindPurple
+	colorKindPink
+	colorKindBrown
+	colorKindWhite
+	colorKindGray
+	colorKindBlack
+	colorKindClear
+	colorKindPrimary
+	colorKindSecondary
+	colorKindAccent
+)
+
+func colorPreset(kind colorPresetKind) Color {
+	return Color{build: func(s *Scope) (*swiftuibind.Color, error) {
+		ct := s.lib.Color()
+		var out *swiftuibind.Color
+		switch kind {
+		case colorKindRed:
+			out = ct.Red()
+		case colorKindOrange:
+			out = ct.Orange()
+		case colorKindYellow:
+			out = ct.Yellow()
+		case colorKindGreen:
+			out = ct.Green()
+		case colorKindMint:
+			out = ct.Mint()
+		case colorKindTeal:
+			out = ct.Teal()
+		case colorKindCyan:
+			out = ct.Cyan()
+		case colorKindBlue:
+			out = ct.Blue()
+		case colorKindIndigo:
+			out = ct.Indigo()
+		case colorKindPurple:
+			out = ct.Purple()
+		case colorKindPink:
+			out = ct.Pink()
+		case colorKindBrown:
+			out = ct.Brown()
+		case colorKindWhite:
+			out = ct.White()
+		case colorKindGray:
+			out = ct.Gray()
+		case colorKindBlack:
+			out = ct.Black()
+		case colorKindClear:
+			out = ct.Clear()
+		case colorKindPrimary:
+			out = ct.Primary()
+		case colorKindSecondary:
+			out = ct.Secondary()
+		case colorKindAccent:
+			out = ct.AccentColor()
+		}
 		if out == nil {
 			return nil, s.valueError()
 		}
@@ -267,25 +373,25 @@ func colorPreset(fn func(swiftui.ColorType) *swiftui.Color) Color {
 
 // Standard SwiftUI system colors.
 var (
-	ColorRed       = colorPreset(swiftui.ColorType.Red)
-	ColorOrange    = colorPreset(swiftui.ColorType.Orange)
-	ColorYellow    = colorPreset(swiftui.ColorType.Yellow)
-	ColorGreen     = colorPreset(swiftui.ColorType.Green)
-	ColorMint      = colorPreset(swiftui.ColorType.Mint)
-	ColorTeal      = colorPreset(swiftui.ColorType.Teal)
-	ColorCyan      = colorPreset(swiftui.ColorType.Cyan)
-	ColorBlue      = colorPreset(swiftui.ColorType.Blue)
-	ColorIndigo    = colorPreset(swiftui.ColorType.Indigo)
-	ColorPurple    = colorPreset(swiftui.ColorType.Purple)
-	ColorPink      = colorPreset(swiftui.ColorType.Pink)
-	ColorBrown     = colorPreset(swiftui.ColorType.Brown)
-	ColorWhite     = colorPreset(swiftui.ColorType.White)
-	ColorGray      = colorPreset(swiftui.ColorType.Gray)
-	ColorBlack     = colorPreset(swiftui.ColorType.Black)
-	ColorClear     = colorPreset(swiftui.ColorType.Clear)
-	ColorPrimary   = colorPreset(swiftui.ColorType.Primary)
-	ColorSecondary = colorPreset(swiftui.ColorType.Secondary)
-	ColorAccent    = colorPreset(swiftui.ColorType.AccentColor)
+	ColorRed       = colorPreset(colorKindRed)
+	ColorOrange    = colorPreset(colorKindOrange)
+	ColorYellow    = colorPreset(colorKindYellow)
+	ColorGreen     = colorPreset(colorKindGreen)
+	ColorMint      = colorPreset(colorKindMint)
+	ColorTeal      = colorPreset(colorKindTeal)
+	ColorCyan      = colorPreset(colorKindCyan)
+	ColorBlue      = colorPreset(colorKindBlue)
+	ColorIndigo    = colorPreset(colorKindIndigo)
+	ColorPurple    = colorPreset(colorKindPurple)
+	ColorPink      = colorPreset(colorKindPink)
+	ColorBrown     = colorPreset(colorKindBrown)
+	ColorWhite     = colorPreset(colorKindWhite)
+	ColorGray      = colorPreset(colorKindGray)
+	ColorBlack     = colorPreset(colorKindBlack)
+	ColorClear     = colorPreset(colorKindClear)
+	ColorPrimary   = colorPreset(colorKindPrimary)
+	ColorSecondary = colorPreset(colorKindSecondary)
+	ColorAccent    = colorPreset(colorKindAccent)
 )
 
 // HorizontalAlignment specifies horizontal alignment inside a [VStack].
@@ -297,8 +403,8 @@ const (
 	HorizontalTrailing
 )
 
-func (a HorizontalAlignment) materialize(s *Scope) (*swiftui.HorizontalAlignment, error) {
-	var out *swiftui.HorizontalAlignment
+func (a HorizontalAlignment) materialize(s *Scope) (*swiftuibind.HorizontalAlignment, error) {
+	var out *swiftuibind.HorizontalAlignment
 	switch a {
 	case HorizontalLeading:
 		out = s.lib.HorizontalAlignment().Leading()
@@ -325,8 +431,8 @@ const (
 	VerticalLastTextBaseline
 )
 
-func (a VerticalAlignment) materialize(s *Scope) (*swiftui.VerticalAlignment, error) {
-	var out *swiftui.VerticalAlignment
+func (a VerticalAlignment) materialize(s *Scope) (*swiftuibind.VerticalAlignment, error) {
+	var out *swiftuibind.VerticalAlignment
 	switch a {
 	case VerticalTop:
 		out = s.lib.VerticalAlignment().Top()
@@ -361,8 +467,8 @@ const (
 	AlignBottomTrailing
 )
 
-func (a Alignment) materialize(s *Scope) (*swiftui.Alignment, error) {
-	var out *swiftui.Alignment
+func (a Alignment) materialize(s *Scope) (*swiftuibind.Alignment, error) {
+	var out *swiftuibind.Alignment
 	switch a {
 	case AlignLeading:
 		out = s.lib.Alignment().Leading()
@@ -395,7 +501,7 @@ func (a Alignment) materialize(s *Scope) (*swiftui.Alignment, error) {
 func materializeComparable(s *Scope, v any) (swiftValue, error) {
 	slib := s.lib.SwiftLibrary()
 	switch x := v.(type) {
-	case swiftui.Hashable:
+	case swiftuibind.Hashable:
 		return swiftValue{x.SwiftValue()}, nil
 	case int:
 		return boxSwiftInt(s, int64(x))

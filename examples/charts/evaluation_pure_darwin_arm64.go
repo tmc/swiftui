@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !legacy
+//go:build darwin && arm64
 
 package main
 
@@ -16,7 +16,7 @@ func evaluationStockChart() ui.View {
 		row := ui.CategoryGroupBar[float64]{Category: item.Task, Series: item.Model, Value: item.Score}
 		if item.Task == "GPQA" && item.Model == "Nova-2" {
 			row.Annotation = ui.Text("best frontier model").Font(ui.FontCaption2).
-				SecondaryForegroundStyle().Padding(6).
+				SecondaryForeground().Padding(6).
 				BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 				Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 		}

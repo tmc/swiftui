@@ -5,7 +5,7 @@ package swiftui
 import (
 	"fmt"
 
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // DatePickerOptions displays the selected date and time components. Positive
@@ -25,12 +25,12 @@ func DatePickerOptions(title string, selection Binding[float64], min, max float6
 		}
 		selection.Set(value)
 	})
-	return datePicker(title, bounded, enableDate, enableTime, func(lib *swiftui.Library, label swiftValue, binding *swiftui.BindingDate, flags *swiftui.DatePickerComponents) (*swiftui.DatePickerText, error) {
+	return datePicker(title, bounded, enableDate, enableTime, func(lib *swiftuibind.Library, label swiftValue, binding *swiftuibind.BindingDate, flags *swiftuibind.DatePickerComponents) (*swiftuibind.DatePickerText, error) {
 		if hasMin && hasMax && min > max {
-			return nil, fmt.Errorf("pure: date picker minimum exceeds maximum")
+			return nil, fmt.Errorf("swiftui: date picker minimum exceeds maximum")
 		}
 		picker := lib.DatePickerText()
-		var lower, upper *swiftui.Date
+		var lower, upper *swiftuibind.Date
 		if hasMin {
 			value, err := datePickerEndpoint(lib, min)
 			if err != nil {
@@ -90,7 +90,7 @@ func DatePickerOptions(title string, selection Binding[float64], min, max float6
 	})
 }
 
-func datePickerEndpoint(lib *swiftui.Library, seconds float64) (*swiftui.Date, error) {
+func datePickerEndpoint(lib *swiftuibind.Library, seconds float64) (*swiftuibind.Date, error) {
 	owned, err := datePickerInstant(lib, seconds)
 	if err != nil {
 		return nil, err

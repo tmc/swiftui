@@ -9,12 +9,12 @@ import (
 
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestPresentationScopeCollection(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -28,7 +28,7 @@ func TestPresentationScopeCollection(t *testing.T) {
 		before := swiftclosure.EscapingContextsLive()
 		presented := ui.ConstantBinding(false)
 		view := ui.Text("Anchor").Sheet(presented, ui.Text("Sheet")).Popover(presented, ui.Text("Popover"))
-		host, err := ui.NewHost(lib, func() ui.Viewable { return view })
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return view })
 		if err != nil {
 			return err
 		}

@@ -5,4 +5,4 @@
 // Package swiftui provides CGO_ENABLED=0 Go bindings for /System/Library/Frameworks/SwiftUI.framework/Versions/A/SwiftUI.
 //
 // Requires macOS 26.0 or later.
-package swiftui
+package swiftuibind

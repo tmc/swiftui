@@ -28,11 +28,11 @@ func TestAsyncImageContentMode(t *testing.T) {
 	for _, tc := range []struct {
 		name string
 		mode ui.ContentMode
-		want sdk.CGSize
+		want ui.Size
 	}{
-		{"fit", ui.ContentModeFit, sdk.CGSize{Width: 142, Height: 58}},
-		{"fill", ui.ContentModeFill, sdk.CGSize{Width: 100 * 71.0 / 29, Height: 100}},
-		{"failure", ui.ContentModeFit, sdk.CGSize{}},
+		{"fit", ui.ContentModeFit, ui.Size{Width: 142, Height: 58}},
+		{"fill", ui.ContentModeFill, ui.Size{Width: 100 * 71.0 / 29, Height: 100}},
+		{"failure", ui.ContentModeFit, ui.Size{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var requests atomic.Int32
@@ -64,10 +64,10 @@ func TestAsyncImageContentMode(t *testing.T) {
 					defer lib.Close()
 					pool := send(class("NSAutoreleasePool"), "new")
 					defer send(pool, "drain")
-					proposal := sdk.CGSize{Width: 142, Height: 100}
+					proposal := ui.Size{Width: 142, Height: 100}
 					want := tc.want
 					if tc.name == "failure" {
-						icon, err := ui.NewHost(lib, func() ui.Viewable {
+						icon, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 							return ui.ImageSystem("exclamationmark.triangle")
 						})
 						if err != nil {
@@ -79,7 +79,7 @@ func TestAsyncImageContentMode(t *testing.T) {
 							return err
 						}
 					}
-					host, err := ui.NewHost(lib, func() ui.Viewable {
+					host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 						return ui.AsyncImageContentMode(server.URL, tc.mode)
 					})
 					if err != nil {
@@ -128,7 +128,7 @@ func TestAsyncImageContentModeInvalidURL(t *testing.T) {
 		defer lib.Close()
 		scope := ui.NewScope(lib)
 		defer scope.Close()
-		view, err := ui.AsyncImageContentMode("http://[invalid", ui.ContentModeFit).Materialize(scope)
+		view, err := ui.MaterializeView(ui.AsyncImageContentMode("http://[invalid", ui.ContentModeFit), scope)
 		if err != nil {
 			return err
 		}

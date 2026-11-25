@@ -12,7 +12,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // RenderPNG renders root into a PNG file without opening a window. Width and
@@ -22,13 +22,13 @@ import (
 func RenderPNG(path string, root Viewable, width, height, scale float64) error {
 	switch {
 	case root == nil:
-		return fmt.Errorf("pure: render png: nil root view")
+		return fmt.Errorf("swiftui: render png: nil root view")
 	case path == "":
-		return fmt.Errorf("pure: render png: empty path")
+		return fmt.Errorf("swiftui: render png: empty path")
 	case !validWindowSize(width, height):
-		return fmt.Errorf("pure: render png: width and height must be positive and finite")
+		return fmt.Errorf("swiftui: render png: width and height must be positive and finite")
 	case math.IsInf(scale, 1):
-		return fmt.Errorf("pure: render png: scale must be finite")
+		return fmt.Errorf("swiftui: render png: scale must be finite")
 	case !(scale > 0):
 		scale = 1
 	}
@@ -39,13 +39,13 @@ func RenderPNG(path string, root Viewable, width, height, scale float64) error {
 		err = dispatchErr
 	}
 	if err != nil {
-		return fmt.Errorf("pure: render png: %w", err)
+		return fmt.Errorf("swiftui: render png: %w", err)
 	}
 	return nil
 }
 
 func renderPNG(path string, root View, width, height, scale float64) (err error) {
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -58,9 +58,9 @@ func renderPNG(path string, root View, width, height, scale float64) (err error)
 		return fmt.Errorf("get shared AppKit application")
 	}
 
-	s := NewScope(lib)
+	s := newScope(lib)
 	defer func() { err = errors.Join(err, s.Close()) }()
-	view, err := root.Materialize(s)
+	view, err := root.materialize(s)
 	if err != nil {
 		return err
 	}

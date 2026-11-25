@@ -5,30 +5,30 @@ package swiftui
 import (
 	"fmt"
 
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-// SwiftConstant materializes b's current value as a constant SwiftUI.Binding
+// swiftConstant materializes b's current value as a constant SwiftUI.Binding
 // tracked by s. Supported Go types are bool, string, integer types, float64,
-// and any [swiftui.SwiftValue].
-func (b Binding[T]) SwiftConstant(s *Scope) (*swiftui.Binding[swiftui.SwiftValue], error) {
+// and any [swiftuibind.SwiftValue].
+func (b Binding[T]) swiftConstant(s *Scope) (*swiftuibind.Binding[swiftuibind.SwiftValue], error) {
 	if s == nil || s.lib == nil {
-		return nil, fmt.Errorf("ui: Binding.SwiftConstant: nil scope")
+		return nil, fmt.Errorf("swiftui: Binding.SwiftConstant: nil scope")
 	}
 	v := b.Get()
-	var sv swiftui.SwiftValue
-	if existing, ok := any(v).(swiftui.SwiftValue); ok {
+	var sv swiftuibind.SwiftValue
+	if existing, ok := any(v).(swiftuibind.SwiftValue); ok {
 		sv = existing
 	} else {
 		boxed, err := materializeComparable(s, v)
 		if err != nil {
-			return nil, fmt.Errorf("ui: Binding.SwiftConstant: %w", err)
+			return nil, fmt.Errorf("swiftui: Binding.SwiftConstant: %w", err)
 		}
 		sv = boxed
 	}
 	sb, err := s.lib.Binding().Constant(sv)
 	if err != nil {
-		return nil, fmt.Errorf("ui: Binding.Constant: %w", err)
+		return nil, fmt.Errorf("swiftui: Binding.Constant: %w", err)
 	}
 	s.Track(sb)
 	return sb, nil
@@ -36,10 +36,10 @@ func (b Binding[T]) SwiftConstant(s *Scope) (*swiftui.Binding[swiftui.SwiftValue
 
 // ProgressView returns an indeterminate SwiftUI ProgressView spinner.
 func ProgressView() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		pv, err := s.lib.ProgressViewEmptyViewEmptyView().New()
 		if err != nil {
-			return nil, fmt.Errorf("ui: ProgressView: %w", err)
+			return nil, fmt.Errorf("swiftui: ProgressView: %w", err)
 		}
 		s.Track(pv)
 		return pv, nil
@@ -49,15 +49,15 @@ func ProgressView() View {
 // ProgressViewTitle returns an indeterminate SwiftUI ProgressView with a text
 // label.
 func ProgressViewTitle(title string) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		key := s.lib.LocalizedStringKey().New(title)
 		if key == nil {
-			return nil, fmt.Errorf("ui: ProgressViewTitle key: %w", s.valueError())
+			return nil, fmt.Errorf("swiftui: ProgressViewTitle key: %w", s.valueError())
 		}
 		s.Track(key)
 		pv, err := s.lib.ProgressViewTextEmptyView().New(key)
 		if err != nil {
-			return nil, fmt.Errorf("ui: ProgressViewTitle: %w", err)
+			return nil, fmt.Errorf("swiftui: ProgressViewTitle: %w", err)
 		}
 		s.Track(pv)
 		return pv, nil
@@ -73,17 +73,17 @@ type ImageView struct {
 	systemName    string
 	variableValue *float64
 	resizable     bool
-	capInsets     swiftui.EdgeInsets
-	resizingMode  swiftui.ImageResizingMode
+	capInsets     EdgeInsets
+	resizingMode  ImageResizingMode
 	antialiased   *bool
-	interpolation *swiftui.ImageInterpolation
+	interpolation *ImageInterpolation
 }
 
 // ImageSystem returns an [ImageView] displaying the SF Symbol named systemName.
 func ImageSystem(systemName string) ImageView {
 	img := ImageView{
 		systemName:   systemName,
-		resizingMode: swiftui.ImageResizingModeStretch,
+		resizingMode: ImageResizingModeStretch,
 	}
 	img.View = img.buildView()
 	return img
@@ -100,14 +100,14 @@ func (img ImageView) VariableValue(v float64) ImageView {
 // Resizable configures img to resize to fit its space using stretch mode.
 func (img ImageView) Resizable() ImageView {
 	img.resizable = true
-	img.capInsets = swiftui.EdgeInsets{}
-	img.resizingMode = swiftui.ImageResizingModeStretch
+	img.capInsets = EdgeInsets{}
+	img.resizingMode = ImageResizingModeStretch
 	img.View = img.buildView()
 	return img
 }
 
 // ResizableWith configures img to resize with explicit cap insets and mode.
-func (img ImageView) ResizableWith(capInsets swiftui.EdgeInsets, mode swiftui.ImageResizingMode) ImageView {
+func (img ImageView) ResizableWith(capInsets EdgeInsets, mode ImageResizingMode) ImageView {
 	img.resizable = true
 	img.capInsets = capInsets
 	img.resizingMode = mode
@@ -124,7 +124,7 @@ func (img ImageView) Antialiased(enabled bool) ImageView {
 }
 
 // Interpolation sets the interpolation quality used when resizing img.
-func (img ImageView) Interpolation(mode swiftui.ImageInterpolation) ImageView {
+func (img ImageView) Interpolation(mode ImageInterpolation) ImageView {
 	m := mode
 	img.interpolation = &m
 	img.View = img.buildView()
@@ -139,8 +139,8 @@ func (img ImageView) buildView() View {
 	resizingMode := img.resizingMode
 	antialiased := img.antialiased
 	interpolation := img.interpolation
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		var cur *swiftui.Image
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		var cur *swiftuibind.Image
 		if varVal != nil {
 			v := *varVal
 			cur = s.lib.Image().NewSystemNameVariableValue(name, &v)
@@ -148,14 +148,14 @@ func (img ImageView) buildView() View {
 			cur = s.lib.Image().NewSystemName(name)
 		}
 		if cur == nil {
-			return nil, fmt.Errorf("ui: ImageSystem: %w", s.valueError())
+			return nil, fmt.Errorf("swiftui: ImageSystem: %w", s.valueError())
 		}
 		s.Track(cur)
 
 		if resizable {
-			next := cur.Resizable(capInsets, resizingMode)
+			next := cur.Resizable(capInsets.toBind(), resizingMode.toBind())
 			if next == nil {
-				return nil, fmt.Errorf("ui: Image.Resizable returned nil")
+				return nil, fmt.Errorf("swiftui: Image.Resizable returned nil")
 			}
 			s.Track(next)
 			cur = next
@@ -163,15 +163,15 @@ func (img ImageView) buildView() View {
 		if antialiased != nil {
 			next := cur.Antialiased(*antialiased)
 			if next == nil {
-				return nil, fmt.Errorf("ui: Image.Antialiased returned nil")
+				return nil, fmt.Errorf("swiftui: Image.Antialiased returned nil")
 			}
 			s.Track(next)
 			cur = next
 		}
 		if interpolation != nil {
-			next := cur.Interpolation(*interpolation)
+			next := cur.Interpolation((*interpolation).toBind())
 			if next == nil {
-				return nil, fmt.Errorf("ui: Image.Interpolation returned nil")
+				return nil, fmt.Errorf("swiftui: Image.Interpolation returned nil")
 			}
 			s.Track(next)
 			cur = next
@@ -182,15 +182,15 @@ func (img ImageView) buildView() View {
 
 // Label returns a SwiftUI Label displaying title paired with an SF Symbol icon.
 func Label(title, systemImage string) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		key := s.lib.LocalizedStringKey().New(title)
 		if key == nil {
-			return nil, fmt.Errorf("ui: Label key: %w", s.valueError())
+			return nil, fmt.Errorf("swiftui: Label key: %w", s.valueError())
 		}
 		s.Track(key)
 		lbl, err := s.lib.LabelTextImage().NewSystemImage(key, systemImage)
 		if err != nil {
-			return nil, fmt.Errorf("ui: Label: %w", err)
+			return nil, fmt.Errorf("swiftui: Label: %w", err)
 		}
 		s.Track(lbl)
 		return lbl, nil
@@ -200,7 +200,7 @@ func Label(title, systemImage string) View {
 // LabelView returns a SwiftUI Label with arbitrary title and icon views,
 // preserving both concrete Swift runtime types.
 func LabelView(title, icon Viewable) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		var tv, iv View
 		if title != nil {
 			tv = title.view()
@@ -208,20 +208,20 @@ func LabelView(title, icon Viewable) View {
 		if icon != nil {
 			iv = icon.view()
 		}
-		mt, err := tv.Materialize(s)
+		mt, err := tv.materialize(s)
 		if err != nil {
-			return nil, fmt.Errorf("ui: LabelView title: %w", err)
+			return nil, fmt.Errorf("swiftui: LabelView title: %w", err)
 		}
-		mi, err := iv.Materialize(s)
+		mi, err := iv.materialize(s)
 		if err != nil {
-			return nil, fmt.Errorf("ui: LabelView icon: %w", err)
+			return nil, fmt.Errorf("swiftui: LabelView icon: %w", err)
 		}
 		lbl, err := s.lib.Label().NewTitleIcon(
-			swiftui.ValueBuilder[swiftui.View]{Fallback: mt},
-			swiftui.ValueBuilder[swiftui.View]{Fallback: mi},
+			swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: mt},
+			swiftuibind.ValueBuilder[swiftuibind.View]{Fallback: mi},
 		)
 		if err != nil {
-			return nil, fmt.Errorf("ui: LabelView: %w", err)
+			return nil, fmt.Errorf("swiftui: LabelView: %w", err)
 		}
 		s.Track(lbl)
 		return lbl, nil
@@ -230,10 +230,10 @@ func LabelView(title, icon Viewable) View {
 
 // View returns a [View] that renders c as a solid color fill.
 func (c Color) View() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		sc, err := c.materialize(s)
 		if err != nil {
-			return nil, fmt.Errorf("ui: Color.View: %w", err)
+			return nil, fmt.Errorf("swiftui: Color.View: %w", err)
 		}
 		return sc, nil
 	}}
@@ -246,8 +246,8 @@ func ColorRGB(r, g, b float64) Color {
 
 // ColorRGBA returns an sRGB [Color] with components and opacity in [0, 1].
 func ColorRGBA(r, g, b, a float64) Color {
-	return Color{build: func(s *Scope) (*swiftui.Color, error) {
-		out := s.lib.Color().NewRedGreenBlueOpacity(swiftui.ColorRGBColorSpaceSRGB, r, g, b, a)
+	return Color{build: func(s *Scope) (*swiftuibind.Color, error) {
+		out := s.lib.Color().NewRedGreenBlueOpacity(swiftuibind.ColorRGBColorSpaceSRGB, r, g, b, a)
 		if out == nil {
 			return nil, s.valueError()
 		}
@@ -263,7 +263,7 @@ func ColorHSB(h, sat, brightness float64) Color {
 
 // ColorHSBA returns an HSB [Color] with components and opacity in [0, 1].
 func ColorHSBA(h, sat, brightness, opacity float64) Color {
-	return Color{build: func(s *Scope) (*swiftui.Color, error) {
+	return Color{build: func(s *Scope) (*swiftuibind.Color, error) {
 		out := s.lib.Color().NewHueSaturationBrightnessOpacity(h, sat, brightness, opacity)
 		if out == nil {
 			return nil, s.valueError()

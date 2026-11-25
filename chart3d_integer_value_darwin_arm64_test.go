@@ -7,7 +7,7 @@ import (
 	"unsafe"
 
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestChart3DIntegerPreservesNativePrecision(t *testing.T) {
@@ -15,7 +15,7 @@ func TestChart3DIntegerPreservesNativePrecision(t *testing.T) {
 	if err := charts.Err(); err != nil {
 		t.Fatal(err)
 	}
-	s := NewScope(swiftui.Default())
+	s := newScope(swiftuibind.Default())
 	defer s.Close()
 	const lower = 1<<53 + 1
 	coord, name, err := chart3DCoordinate(s, charts, Chart3DIntegerValue("Integer", lower))

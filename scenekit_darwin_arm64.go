@@ -13,7 +13,7 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftmainloop"
 	"github.com/tmc/swiftgo/swiftruntime"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // SceneView owns a reference to an AppKit SceneKit scene and renders it using
@@ -33,13 +33,13 @@ func NewSceneView(scene objc.ID) (*SceneView, error) {
 // options' raw bits. The caller may release its own scene reference afterward.
 func NewSceneViewWithOptions(scene objc.ID, options int32) (*SceneView, error) {
 	if !swiftmainloop.OnMainThread() {
-		return nil, fmt.Errorf("pure: SceneView requires the macOS main thread")
+		return nil, fmt.Errorf("swiftui: SceneView: %w", ErrMainThread)
 	}
 	if _, err := loadSceneView(); err != nil {
 		return nil, err
 	}
 	if scene == 0 || !objc.Send[bool](scene, objc.RegisterName("isKindOfClass:"), objc.ID(objc.GetClass("SCNScene"))) {
-		return nil, fmt.Errorf("pure: SceneView requires an SCNScene")
+		return nil, fmt.Errorf("swiftui: SceneView requires an SCNScene")
 	}
 	scene.Send(objc.RegisterName("retain"))
 	return &SceneView{scene: scene, options: options}, nil
@@ -52,7 +52,7 @@ func (v *SceneView) Close() error {
 		return nil
 	}
 	if !swiftmainloop.OnMainThread() {
-		return fmt.Errorf("pure: SceneView requires the macOS main thread")
+		return fmt.Errorf("swiftui: SceneView: %w", ErrMainThread)
 	}
 	scene := v.scene
 	v.scene = 0
@@ -68,7 +68,7 @@ type sceneViewEntry struct {
 var loadSceneView = sync.OnceValues(func() (sceneViewEntry, error) {
 	lib, err := purego.Dlopen("/System/Library/Frameworks/_SceneKit_SwiftUI.framework/Versions/A/_SceneKit_SwiftUI", purego.RTLD_NOW|purego.RTLD_LOCAL)
 	if err != nil {
-		return sceneViewEntry{}, fmt.Errorf("pure: open SceneKit SwiftUI overlay: %w", err)
+		return sceneViewEntry{}, fmt.Errorf("swiftui: open SceneKit SwiftUI overlay: %w", err)
 	}
 	var entry sceneViewEntry
 	for _, symbol := range []struct {
@@ -82,7 +82,7 @@ var loadSceneView = sync.OnceValues(func() (sceneViewEntry, error) {
 	} {
 		*symbol.dst, err = purego.Dlsym(lib, symbol.name)
 		if err != nil {
-			return sceneViewEntry{}, fmt.Errorf("pure: SceneView symbol %s: %w", symbol.name, err)
+			return sceneViewEntry{}, fmt.Errorf("swiftui: SceneView symbol %s: %w", symbol.name, err)
 		}
 	}
 	return entry, nil
@@ -116,7 +116,7 @@ var sceneViewPlan = swiftcall.Plan{
 }
 
 func (v *SceneView) view() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		if v == nil || v.scene == 0 {
 			return nil, swiftgo.ErrClosed
 		}
@@ -164,7 +164,7 @@ func (v *SceneView) view() View {
 			return nil
 		})
 		if err != nil {
-			return nil, fmt.Errorf("pure: construct SwiftUI SceneView: %w", err)
+			return nil, fmt.Errorf("swiftui: construct SwiftUI SceneView: %w", err)
 		}
 		s.Track(out)
 		return swiftValue{out}, nil

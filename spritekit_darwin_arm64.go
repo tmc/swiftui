@@ -12,7 +12,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftui/internal/spritekitbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // SpriteView presents a SpriteKit scene in SwiftUI. Call its constructors
@@ -51,14 +51,14 @@ func newSpriteView(scene, transition objc.ID, paused bool, framesPerSecond int32
 		return nil, ErrMainThread
 	}
 	if err := loadSpriteKit(); err != nil {
-		return nil, fmt.Errorf("pure: load SpriteKit: %w", err)
+		return nil, fmt.Errorf("swiftui: load SpriteKit: %w", err)
 	}
 	isKind := objc.RegisterName("isKindOfClass:")
 	if scene == 0 || !objc.Send[bool](scene, isKind, objc.GetClass("SKScene")) {
-		return nil, fmt.Errorf("pure: sprite view requires an SKScene object")
+		return nil, fmt.Errorf("swiftui: sprite view requires an SKScene object")
 	}
 	if transition != 0 && !objc.Send[bool](transition, isKind, objc.GetClass("SKTransition")) {
-		return nil, fmt.Errorf("pure: sprite view transition requires an SKTransition object")
+		return nil, fmt.Errorf("swiftui: sprite view transition requires an SKTransition object")
 	}
 	retain := objc.RegisterName("retain")
 	scene.Send(retain)
@@ -84,7 +84,7 @@ func (v *SpriteView) Close() error {
 
 func (v *SpriteView) view() View { return View{build: v.materialize} }
 
-func (v *SpriteView) materialize(s *Scope) (swiftui.View, error) {
+func (v *SpriteView) materialize(s *Scope) (swiftuibind.View, error) {
 	if !onAppMainThread() {
 		return nil, ErrMainThread
 	}

@@ -31,7 +31,7 @@ func TestNativeChartXSelectionMount(t *testing.T) {
 			return value
 		}, state.Set)
 		before := swiftclosure.EscapingContextsLive()
-		host, err := ui.NewHostForWindow(nil, func() ui.Viewable {
+		host, err := ui.NewHostForWindow(func() ui.Viewable {
 			return ui.PointChart("X", 5, "Y", 5).ChartXSelection(binding).FrameSize(320, 220)
 		})
 		if err != nil {

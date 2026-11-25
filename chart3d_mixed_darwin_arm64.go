@@ -44,7 +44,7 @@ func MixedChart3D(marks []Chart3DMark, surface *Chart3DSurface) View {
 		// The callback can then evaluate rows independently and needs no
 		// captures holding pinned native values past this render scope.
 		for _, mark := range marks {
-			probe := NewScope(s.lib)
+			probe := newScope(s.lib)
 			raw, err := mark.materialize(probe, charts)
 			if err == nil {
 				_ = raw.Close()
@@ -56,7 +56,7 @@ func MixedChart3D(marks []Chart3DMark, surface *Chart3DSurface) View {
 		}
 		uiLib := s.lib
 		value, err := abi.newRows(len(marks), func(dst unsafe.Pointer, i int) error {
-			scope := NewScope(uiLib)
+			scope := newScope(uiLib)
 			defer scope.Close()
 			mark := marks[i]
 			var branch int
@@ -279,7 +279,7 @@ func (a *chart3DRowsABI) conditional(first, second swiftruntime.Type) (chart3DCo
 		return out, err
 	}
 	if len(fields) != 1 || fields[0] != 0 || out.value.Layout() != out.storage.Layout() || !out.storage.HasEnumWitnesses() {
-		return out, fmt.Errorf("ui: unexpected Charts BuilderConditional storage layout")
+		return out, fmt.Errorf("swiftui: unexpected Charts BuilderConditional storage layout")
 	}
 	return out, nil
 }
@@ -287,7 +287,7 @@ func (a *chart3DRowsABI) conditional(first, second swiftruntime.Type) (chart3DCo
 func (a *chart3DRowsABI) makeConditional(c chart3DConditional, branch uint32, payload *swiftgo.Value) (*swiftgo.Value, error) {
 	t := c.payloads[branch]
 	if t.Pointer() != payload.Type().Pointer() {
-		return nil, fmt.Errorf("ui: unexpected Chart3D branch metadata")
+		return nil, fmt.Errorf("swiftui: unexpected Chart3D branch metadata")
 	}
 	return a.lib.NewValue(c.value, func(dst unsafe.Pointer) error {
 		return payload.Borrow(func(src unsafe.Pointer) error {

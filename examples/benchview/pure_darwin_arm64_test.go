@@ -1,4 +1,4 @@
-//go:build !benchviewlegacy
+//go:build darwin && arm64
 
 package main
 

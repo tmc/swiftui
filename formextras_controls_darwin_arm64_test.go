@@ -16,7 +16,7 @@ func TestFormTextEditorNative(t *testing.T) {
 		send(app, "setActivationPolicy:", int(1))
 		send(app, "finishLaunching")
 		text := ui.NewState("Initial note")
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			return ui.Form(
 				ui.Text("Notes"),
 				ui.TextEditor(text.Binding()).FrameSize(280, 90),

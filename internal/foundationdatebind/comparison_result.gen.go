@@ -2,7 +2,7 @@
 
 //go:build darwin && arm64
 
-package foundation
+package foundationdatebind
 
 import (
 	"fmt"

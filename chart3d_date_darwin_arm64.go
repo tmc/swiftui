@@ -11,7 +11,7 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	foundationdatebind "github.com/tmc/swiftui/internal/foundationdatebind"
+	"github.com/tmc/swiftui/internal/foundationdatebind"
 )
 
 // Chart3DTimeUnit is the calendar unit used to bin a native temporal point.
@@ -74,7 +74,7 @@ func chartDate(millis int64) (*foundationdatebind.Date, error) {
 func (d Chart3DDateDomain) materialize(lib *swiftgo.Library) (*swiftgo.Value, uintptr, error) {
 	lowerMS, upperMS := d.Lower.UnixMilli(), d.Upper.UnixMilli()
 	if lowerMS > upperMS {
-		return nil, 0, fmt.Errorf("ui: chart date domain has reversed endpoints")
+		return nil, 0, fmt.Errorf("swiftui: chart date domain has reversed endpoints")
 	}
 	lower, err := chartDate(lowerMS)
 	if err != nil {
@@ -102,7 +102,7 @@ func (d Chart3DDateDomain) materialize(lib *swiftgo.Library) (*swiftgo.Value, ui
 	layout, dateLayout := typ.Layout(), elem.Layout()
 	if len(fields) != 2 || fields[0] != 0 || fields[1] != dateLayout.Stride || layout.Size != fields[1]+dateLayout.Size ||
 		lower.SwiftValue().Type().Pointer() != elem.Pointer() || upper.SwiftValue().Type().Pointer() != elem.Pointer() {
-		return nil, 0, fmt.Errorf("ui: unexpected ClosedRange<Date> layout")
+		return nil, 0, fmt.Errorf("swiftui: unexpected ClosedRange<Date> layout")
 	}
 	proto, err := chartsbind.Default().Protocol("$s6Charts11ScaleDomainMp")
 	if err != nil {

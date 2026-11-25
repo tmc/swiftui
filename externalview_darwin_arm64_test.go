@@ -8,14 +8,14 @@ import (
 
 	"github.com/ebitengine/purego/objc"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestExternalNativeViewOwnership(t *testing.T) {
 	for _, mode := range []string{"transfer", "borrow"} {
 		t.Run(mode, func(t *testing.T) {
 			runOnMain(t, func() error {
-				lib, err := swiftui.Open()
+				lib, err := swiftuibind.Open()
 				if err != nil {
 					return err
 				}
@@ -61,7 +61,7 @@ func TestExternalNativeViewOwnership(t *testing.T) {
 					return err
 				}
 				defer mounted.Close()
-				host, err := ui.NewHost(lib, func() ui.Viewable {
+				host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 					if show.Get() {
 						return ui.VStack(ui.Text("External NSView"), mounted)
 					}

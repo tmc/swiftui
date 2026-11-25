@@ -8,7 +8,7 @@ import (
 	"math"
 	"unicode/utf8"
 
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // CanvasState publishes an immutable command stream to a Canvas.
@@ -40,12 +40,12 @@ func Canvas(state *CanvasState, width, height float64) View {
 	if state == nil || state.ops == nil {
 		return View{}
 	}
-	return (View{build: func(s *Scope) (swiftui.View, error) {
+	return (View{build: func(s *Scope) (swiftuibind.View, error) {
 		snapshot := state.ops.Get()
 		lib := s.lib
 		canvas, err := lib.CanvasEmptyView().NewOpaqueColorModeRendersAsynchronouslyRenderer(
-			false, swiftui.ColorRenderingModeNonLinear, false,
-			func(ctx *swiftui.BorrowedGraphicsContext, _, _ float64) error {
+			false, swiftuibind.ColorRenderingModeNonLinear, false,
+			func(ctx *swiftuibind.BorrowedGraphicsContext, _, _ float64) error {
 				return drawCanvas(lib, ctx, snapshot)
 			})
 		if err != nil {
@@ -62,7 +62,7 @@ func (p *Path) View() View {
 		return View{}
 	}
 	path := bytes.Clone(p.Bytes())
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		return canvasPath(s, path)
 	}}
 }
@@ -106,8 +106,8 @@ func (r *canvasReader) doubles(dst []float64) bool {
 	return true
 }
 
-func drawCanvas(lib *swiftui.Library, ctx *swiftui.BorrowedGraphicsContext, snapshot []byte) error {
-	scope := NewScope(lib)
+func drawCanvas(lib *swiftuibind.Library, ctx *swiftuibind.BorrowedGraphicsContext, snapshot []byte) error {
+	scope := newScope(lib)
 	defer scope.Close()
 	reader := canvasReader{snapshot}
 	for len(reader.data) > 0 {
@@ -134,7 +134,7 @@ func drawCanvas(lib *swiftui.Library, ctx *swiftui.BorrowedGraphicsContext, snap
 				return nil
 			}
 			if op == canvasOpRotate {
-				ctx.Rotate(swiftui.Angle{Radians: x[0]})
+				ctx.Rotate(swiftuibind.Angle{Radians: x[0]})
 			} else {
 				ctx.SetOpacity(x[0])
 			}
@@ -152,7 +152,7 @@ func drawCanvas(lib *swiftui.Library, ctx *swiftui.BorrowedGraphicsContext, snap
 	return nil
 }
 
-func canvasDrawPath(s *Scope, ctx *swiftui.BorrowedGraphicsContext, r *canvasReader, op byte) (bool, error) {
+func canvasDrawPath(s *Scope, ctx *swiftuibind.BorrowedGraphicsContext, r *canvasReader, op byte) (bool, error) {
 	n, ok := r.length()
 	if !ok {
 		return false, nil
@@ -212,13 +212,13 @@ func canvasDrawPath(s *Scope, ctx *swiftui.BorrowedGraphicsContext, r *canvasRea
 	return true, nil
 }
 
-func canvasPath(s *Scope, data []byte) (*swiftui.Path, error) {
+func canvasPath(s *Scope, data []byte) (*swiftuibind.Path, error) {
 	path := s.lib.Path().New()
 	if path == nil {
 		return nil, s.valueError()
 	}
 	s.Track(path)
-	affineIdentity := swiftui.CGAffineTransform{1, 0, 0, 1, 0, 0}
+	affineIdentity := swiftuibind.CGAffineTransform{1, 0, 0, 1, 0, 0}
 	r := canvasReader{data}
 	for len(r.data) > 0 {
 		op, _ := r.byte()
@@ -227,7 +227,7 @@ func canvasPath(s *Scope, data []byte) (*swiftui.Path, error) {
 		if n < 0 || !r.doubles(x[:n]) {
 			break
 		}
-		point := func(i int) swiftui.CGPoint { return swiftui.CGPoint{X: x[i], Y: x[i+1]} }
+		point := func(i int) swiftuibind.CGPoint { return swiftuibind.CGPoint{X: x[i], Y: x[i+1]} }
 		switch op {
 		case pathOpMove:
 			path.Move(point(0))
@@ -242,7 +242,7 @@ func canvasPath(s *Scope, data []byte) (*swiftui.Path, error) {
 			if !ok {
 				return path, nil
 			}
-			path.AddArcCenter(point(0), x[2], swiftui.Angle{Radians: x[3]}, swiftui.Angle{Radians: x[4]}, clockwise != 0, affineIdentity)
+			path.AddArcCenter(point(0), x[2], swiftuibind.Angle{Radians: x[3]}, swiftuibind.Angle{Radians: x[4]}, clockwise != 0, affineIdentity)
 		case pathOpRect:
 			path.AddRect(canvasRect(x), affineIdentity)
 		case pathOpEllipse:
@@ -271,11 +271,11 @@ func canvasPathOperandCount(op byte) int {
 	}
 }
 
-func canvasRect(x [6]float64) swiftui.CGRect {
-	return swiftui.CGRect{OriginX: x[0], OriginY: x[1], SizeWidth: x[2], SizeHeight: x[3]}
+func canvasRect(x [6]float64) swiftuibind.CGRect {
+	return swiftuibind.CGRect{OriginX: x[0], OriginY: x[1], SizeWidth: x[2], SizeHeight: x[3]}
 }
 
-func canvasDrawText(s *Scope, ctx *swiftui.BorrowedGraphicsContext, r *canvasReader) (bool, error) {
+func canvasDrawText(s *Scope, ctx *swiftuibind.BorrowedGraphicsContext, r *canvasReader) (bool, error) {
 	n, ok := r.length()
 	if !ok {
 		return false, nil
@@ -320,11 +320,11 @@ func canvasDrawText(s *Scope, ctx *swiftui.BorrowedGraphicsContext, r *canvasRea
 	if err != nil {
 		return false, err
 	}
-	ctx.DrawAtAnchorTextCGPointUnitPoint(styled, swiftui.CGPoint{X: x[0], Y: x[1]}, placement)
+	ctx.DrawAtAnchorTextCGPointUnitPoint(styled, swiftuibind.CGPoint{X: x[0], Y: x[1]}, placement)
 	return true, nil
 }
 
-func canvasAnchor(lib *swiftui.Library, anchor TextAnchor) (swiftui.UnitPoint, error) {
+func canvasAnchor(lib *swiftuibind.Library, anchor TextAnchor) (swiftuibind.UnitPoint, error) {
 	switch anchor {
 	case TextAnchorTop:
 		return lib.UnitPointTop()

@@ -8,19 +8,19 @@ import (
 	"unsafe"
 
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestCircleStrokeBorderOwnsStockOpaqueResult(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
 		defer lib.Close()
 		first := ui.NewScope(lib)
 		view := ui.CircleStrokeBorder(1.2)
-		rendered, err := view.Materialize(first)
+		rendered, err := ui.MaterializeView(view, first)
 		if err != nil {
 			first.Close()
 			return err
@@ -28,7 +28,7 @@ func TestCircleStrokeBorderOwnsStockOpaqueResult(t *testing.T) {
 		original := rendered.SwiftValue()
 		second := ui.NewScope(lib)
 		defer second.Close()
-		again, err := view.Materialize(second)
+		again, err := ui.MaterializeView(view, second)
 		if err != nil {
 			first.Close()
 			return err

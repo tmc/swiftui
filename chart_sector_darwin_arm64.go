@@ -10,7 +10,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartsbind"
 	"github.com/tmc/swiftui/internal/chartssector"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // ChartSector is a labeled angular value, with an optional overlay annotation.
@@ -53,10 +53,10 @@ func SectorChart(valueLabel, seriesLabel string, sectors []ChartSector, options 
 	if len(sectors) == 0 {
 		return Empty()
 	}
-	chart := View{build: func(s *Scope) (swiftui.View, error) {
+	chart := View{build: func(s *Scope) (swiftuibind.View, error) {
 		if !finiteChartCoordinate(options.InnerRadius) || options.InnerRadius < 0 || options.InnerRadius > 1 ||
 			!finiteChartCoordinate(options.AngularInset) || !finiteChartCoordinate(options.CornerRadius) {
-			return nil, fmt.Errorf("ui: invalid sector chart dimensions")
+			return nil, fmt.Errorf("swiftui: invalid sector chart dimensions")
 		}
 		chart := chartsbind.Default()
 		if err := chart.Err(); err != nil {
@@ -89,7 +89,7 @@ func SectorChart(valueLabel, seriesLabel string, sectors []ChartSector, options 
 		for i, item := range sectors {
 			mark, err := sectorMark(s, chart, sector, valueLabel, seriesLabel, item, options, inner, outer, swiftValue{typedExemplar})
 			if err != nil {
-				return nil, fmt.Errorf("ui: sector %d: %w", i, err)
+				return nil, fmt.Errorf("swiftui: sector %d: %w", i, err)
 			}
 			marks = append(marks, mark)
 		}

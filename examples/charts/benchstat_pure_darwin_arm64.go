@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !legacy
+//go:build darwin && arm64
 
 package main
 
@@ -54,7 +54,7 @@ func benchstatStockDelta() ui.View {
 		point := ui.CategoryScatterPoint{Category: row.Name, Series: severity, Value: delta}
 		if row.Name == "tokenize" {
 			point.Annotation = ui.Text(fmt.Sprintf("%.1f%% regression", delta)).Font(ui.FontCaption2).
-				SecondaryForegroundStyle().Padding(6).
+				SecondaryForeground().Padding(6).
 				BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 				Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 		}

@@ -2,13 +2,13 @@
 
 package swiftui
 
-import swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+import "github.com/tmc/swiftui/internal/swiftuibind"
 
 // RegularMaterialBackground fills the background with the standard translucent
 // SwiftUI material.
 func (v View) RegularMaterialBackground() View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -17,7 +17,7 @@ func (v View) RegularMaterialBackground() View {
 			return nil, s.valueError()
 		}
 		s.Track(material)
-		out, err := s.lib.BackgroundIgnoresSafeAreaEdgesGenericParamEdgeSet(inner, material, swiftui.EdgeSetAll)
+		out, err := s.lib.BackgroundIgnoresSafeAreaEdgesGenericParamEdgeSet(inner, material, swiftuibind.EdgeSetAll)
 		if err != nil {
 			return nil, err
 		}

@@ -11,7 +11,7 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftui/internal/chartsbind"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Chart3DScaleType configures the native scale. Its zero value is automatic.
@@ -68,7 +68,7 @@ func numericChart3DDomain(domain *Chart3DNumericDomain) chart3DDomain {
 }
 
 func (v View) chart3DScale(axis string, domain chart3DDomain, scale Chart3DScaleType) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		charts := chartsbind.Default()
 		if err := charts.Err(); err != nil {
 			return nil, err
@@ -152,7 +152,7 @@ func (scale Chart3DScaleType) materialize(lib *swiftgo.Library) (*swiftruntime.M
 
 func (d Chart3DNumericDomain) materialize(lib *swiftgo.Library) (*swiftgo.Value, uintptr, error) {
 	if math.IsNaN(d.Lower) || math.IsNaN(d.Upper) || math.IsInf(d.Lower, 0) || math.IsInf(d.Upper, 0) || d.Lower > d.Upper {
-		return nil, 0, fmt.Errorf("ui: invalid chart domain [%g, %g]", d.Lower, d.Upper)
+		return nil, 0, fmt.Errorf("swiftui: invalid chart domain [%g, %g]", d.Lower, d.Upper)
 	}
 	return materializeChart3DScaleDomain(lib, "SNySdG", d.Lower, d.Upper)
 }
@@ -170,7 +170,7 @@ func materializeChart3DScaleDomain[T int | float64](lib *swiftgo.Library, name s
 	}
 	layout := typ.Layout()
 	if layout.Size != 16 || layout.Alignment != 8 || !layout.Trivial || len(fields) != 2 || fields[0] != 0 || fields[1] != 8 {
-		return nil, 0, fmt.Errorf("ui: unexpected %s layout: %+v", typ.Name(), layout)
+		return nil, 0, fmt.Errorf("swiftui: unexpected %s layout: %+v", typ.Name(), layout)
 	}
 	proto, err := chartsbind.Default().Protocol("$s6Charts11ScaleDomainMp")
 	if err != nil {

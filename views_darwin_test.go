@@ -20,7 +20,7 @@ import (
 	"github.com/tmc/swiftgo/swiftasync"
 	"github.com/tmc/swiftgo/swiftcall"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 var (
@@ -74,7 +74,7 @@ func TestZeroImportTimeOpensAndIdempotentClose(t *testing.T) {
 		t.Fatalf("import opened %d Swift images; want 0", importOpenCount)
 	}
 	runOnMain(t, func() error {
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			return ui.Text("Hello")
 		})
 		if err != nil {
@@ -95,7 +95,7 @@ func TestZeroImportTimeOpensAndIdempotentClose(t *testing.T) {
 
 func TestFluentModifierChainAndConcreteMetadata(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open(swiftgo.WithAutoClose())
+		lib, err := swiftuibind.Open(swiftgo.WithAutoClose())
 		if err != nil {
 			return fmt.Errorf("swiftui.Open: %w", err)
 		}
@@ -113,7 +113,7 @@ func TestFluentModifierChainAndConcreteMetadata(t *testing.T) {
 			ui.Button("Tap", func() {}),
 		).Alignment(ui.HorizontalLeading).Spacing(10)
 
-		concrete, err := tree.Materialize(scope)
+		concrete, err := ui.MaterializeView(tree, scope)
 		if err != nil {
 			_ = scope.Close()
 			return fmt.Errorf("Materialize: %w", err)
@@ -142,11 +142,11 @@ func TestFluentModifierChainAndConcreteMetadata(t *testing.T) {
 		cardStyle := ui.Modifier(func(v ui.View) ui.View {
 			return v.
 				Opacity(0.8).
-				PaddingEdges(swiftui.EdgeSetHorizontal|swiftui.EdgeSetVertical, 8).
-				PaddingInsets(swiftui.EdgeInsets{Top: 4, Leading: 4, Bottom: 4, Trailing: 4})
+				PaddingEdges(ui.EdgeHorizontal|ui.EdgeVertical, 8).
+				PaddingInsets(ui.EdgeInsets{Top: 4, Leading: 4, Bottom: 4, Trailing: 4})
 		})
 
-		host, err := ui.NewHost(lib, func() ui.Viewable {
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 			base := ui.Text("Press and hold").
 				Font(ui.FontBody).
 				ForegroundColor(ui.ColorPrimary).
@@ -210,7 +210,7 @@ func TestStacksForEachStateLiveRerender(t *testing.T) {
 			}
 		}
 
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			n := count.Get()
 			return ui.VStack(
 				ui.HStack(
@@ -271,7 +271,7 @@ func TestRepeatedRerendersAndAsyncBindings(t *testing.T) {
 		label := ui.NewState("init")
 
 		var dirtyNotifications atomic.Int64
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			f := frame.Get()
 			return ui.VStack(
 				ui.Textf("Frame %d (%s)", f, label.Get()),
@@ -358,7 +358,7 @@ func TestHostPanicRecoveryAndConcurrentBindClose(t *testing.T) {
 		shouldPanic := ui.NewState(false)
 		other := ui.NewState(0)
 
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			if shouldPanic.Get() {
 				panic("boom in render")
 			}
@@ -398,7 +398,7 @@ func TestHostPanicRecoveryAndConcurrentBindClose(t *testing.T) {
 	for iter := 0; iter < 15; iter++ {
 		runOnMain(t, func() error {
 			s := ui.NewState(0)
-			host, err := ui.NewHost(nil, func() ui.Viewable {
+			host, err := ui.NewHost(func() ui.Viewable {
 				return ui.Textf("%d", s.Get())
 			})
 			if err != nil {
@@ -429,7 +429,7 @@ func TestHostPanicRecoveryAndConcurrentBindClose(t *testing.T) {
 
 func TestBindingControlsContainersAndModifiersLive(t *testing.T) {
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open(swiftgo.WithAutoClose())
+		lib, err := swiftuibind.Open(swiftgo.WithAutoClose())
 		if err != nil {
 			return fmt.Errorf("swiftui.Open: %w", err)
 		}
@@ -458,7 +458,7 @@ func TestBindingControlsContainersAndModifiersLive(t *testing.T) {
 		}
 
 		scope := ui.NewScope(lib)
-		sb, err := b.SwiftConstant(scope)
+		sb, err := ui.BindingSwiftConstant(b, scope)
 		if err != nil {
 			_ = scope.Close()
 			return fmt.Errorf("Binding.SwiftConstant: %w", err)
@@ -482,9 +482,9 @@ func TestBindingControlsContainersAndModifiersLive(t *testing.T) {
 				ui.Label("Favorites", "heart.fill"),
 				ui.ProgressView(),
 			).Disabled(false),
-		).Axes(swiftui.AxisSetVertical).ShowsIndicators(true)
+		).Axes(ui.AxisVertical).ShowsIndicators(true)
 
-		concrete, err := scrollTree.Materialize(scope)
+		concrete, err := ui.MaterializeView(scrollTree, scope)
 		if err != nil {
 			_ = scope.Close()
 			return fmt.Errorf("ScrollView.Materialize: %w", err)
@@ -528,7 +528,7 @@ func TestBindingControlsContainersAndModifiersLive(t *testing.T) {
 						VariableValue(0.75).
 						Resizable().
 						Antialiased(true).
-						Interpolation(swiftui.ImageInterpolationHigh).
+						Interpolation(ui.ImageInterpolationHigh).
 						FrameSize(24, 24)
 				},
 			},
@@ -549,7 +549,7 @@ func TestBindingControlsContainersAndModifiersLive(t *testing.T) {
 						ui.Text("Item 1"),
 						ui.Text("Item 2"),
 						ui.Text("Item 3"),
-					).Axes(swiftui.AxisSetVertical).ShowsIndicators(false).FrameSize(120, 60)
+					).Axes(ui.AxisVertical).ShowsIndicators(false).FrameSize(120, 60)
 				},
 			},
 			{
@@ -574,7 +574,7 @@ func TestBindingControlsContainersAndModifiersLive(t *testing.T) {
 								RotationEffect(0).
 								Blur(0).
 								ZIndex(1).
-								ColorScheme(swiftui.ColorSchemeLight),
+								ColorScheme(ui.ColorSchemeLight),
 						),
 						ui.ColorRGBA(0.1, 0.6, 0.3, 0.9).View().
 							FrameSize(40, 12).
@@ -588,7 +588,7 @@ func TestBindingControlsContainersAndModifiersLive(t *testing.T) {
 		}
 
 		for _, tc := range cases {
-			host, err := ui.NewHost(lib, tc.view)
+			host, err := ui.NewHostWithLib(lib, tc.view)
 			if err != nil {
 				return fmt.Errorf("%s NewHost: %w", tc.name, err)
 			}
@@ -597,7 +597,7 @@ func TestBindingControlsContainersAndModifiersLive(t *testing.T) {
 				_ = host.Close()
 				return fmt.Errorf("%s FittingSize: %w", tc.name, err)
 			}
-			stf, err := host.SizeThatFits(swiftui.CGSize{Width: 300, Height: 200})
+			stf, err := host.SizeThatFits(ui.Size{Width: 300, Height: 200})
 			if err != nil {
 				_ = host.Close()
 				return fmt.Errorf("%s SizeThatFits: %w", tc.name, err)

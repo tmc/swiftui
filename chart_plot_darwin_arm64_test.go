@@ -13,14 +13,14 @@ import (
 	"github.com/tmc/swiftgo/swiftruntime"
 	ui "github.com/tmc/swiftui"
 	"github.com/tmc/swiftui/internal/chartssector"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestChartPlotStyleRetainsBorrowedBuilder(t *testing.T) {
 	runOnMain(t, func() error {
 		before := swiftclosure.EscapingContextsLive()
 		calls := 0
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -39,7 +39,7 @@ func TestChartPlotStyleRetainsBorrowedBuilder(t *testing.T) {
 				}).FrameSize(300, 160)
 			scope := ui.NewScope(lib)
 			defer scope.Close()
-			view, err := chart.Materialize(scope)
+			view, err := ui.MaterializeView(chart, scope)
 			if err != nil {
 				return err
 			}
@@ -98,16 +98,16 @@ func TestChartPlotStyleRejectsBeforeNativeEntry(t *testing.T) {
 		before := swiftclosure.EscapingContextsLive()
 		lib := chartssector.Default()
 		base := lib.MarkDimension().Automatic()
-		fallback := swiftui.Default().EmptyView().New()
+		fallback := swiftuibind.Default().EmptyView().New()
 		if base == nil || fallback == nil {
 			return fmt.Errorf("create native test values")
 		}
 		defer base.Close()
 		defer fallback.Close()
 		calls := 0
-		result, err := lib.ChartPlotStyle(base, chartssector.BorrowedValueBuilder[*chartssector.ChartPlotContent, *swiftui.EmptyView]{
+		result, err := lib.ChartPlotStyle(base, chartssector.BorrowedValueBuilder[*chartssector.ChartPlotContent, *swiftuibind.EmptyView]{
 			Fallback: fallback,
-			Build: func(*chartssector.ChartPlotContent) (*swiftui.EmptyView, error) {
+			Build: func(*chartssector.ChartPlotContent) (*swiftuibind.EmptyView, error) {
 				calls++
 				return fallback, nil
 			},

@@ -32,7 +32,7 @@ func TestTableCellOrder(t *testing.T) {
 		t.Fatalf("cell order = %v, want %v", order, want)
 	}
 	runOnMain(t, func() error {
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			return table.FrameSize(300, 120)
 		})
 		if err != nil {

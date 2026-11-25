@@ -176,15 +176,12 @@ func (p *Path) Ellipse(x, y, w, h float64) *Path {
 	return p
 }
 
-// Close closes the current subpath by appending a straight segment back
+// CloseSubpath closes the current subpath by appending a straight segment back
 // to its starting point.
-func (p *Path) Close() *Path {
+func (p *Path) CloseSubpath() *Path {
 	p.buf = append(p.buf, pathOpClose)
 	return p
 }
-
-// CanvasColor specifies an sRGB fill, stroke or text color.
-type CanvasColor struct{ R, G, B, A float64 }
 
 // CanvasOps records one render pass. Stroke, Fill and Clip copy the path,
 // allowing the builder to be reused immediately.
@@ -221,13 +218,13 @@ func (c *CanvasOps) writeF64(v float64) {
 // Stroke outlines the given Path with the given color and line width. If
 // dash is non-empty, the outline uses the provided dash pattern (in points,
 // alternating on/off); pass nil for a solid stroke.
-func (c *CanvasOps) Stroke(p *Path, col CanvasColor, lineWidth float64, dash []float64) *CanvasOps {
+func (c *CanvasOps) Stroke(p *Path, col RGBA, lineWidth float64, dash []float64) *CanvasOps {
 	c.buf = append(c.buf, canvasOpStroke)
 	c.writeU32(uint32(len(p.buf)))
-	c.writeF64(col.R)
-	c.writeF64(col.G)
-	c.writeF64(col.B)
-	c.writeF64(col.A)
+	c.writeF64(col.Red)
+	c.writeF64(col.Green)
+	c.writeF64(col.Blue)
+	c.writeF64(col.Alpha)
 	c.writeF64(lineWidth)
 	if len(dash) > 255 {
 		dash = dash[:255] // v1 caps dash-pattern length at 255 segments
@@ -241,13 +238,13 @@ func (c *CanvasOps) Stroke(p *Path, col CanvasColor, lineWidth float64, dash []f
 }
 
 // Fill fills the given Path with the given color.
-func (c *CanvasOps) Fill(p *Path, col CanvasColor) *CanvasOps {
+func (c *CanvasOps) Fill(p *Path, col RGBA) *CanvasOps {
 	c.buf = append(c.buf, canvasOpFill)
 	c.writeU32(uint32(len(p.buf)))
-	c.writeF64(col.R)
-	c.writeF64(col.G)
-	c.writeF64(col.B)
-	c.writeF64(col.A)
+	c.writeF64(col.Red)
+	c.writeF64(col.Green)
+	c.writeF64(col.Blue)
+	c.writeF64(col.Alpha)
 	c.buf = append(c.buf, p.buf...)
 	return c
 }
@@ -291,15 +288,15 @@ func (c *CanvasOps) Opacity(a float64) *CanvasOps {
 }
 
 // Text draws s at (x, y) using the given color, font size, and anchor.
-func (c *CanvasOps) Text(s string, x, y float64, col CanvasColor, size float64, anchor TextAnchor) *CanvasOps {
+func (c *CanvasOps) Text(s string, x, y float64, col RGBA, size float64, anchor TextAnchor) *CanvasOps {
 	c.buf = append(c.buf, canvasOpText)
 	c.writeU32(uint32(len(s)))
 	c.writeF64(x)
 	c.writeF64(y)
-	c.writeF64(col.R)
-	c.writeF64(col.G)
-	c.writeF64(col.B)
-	c.writeF64(col.A)
+	c.writeF64(col.Red)
+	c.writeF64(col.Green)
+	c.writeF64(col.Blue)
+	c.writeF64(col.Alpha)
 	c.writeF64(size)
 	c.buf = append(c.buf, byte(anchor))
 	c.buf = append(c.buf, s...)

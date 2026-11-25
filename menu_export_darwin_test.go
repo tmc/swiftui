@@ -10,11 +10,11 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func ExerciseCommandMenus() error {
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -178,7 +178,7 @@ func checkCommandMenu(app objc.ID, appCalls, dynamicCalls *int, enabled *bool) (
 	const keyDown, keyR = 10, 15
 	event := objc.ID(objc.GetClass("NSEvent")).Send(
 		sel("keyEventWithType:location:modifierFlags:timestamp:windowNumber:context:characters:charactersIgnoringModifiers:isARepeat:keyCode:"),
-		uint(keyDown), swiftui.CGPoint{}, uint(1<<20|1<<17), float64(0), 0, objc.ID(0),
+		uint(keyDown), swiftuibind.CGPoint{}, uint(1<<20|1<<17), float64(0), 0, objc.ID(0),
 		windowString("R"), windowString("r"), false, uint16(keyR),
 	)
 	if event == 0 || !objc.Send[bool](mainMenu, sel("performKeyEquivalent:"), event) || *dynamicCalls != 2 {

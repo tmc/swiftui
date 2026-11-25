@@ -12,7 +12,7 @@ import (
 	"github.com/tmc/swiftui/internal/chartsbind"
 	"github.com/tmc/swiftui/internal/chartsdomain"
 	"github.com/tmc/swiftui/internal/chartstraining"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // DateMarkKind selects the native mark drawn at a date and numeric value.
@@ -96,7 +96,7 @@ func DateSeriesChart(xLabel, seriesLabel string, unit Chart3DTimeUnit, input []D
 	if len(marks) == 0 {
 		return Empty()
 	}
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c := chartsbind.Default()
 		if err := c.Err(); err != nil {
 			return nil, err
@@ -109,7 +109,7 @@ func DateSeriesChart(xLabel, seriesLabel string, unit Chart3DTimeUnit, input []D
 		for i, mark := range marks {
 			result, err := makeDateChartMark(s, c, a, xLabel, seriesLabel, unit, mark)
 			if err != nil {
-				return nil, fmt.Errorf("ui: date chart mark %d: %w", i, err)
+				return nil, fmt.Errorf("swiftui: date chart mark %d: %w", i, err)
 			}
 			out = append(out, result)
 		}

@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !legacy
+//go:build darwin && arm64
 
 // Command charts showcases generated Go bindings for stock Swift Charts.
 package main
@@ -73,11 +73,11 @@ func (c showcaseCard) contents(featured bool, footer ...ui.Viewable) ui.View {
 		spacing, padding = 12, 14
 	}
 	items := []ui.Viewable{
-		ui.HStack(ui.Text(c.summary).Font(ui.FontCallout).SecondaryForegroundStyle().LineLimit(0), ui.Spacer()),
+		ui.HStack(ui.Text(c.summary).Font(ui.FontCallout).SecondaryForeground().LineLimit(0), ui.Spacer()),
 		c.chart.FrameSize(c.width, c.height),
 	}
 	items = append(items, footer...)
-	items = append(items, ui.HStack(ui.Text(c.features).Font(ui.FontCaption2).TertiaryForegroundStyle().LineLimit(0), ui.Spacer()))
+	items = append(items, ui.HStack(ui.Text(c.features).Font(ui.FontCaption2).TertiaryForeground().LineLimit(0), ui.Spacer()))
 	return ui.GroupBox(c.title, ui.VStack(items...).Spacing(spacing).Padding(padding)).MaxFrame(-1, 0)
 }
 
@@ -100,7 +100,7 @@ func tokenShareChart(items []sectorShare) ui.View {
 			Name: item.Label, Value: item.Value, Color: ui.ColorRGB(item.Color[0], item.Color[1], item.Color[2]),
 		}
 		if item.Label == "training" {
-			note := ui.Text("46% training").Font(ui.FontCaption2).SecondaryForegroundStyle().Padding(6).
+			note := ui.Text("46% training").Font(ui.FontCaption2).SecondaryForeground().Padding(6).
 				BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 				Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 			sector.Annotation = &note
@@ -116,7 +116,7 @@ func tokenShareChart(items []sectorShare) ui.View {
 
 func showcasePlotChrome(chart ui.View, label string) ui.View {
 	return chart.ChartPlotStyle(func(plot ui.View) ui.View {
-		badge := ui.Text(label).Font(ui.FontCaption2).SecondaryForegroundStyle().Padding(6).
+		badge := ui.Text(label).Font(ui.FontCaption2).SecondaryForeground().Padding(6).
 			BackgroundRoundedRect(ui.ColorRGBA(0.10, 0.13, 0.18, 0.86), 8)
 		overlay := ui.VStack(ui.HStack(ui.Spacer(), badge), ui.Spacer()).MaxFrame(-1, -1)
 		return plot.BackgroundColor(ui.ColorRGBA(0.07, 0.09, 0.12, 0.16)).

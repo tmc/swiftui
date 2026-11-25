@@ -10,11 +10,11 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func CheckSystemSoundLookup() error {
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -46,7 +46,7 @@ func ExerciseMenuBarPopover() error {
 			if !objc.Send[bool](item.popover, sel("isShown")) || item.popover.Send(sel("contentViewController")) == 0 || item.host == nil {
 				return fmt.Errorf("populated SwiftUI popover never opened on launch")
 			}
-			size := objc.Send[swiftui.CGSize](item.popover, sel("contentSize"))
+			size := objc.Send[swiftuibind.CGSize](item.popover, sel("contentSize"))
 			if size.Width != 280 || !(size.Height > 1 && size.Height < 250) {
 				return fmt.Errorf("intrinsic popover size = %+v", size)
 			}
@@ -121,8 +121,8 @@ func ExerciseCombinedMenuBar() error {
 			if objc.Send[bool](item.popover, sel("isShown")) {
 				return fmt.Errorf("combined popover was unexpectedly shown")
 			}
-			size := objc.Send[swiftui.CGSize](item.popover, sel("contentSize"))
-			if size != (swiftui.CGSize{Width: 210, Height: 130}) {
+			size := objc.Send[swiftuibind.CGSize](item.popover, sel("contentSize"))
+			if size != (swiftuibind.CGSize{Width: 210, Height: 130}) {
 				return fmt.Errorf("fixed popover size = %+v", size)
 			}
 			for _, window := range runner.windows {
@@ -249,7 +249,7 @@ func statusTestRun(runApp func() error, steps ...func() error) error {
 }
 
 func ProbeIntrinsicStatusSize() error {
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -263,7 +263,7 @@ func ProbeIntrinsicStatusSize() error {
 		return err
 	}
 	sel := objc.RegisterName
-	size := objc.Send[swiftui.CGSize](s.popover, sel("contentSize"))
+	size := objc.Send[swiftuibind.CGSize](s.popover, sel("contentSize"))
 	fitting, err := s.host.FittingSize()
 	if err != nil {
 		return err
@@ -318,7 +318,7 @@ func ProbeStatusQueueTeardown() error {
 }
 
 func ExerciseMenuBarPolicyRestoration() (err error) {
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}

@@ -9,7 +9,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/chartsbind"
 	"github.com/tmc/swiftui/internal/chartssector"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // CategoryGroupBar describes an unstacked vertical bar in a named series.
@@ -23,7 +23,7 @@ type CategoryGroupBar[Y int | float64] struct {
 // The bar sequence is copied and annotations align top trailing.
 func GroupedCategoryBarChart[Y int | float64](xLabel, yLabel, seriesLabel string, rows []CategoryGroupBar[Y], radius float64) View {
 	rows = slices.Clone(rows)
-	return View{build: func(s *Scope) (swiftui.View, error) {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		c, shapes := chartsbind.Default(), chartssector.Default()
 		if err := errors.Join(c.Err(), shapes.Err()); err != nil {
 			return nil, err

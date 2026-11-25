@@ -16,7 +16,7 @@ import (
 	"github.com/tmc/swiftgo/swiftcall"
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 func TestNavigationPathVisible(t *testing.T) {
@@ -40,7 +40,7 @@ func TestNavigationPathVisible(t *testing.T) {
 		return
 	}
 	runOnMain(t, func() error {
-		lib, err := swiftui.Open()
+		lib, err := swiftuibind.Open()
 		if err != nil {
 			return err
 		}
@@ -105,8 +105,8 @@ func TestNavigationPathVisible(t *testing.T) {
 			return err
 		}
 		defer backButton.Close()
-		destination, err := ui.NewGoView(lib, func(c *ui.BodyContext) ui.Viewable {
-			env, err := c.Environment()
+		destination, err := ui.NewGoViewWithLib(lib, func(c *ui.BodyContext) ui.Viewable {
+			env, err := ui.BodyContextEnvironment(c)
 			if err != nil {
 				bodyErr = err
 				return ui.Empty()
@@ -134,7 +134,7 @@ func TestNavigationPathVisible(t *testing.T) {
 		}
 		defer destination.Close()
 		defer func() { _ = dismiss.Close() }()
-		host, err := ui.NewHost(lib, func() ui.Viewable {
+		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 			return ui.NavigationStackPath(path, ui.Text("Native root").NavigationDestination(func(route string) ui.Viewable {
 				got = route
 				return destination
@@ -149,10 +149,10 @@ func TestNavigationPathVisible(t *testing.T) {
 			return lib.Err()
 		}
 		defer options.Close()
-		if err := host.Controller().SetSizingOptions(options); err != nil {
+		if err := ui.HostController(host).SetSizingOptions(options); err != nil {
 			return err
 		}
-		controller, err := host.Controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
+		controller, err := ui.HostController(host).SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
 			return *(*objc.ID)(ptr), nil
 		})
 		if err != nil {
@@ -172,7 +172,7 @@ func TestNavigationPathVisible(t *testing.T) {
 		defer send(win, "close")
 		send(win, "setContentViewController:", controller)
 		defer send(win, "setContentViewController:", objc.ID(0))
-		send(win, "setContentSize:", swiftui.CGSize{Width: 360, Height: 240})
+		send(win, "setContentSize:", swiftuibind.CGSize{Width: 360, Height: 240})
 		send(win, "makeKeyAndOrderFront:", objc.ID(0))
 		if !objc.Send[bool](win, objc.RegisterName("isVisible")) {
 			return errors.New("native window not visible")

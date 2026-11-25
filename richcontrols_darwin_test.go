@@ -22,7 +22,7 @@ func TestNativeGaugeAndLink(t *testing.T) {
 		state := ui.NewState(0.125)
 		// Loopback is a local link target; the test only constructs the control.
 		root := ui.VStack(ui.FloatGauge("Load", state, 0, 1), ui.Link("Details", "http://127.0.0.1:1/"))
-		host, err := ui.NewHost(nil, func() ui.Viewable { return root })
+		host, err := ui.NewHost(func() ui.Viewable { return root })
 		if err != nil {
 			return err
 		}
@@ -65,7 +65,7 @@ func TestNativeAsyncImageLoopback(t *testing.T) {
 	}))
 	defer server.Close()
 	runOnMain(t, func() error {
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			return ui.AsyncImage(server.URL + "/witness.png")
 		})
 		if err != nil {

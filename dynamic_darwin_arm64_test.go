@@ -23,7 +23,7 @@ func TestDynamicViewChannelLifetime(t *testing.T) {
 			renders = append(renders, value)
 			return ui.VStack(ui.Textf("Count %d", value), ui.TextField("Name", name.Binding()))
 		})
-		host, err := ui.NewHost(nil, func() ui.Viewable { return dynamic })
+		host, err := ui.NewHost(func() ui.Viewable { return dynamic })
 		if err != nil {
 			return err
 		}
@@ -102,7 +102,7 @@ func TestAnimatedDynamicViewKey(t *testing.T) {
 		dynamic := ui.AnimatedDynamicView(key, ui.TransitionOpacity, func(dynamicTestKey) ui.View {
 			return ui.TextField("Name", name.Binding())
 		})
-		host, err := ui.NewHost(nil, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			return ui.VStack(ui.Textf("Other %d", other.Get()), dynamic)
 		})
 		if err != nil {
@@ -154,7 +154,7 @@ func TestAnimatedDynamicViewTransitions(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			runOnMain(t, func() error {
 				state := ui.NewState(1.0)
-				host, err := ui.NewHost(nil, func() ui.Viewable {
+				host, err := ui.NewHost(func() ui.Viewable {
 					return ui.AnimatedDynamicView(state, test.transition, func(value float64) ui.View {
 						return ui.Textf("Value %.1f", value)
 					})
@@ -190,7 +190,7 @@ func TestAnimatedDynamicViewByValue(t *testing.T) {
 			view ui.View
 			want string
 		}{{number, "Swift.Int"}, {halo, "Swift.Double"}} {
-			value, err := test.view.Materialize(scope)
+			value, err := ui.MaterializeView(test.view, scope)
 			if err != nil {
 				return err
 			}
@@ -202,7 +202,7 @@ func TestAnimatedDynamicViewByValue(t *testing.T) {
 				return fmt.Errorf("native identity type %q does not contain %s", got, test.want)
 			}
 		}
-		host, err := ui.NewHost(nil, func() ui.Viewable { return ui.ZStack(number, halo) })
+		host, err := ui.NewHost(func() ui.Viewable { return ui.ZStack(number, halo) })
 		if err != nil {
 			return err
 		}

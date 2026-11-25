@@ -9,7 +9,7 @@ import (
 
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo/swiftcall"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // Weight selects a SwiftUI font weight.
@@ -29,8 +29,8 @@ const (
 
 // FontWeight applies weight to text in the view. An unknown weight uses regular.
 func (v View) FontWeight(weight Weight) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -41,14 +41,14 @@ func (v View) FontWeight(weight Weight) View {
 		s.Track(value)
 		out, err := s.lib.FontWeightFontWeight(inner, value)
 		if err != nil {
-			return nil, fmt.Errorf("ui: font weight: %w", err)
+			return nil, fmt.Errorf("swiftui: font weight: %w", err)
 		}
 		s.Track(out)
 		return out, nil
 	}}
 }
 
-func fontWeight(weights swiftui.FontWeightType, weight Weight) *swiftui.FontWeight {
+func fontWeight(weights swiftuibind.FontWeightType, weight Weight) *swiftuibind.FontWeight {
 	switch weight {
 	case WeightUltraLight:
 		return weights.UltraLight()
@@ -85,8 +85,8 @@ const (
 // ButtonStyle applies the native style to buttons within the view. An
 // unknown style uses SwiftUI's automatic style.
 func (v View) ButtonStyle(style ButtonStyleKind) View {
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		base, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		base, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -111,7 +111,7 @@ func (v View) ButtonStyle(style ButtonStyleKind) View {
 		s.Track(value)
 		out, err := s.lib.ButtonStyle(base, swiftValue{value})
 		if err != nil {
-			return nil, fmt.Errorf("ui: button style: %w", err)
+			return nil, fmt.Errorf("swiftui: button style: %w", err)
 		}
 		s.Track(out)
 		return out, nil
@@ -139,8 +139,8 @@ func buttonStyleSymbol(style ButtonStyleKind) string {
 // An unknown name uses the system background.
 func (v View) BackgroundStyle(name string) View {
 	name, _, _ = strings.Cut(name, "\x00")
-	return View{build: func(s *Scope) (swiftui.View, error) {
-		inner, err := v.Materialize(s)
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
@@ -148,18 +148,18 @@ func (v View) BackgroundStyle(name string) View {
 		if err != nil {
 			return nil, err
 		}
-		out, err := s.lib.BackgroundIgnoresSafeAreaEdgesGenericParamEdgeSet(inner, style, swiftui.EdgeSetAll)
+		out, err := s.lib.BackgroundIgnoresSafeAreaEdgesGenericParamEdgeSet(inner, style, swiftuibind.EdgeSetAll)
 		if err != nil {
-			return nil, fmt.Errorf("ui: background style: %w", err)
+			return nil, fmt.Errorf("swiftui: background style: %w", err)
 		}
 		s.Track(out)
 		return out, nil
 	}}
 }
 
-func backgroundStyle(s *Scope, name string) (swiftui.ShapeStyle, error) {
+func backgroundStyle(s *Scope, name string) (swiftuibind.ShapeStyle, error) {
 	materials := s.lib.Material()
-	var material *swiftui.Material
+	var material *swiftuibind.Material
 	switch name {
 	case "regularMaterial":
 		material = materials.Regular()
@@ -181,7 +181,7 @@ func backgroundStyle(s *Scope, name string) (swiftui.ShapeStyle, error) {
 		}
 		// SIL constructs the fallback as an empty BackgroundStyle struct.
 		if layout := typ.Layout(); layout.Size != 0 || !layout.Trivial {
-			return nil, fmt.Errorf("ui: unexpected native BackgroundStyle layout")
+			return nil, fmt.Errorf("swiftui: unexpected native BackgroundStyle layout")
 		}
 		value, err := lib.NewValue(typ, func(unsafe.Pointer) error { return nil })
 		if err != nil {
@@ -197,14 +197,14 @@ func backgroundStyle(s *Scope, name string) (swiftui.ShapeStyle, error) {
 	return material, nil
 }
 
-func appKitBackgroundColor(s *Scope, selector string) (*swiftui.Color, error) {
+func appKitBackgroundColor(s *Scope, selector string) (*swiftuibind.Color, error) {
 	class := objc.ID(objc.GetClass("NSColor"))
 	if class == 0 {
-		return nil, fmt.Errorf("ui: AppKit NSColor is unavailable")
+		return nil, fmt.Errorf("swiftui: AppKit NSColor is unavailable")
 	}
 	handle := objc.Send[objc.ID](class, objc.RegisterName(selector))
 	if handle == 0 {
-		return nil, fmt.Errorf("ui: NSColor %s returned nil", selector)
+		return nil, fmt.Errorf("swiftui: NSColor %s returned nil", selector)
 	}
 	t := s.lib.NSColor()
 	typ, err := t.SwiftType()
@@ -212,7 +212,7 @@ func appKitBackgroundColor(s *Scope, selector string) (*swiftui.Color, error) {
 		return nil, err
 	}
 	if typ.Layout().Size != unsafe.Sizeof(handle) {
-		return nil, fmt.Errorf("ui: unexpected NSColor reference layout")
+		return nil, fmt.Errorf("swiftui: unexpected NSColor reference layout")
 	}
 	lib := s.lib.SwiftLibrary()
 	owned, err := lib.NewValue(typ, func(p unsafe.Pointer) error {

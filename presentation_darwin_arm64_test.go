@@ -10,7 +10,7 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftcall"
-	swiftui "github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 
 	ui "github.com/tmc/swiftui"
 )
@@ -28,7 +28,7 @@ func TestPresentationModifiers(t *testing.T) {
 			ui.Button("Confirm", func() { confirm.Set(true) }).ConfirmationDialog("Confirm title", confirm.Binding(), ui.Button("Continue", nil)),
 			ui.Text("Context menu").ContextMenu(ui.Button("Copy", nil)),
 		)
-		host, err := ui.NewHost(nil, func() ui.Viewable { return root })
+		host, err := ui.NewHost(func() ui.Viewable { return root })
 		if err != nil {
 			return err
 		}
@@ -53,7 +53,7 @@ func TestPresentationNativeDismiss(t *testing.T) {
 }
 
 func exercisePresentation(name string) error {
-	lib, err := swiftui.Open()
+	lib, err := swiftuibind.Open()
 	if err != nil {
 		return err
 	}
@@ -70,8 +70,8 @@ func exercisePresentation(name string) error {
 	}
 	var dismiss *swiftgo.Value
 	var dismissErr error
-	content, err := ui.NewGoView(lib, func(ctx *ui.BodyContext) ui.Viewable {
-		env, err := ctx.Environment()
+	content, err := ui.NewGoViewWithLib(lib, func(ctx *ui.BodyContext) ui.Viewable {
+		env, err := ui.BodyContextEnvironment(ctx)
 		if err != nil {
 			dismissErr = err
 			return ui.Text("Sheet body")
@@ -105,7 +105,7 @@ func exercisePresentation(name string) error {
 	if name == "popover" {
 		view = anchor.Popover(state.Binding(), content)
 	}
-	host, err := ui.NewHost(lib, func() ui.Viewable { return view })
+	host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return view })
 	if err != nil {
 		return err
 	}

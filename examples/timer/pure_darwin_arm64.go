@@ -1,4 +1,4 @@
-//go:build darwin && arm64 && !legacy
+//go:build darwin && arm64
 
 // Command timer shows a Go ticker driving reactive SwiftUI updates.
 package main
