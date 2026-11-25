@@ -1,3 +1,5 @@
+//go:build darwin && arm64
+
 // Package charts provides pure-Go SwiftUI chart builders backed by Apple's
 // Swift Charts framework on macOS (darwin/arm64, CGO_ENABLED=0).
 //

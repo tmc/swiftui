@@ -1,3 +1,5 @@
+//go:build darwin && arm64
+
 // Package localauth provides pure-Go SwiftUI bindings for Apple's
 // LocalAuthentication framework on macOS (darwin/arm64, CGO_ENABLED=0).
 //

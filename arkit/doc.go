@@ -1,3 +1,5 @@
+//go:build darwin && arm64
+
 // Package arkit provides the macOS SwiftUI placeholder for ARKit.
 //
 // macOS does not ship an ARKit SwiftUI view; [NewARView] returns an empty

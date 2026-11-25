@@ -1,3 +1,5 @@
+//go:build darwin && arm64
+
 // Package translation provides pure-Go SwiftUI bindings for Apple's
 // Translation framework on macOS (darwin/arm64, CGO_ENABLED=0).
 //
