@@ -4,7 +4,10 @@ package quicklook
 
 import "github.com/tmc/swiftui"
 
-// QuickLookPreview applies a stock SwiftUI quickLookPreview modifier for item.
-func QuickLookPreview(view swiftui.View, item swiftui.Binding[string]) swiftui.View {
-	return view.QuickLookPreview(item)
+// Preview applies a SwiftUI quickLookPreview modifier for item.
+func Preview(view swiftui.Viewable, item swiftui.Binding[string]) swiftui.View {
+	if v, ok := view.(swiftui.View); ok {
+		return v.QuickLookPreview(item)
+	}
+	return swiftui.Group(view).QuickLookPreview(item)
 }

@@ -3,12 +3,11 @@
 // Package workoutkit provides pure-Go SwiftUI bindings for Apple's
 // WorkoutKit framework on macOS (darwin/arm64, CGO_ENABLED=0).
 //
-// Decode a serialized [WorkoutPlan] with [DecodeWorkoutPlan] and render it
-// with [WorkoutPreview]:
+// Decode a serialized [Plan] with [DecodePlan] and render it with [Preview]:
 //
-//	plan, err := workoutkit.DecodeWorkoutPlan(data)
+//	plan, err := workoutkit.DecodePlan(data)
 //	if err != nil {
 //		return err
 //	}
-//	view := workoutkit.WorkoutPreview(plan)
+//	view := workoutkit.Preview(plan)
 package workoutkit

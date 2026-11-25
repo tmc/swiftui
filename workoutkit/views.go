@@ -4,15 +4,15 @@ package workoutkit
 
 import "github.com/tmc/swiftui"
 
-// WorkoutPlan is an owned stock WorkoutKit plan.
-type WorkoutPlan = swiftui.WorkoutPlan
+// Plan is an owned WorkoutKit plan.
+type Plan = swiftui.WorkoutPlan
 
-// DecodeWorkoutPlan decodes a WorkoutKit plan from JSON/binary data.
-func DecodeWorkoutPlan(data []byte) (*WorkoutPlan, error) {
+// DecodePlan decodes a WorkoutKit plan from JSON or binary data.
+func DecodePlan(data []byte) (*Plan, error) {
 	return swiftui.DecodeWorkoutPlan(data)
 }
 
-// WorkoutPreview creates a stock SwiftUI workout preview view for plan.
-func WorkoutPreview(plan *WorkoutPlan) swiftui.View {
+// Preview creates a SwiftUI workout preview view for plan.
+func Preview(plan *Plan) swiftui.View {
 	return swiftui.WorkoutPreview(plan)
 }

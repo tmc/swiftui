@@ -7,20 +7,20 @@ import (
 	"github.com/tmc/swiftui"
 )
 
-// SpriteView is a pure-Go SwiftUI SpriteView backed by stock SpriteKit.
+// SpriteView presents a SpriteKit scene in SwiftUI.
 type SpriteView = swiftui.SpriteView
 
-// NewSpriteView creates a SpriteView for an SKScene object.
-func NewSpriteView(scene objc.ID) (*SpriteView, error) {
+// NewView creates a SpriteView for an SKScene handle.
+func NewView(scene objc.ID) (*SpriteView, error) {
 	return swiftui.NewSpriteView(scene)
 }
 
-// NewSpriteViewWithTransition creates a SpriteView with a scene transition.
-func NewSpriteViewWithTransition(scene, transition objc.ID) (*SpriteView, error) {
+// NewViewWithTransition creates a SpriteView with a scene transition.
+func NewViewWithTransition(scene, transition objc.ID) (*SpriteView, error) {
 	return swiftui.NewSpriteViewWithTransition(scene, transition)
 }
 
-// NewSpriteViewWithOptions creates a SpriteView with paused state and FPS.
-func NewSpriteViewWithOptions(scene objc.ID, isPaused bool, preferredFramesPerSecond int32) (*SpriteView, error) {
-	return swiftui.NewSpriteViewWithOptions(scene, isPaused, preferredFramesPerSecond)
+// NewViewWithOptions creates a SpriteView with paused state and preferred frame rate.
+func NewViewWithOptions(scene objc.ID, paused bool, framesPerSecond int32) (*SpriteView, error) {
+	return swiftui.NewSpriteViewWithOptions(scene, paused, framesPerSecond)
 }

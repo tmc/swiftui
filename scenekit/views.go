@@ -7,15 +7,15 @@ import (
 	"github.com/tmc/swiftui"
 )
 
-// SceneView is a pure-Go SwiftUI SceneView backed by stock SceneKit.
+// SceneView presents a SceneKit scene in SwiftUI.
 type SceneView = swiftui.SceneView
 
-// NewSceneView creates a SceneView for an SCNScene object.
-func NewSceneView(scene objc.ID) (*SceneView, error) {
+// NewView creates a SceneView for an SCNScene handle.
+func NewView(scene objc.ID) (*SceneView, error) {
 	return swiftui.NewSceneView(scene)
 }
 
-// NewSceneViewWithOptions creates a SceneView with rendering options.
-func NewSceneViewWithOptions(scene objc.ID, options int32) (*SceneView, error) {
-	return swiftui.NewSceneViewWithOptions(scene, options)
+// NewViewWithOptions creates a SceneView with rendering options.
+func NewViewWithOptions(scene objc.ID, options SceneViewOption) (*SceneView, error) {
+	return swiftui.NewSceneViewWithOptions(scene, int32(options))
 }

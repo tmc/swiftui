@@ -7,10 +7,10 @@ import (
 	"github.com/tmc/swiftui"
 )
 
-// VideoPlayer is a pure-Go SwiftUI VideoPlayer backed by stock AVKit.
+// VideoPlayer presents a native AVPlayer in SwiftUI.
 type VideoPlayer = swiftui.VideoPlayer
 
-// NewVideoPlayer creates a VideoPlayer view for an AVPlayer object.
+// NewVideoPlayer creates a VideoPlayer view for an AVPlayer handle.
 func NewVideoPlayer(player objc.ID) (*VideoPlayer, error) {
 	return swiftui.NewVideoPlayer(player)
 }

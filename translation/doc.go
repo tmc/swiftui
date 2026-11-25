@@ -3,10 +3,10 @@
 // Package translation provides pure-Go SwiftUI bindings for Apple's
 // Translation framework on macOS (darwin/arm64, CGO_ENABLED=0).
 //
-// Use [TranslationPresentation] to attach a SwiftUI translationPresentation
-// modifier to a view:
+// Use [Presentation] to attach a SwiftUI translationPresentation modifier
+// to a view:
 //
-//	view := translation.TranslationPresentation(
+//	view := translation.Presentation(
 //		swiftui.Text("Hello, world"),
 //		"Hello, world",
 //	)
