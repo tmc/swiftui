@@ -1,4 +1,4 @@
-//go:build darwin && (hellopure || !arm64)
+//go:build darwin && arm64
 
 package main
 
@@ -7,7 +7,17 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
+
+	"github.com/tmc/swiftui"
+)
+
+func init() { runtime.LockOSThread() }
+
+var (
+	snapshot    string
+	snapshotErr error
 )
 
 func TestMain(m *testing.M) {
@@ -24,13 +34,8 @@ func TestMain(m *testing.M) {
 			os.Remove(dir)
 		}
 	}
-	if err := renderHello(path, helloContent()); err != nil {
-		if dispose != nil {
-			dispose()
-		}
-		panic(err)
-	}
 	snapshot = path
+	snapshotErr = swiftui.RenderPNG(path, helloContent(), helloWidth, helloHeight, 1)
 	code := m.Run()
 	if dispose != nil {
 		dispose()
@@ -38,9 +43,10 @@ func TestMain(m *testing.M) {
 	os.Exit(code)
 }
 
-var snapshot string
-
 func TestHelloContentPNG(t *testing.T) {
+	if snapshotErr != nil {
+		t.Fatalf("render hello-world view: %v", snapshotErr)
+	}
 	file, err := os.Open(snapshot)
 	if err != nil {
 		t.Fatal(err)
