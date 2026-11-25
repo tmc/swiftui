@@ -1,18 +1,17 @@
-# Swift build artifacts
-**/internal/swift/.build/
+# Build artifacts
 dist/
 *.dylib
-!**/internal/embeddedbridge/*.dylib
 *.o
 *.a
-*.dia
-*.pcm
+*.so
+*.test
+*.out
 
-# Generation report
-swiftui_generation_report.json
-.applegen-generated
-*/.applegen-generated
+# macOS
+.DS_Store
 
 # Example build artifacts
 examples/*/*
 !examples/*/*.go
+!examples/*/*.md
+!examples/*/internal/

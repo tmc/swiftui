@@ -18,6 +18,6 @@ fi
 
 cd "$module"
 scratch=$(mktemp -d)
-trap 'rm -f "$scratch/pure.zip"; rmdir "$scratch"' EXIT
-git archive --format=zip --output="$scratch/pure.zip" HEAD
-go run ./internal/cmd/checkpayload "$scratch/pure.zip"
+trap 'rm -f "$scratch/release.zip"; rmdir "$scratch"' EXIT
+git archive --format=zip --output="$scratch/release.zip" HEAD
+go run ./internal/cmd/checkpayload "$scratch/release.zip"

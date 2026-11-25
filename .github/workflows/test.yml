@@ -24,10 +24,9 @@ jobs:
 
       - name: Show toolchain
         run: |
-          xcode-select -p
-          xcodebuild -version
+          sw_vers
+          uname -m
           go version
-          swift --version
 
       - name: Check formatting
         run: |
@@ -39,15 +38,17 @@ jobs:
             exit 1
           fi
 
+      - name: Check release payload
+        run: ./check-release.sh
+
       - name: Build
-        run: go build ./...
+        run: CGO_ENABLED=0 go build ./...
 
       - name: Vet
-        run: go vet ./...
+        run: CGO_ENABLED=0 go vet ./...
 
-      # The bridge dylib is loaded at runtime, so this exercises the embedded
-      # payload as well as the Go code. Tests are not retried: a flake here is a
-      # real defect in the bridge's load or teardown path and should fail the
-      # run rather than be hidden.
       - name: Test
         run: go test -count=1 ./...
+
+      - name: Test (race)
+        run: go test -race -count=1 ./...

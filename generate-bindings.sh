@@ -7,7 +7,7 @@ swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
 cd "$(dirname "$0")"
 module_dir=$PWD
-swiftgen_dir=${SWIFTGEN_DIR:-../../swiftgen}
+swiftgen_dir=${SWIFTGEN_DIR:-../swiftgen}
 
 actual=$(git -C "$swiftgen_dir" rev-parse HEAD)
 if [[ $actual != "$swiftgen_commit" && $actual != "$charts_swiftgen_commit" ]]; then
