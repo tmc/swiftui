@@ -2,9 +2,10 @@
 set -euo pipefail
 
 # Pass swiftgen built from the shared pin with extract -allow-generics.
-generator=${1:?usage: bash richcontrols_generate.sh /path/to/swiftgen [output]}
-cd "$(dirname "$0")"
-output=${2:-richcontrols_plans.gen.json}
+generator=${1:?usage: bash internal/gen/richcontrols_generate.sh /path/to/swiftgen [output]}
+gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+module_dir=$(cd -- "$gen_dir/../.." && pwd)
+output=${2:-$module_dir/richcontrols_plans.gen.json}
 
 gauge='$s7SwiftUI5GaugeV5value2in5labelACyxAA9EmptyViewVA2HGqd___SNyqd__GxyXEtcAHRs_AHRs0_AHRs1_SBRd__lufC'
 link='$s7SwiftUI4LinkV11destination5labelACyxG10Foundation3URLV_xyXEtcfC'
@@ -14,7 +15,7 @@ url='$s10Foundation3URLV6stringACSgSSh_tcfC'
 temp=$(mktemp -d)
 trap 'rm -rf -- "$temp"' EXIT
 "$generator" extract -allow-generics -target arm64-apple-macos26.0 \
-    -file richcontrols_probe.swift.txt \
+    -file "$gen_dir/richcontrols_probe.swift.txt" \
     -symbol "$gauge" -symbol "$link" -symbol "$async_image" -symbol "$url" > "$temp/records.json"
 jq -e --arg gauge "$gauge" --arg link "$link" --arg asyncImage "$async_image" --arg url "$url" \
     '{gauge:.[$gauge].Plan, link:.[$link].Plan, asyncImage:.[$asyncImage].Plan, url:.[$url].Plan} | select(all(.[]; type == "object"))' \

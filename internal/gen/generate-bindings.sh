@@ -5,8 +5,9 @@ swiftgen_commit=354398cf6e04538fcfa8e67dbfa0646d10f2bd16
 charts_swiftgen_commit=9ac191f0afe1257c0a84afd0cd302bf66c49f77d
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
-cd "$(dirname "$0")"
-module_dir=$PWD
+gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+module_dir=$(cd -- "$gen_dir/../.." && pwd)
+cd "$module_dir"
 swiftgen_dir=${SWIFTGEN_DIR:-../swiftgen}
 
 actual=$(git -C "$swiftgen_dir" rev-parse HEAD)
@@ -41,7 +42,7 @@ read -r -a swiftui_args <<< "$recipe"
 # Combine the pinned example names with reservations for its new overloads.
 sed '$d' "$temp/swiftgen/$upstream/names.json" > "$temp/names.json"
 printf ',\n' >> "$temp/names.json"
-sed '1d' "$module_dir/swiftui-name-reservations.json" >> "$temp/names.json"
+sed '1d' "$gen_dir/swiftui-name-reservations.json" >> "$temp/names.json"
 
 extra_types=ImageRenderer,Glass,GlassEffectTransition,DefaultGlassEffectShape,GlassEffectContainer,GlassButtonStyle,GlassProminentButtonStyle
 extra_types+=,Canvas,GraphicsContext,GraphicsContext.Shading,GraphicsContext.ClipOptions,ColorRenderingMode,FillStyle
@@ -74,11 +75,11 @@ stage=$temp/bindings
         -pkg chartsbind -name-map "$module_dir/charts-name-reservations.json" -out-dir "$stage"
     # Scope the View protocol extensions to the supported scales. Loading all
     # Charts View extensions would widen the independent Charts catalogue.
-    "$temp/charts-swiftgen-bin" gen -framework Charts -interface "$module_dir/testdata/charts-domain.swiftinterface" \
+    "$temp/charts-swiftgen-bin" gen -framework Charts -interface "$gen_dir/testdata/charts-domain.swiftinterface" \
         -image /System/Library/Frameworks/Charts.framework/Charts -import SwiftUI \
         -type ScaleType,SwiftUICore.AnyView,AnyChartSymbolShape,BasicChartSymbolShape \
         -protocol SwiftUICore.View -protocol Charts.ChartSymbolShape -pkg chartsdomain -out-dir "$stage"
-    "$temp/charts-swiftgen-bin" gen -framework Charts -interface "$module_dir/testdata/charts-annotation.swiftinterface" \
+    "$temp/charts-swiftgen-bin" gen -framework Charts -interface "$gen_dir/testdata/charts-annotation.swiftinterface" \
         -image /System/Library/Frameworks/Charts.framework/Charts -import SwiftUI -import CoreFoundation \
         -type AnnotationPosition,AnnotationContext,AnnotationOverflowResolution,AnnotationOverflowResolution.Strategy,AnnotationOverflowResolution.Boundary,SwiftUICore.Alignment,SwiftUICore.AnyView \
         -protocol Charts.ChartContent -pkg chartsannotation -out-dir "$stage"

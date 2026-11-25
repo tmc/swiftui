@@ -4,8 +4,9 @@ set -euo pipefail
 swiftgen_commit=56461cd443a903fc0805c50ecd4ce9cfcc42f3e9
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
-cd "$(dirname "$0")"
-module_dir=$PWD
+gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+module_dir=$(cd -- "$gen_dir/../.." && pwd)
+cd "$module_dir"
 swiftgen_dir=${SWIFTGEN_DIR:-../../swiftgen}
 sdk=$(xcrun --sdk macosx --show-sdk-version)
 if [[ $sdk != 26.5 ]]; then
@@ -29,11 +30,11 @@ ln -s "$runtime" "$temp/swiftgo"
 generator=$temp/swiftgen-bin
 charts=/System/Library/Frameworks/Charts.framework/Charts
 foundation=/System/Library/Frameworks/Foundation.framework/Foundation
-"$generator" gen -framework Charts -interface "$module_dir/testdata/charts-training.swiftinterface"     -image "$charts" -import SwiftUI -import Foundation -import CoreFoundation     -type AreaMark,PlottableValue,MarkStackingMethod,InterpolationMethod,PlotDimensionScaleRange,ScaleType,SwiftUICore.Axis.Set,SwiftUICore.AnyView,SwiftUICore.Visibility     -protocol SwiftUICore.View -protocol Charts.PositionScaleRange     -pkg chartstraining -out-dir "$temp/generated"
-"$generator" gen -framework Charts -interface "$module_dir/testdata/charts-training-axis.swiftinterface"     -image "$charts" -import SwiftUI -import Foundation -import CoreFoundation     -type AxisTick,AxisTick.Length,AxisValueLabel,AxisValueLabelOrientation,AxisValueLabelCollisionResolution,SwiftUICore.Alignment,SwiftUICore.UnitPoint,SwiftUICore.StrokeStyle,Swift.Never     -protocol Charts.AxisMark -pkg chartstrainingaxis -out-dir "$temp/generated"
-"$generator" gen -framework Foundation -interface "$module_dir/testdata/charts-training-date-format.swiftinterface"     -image "$foundation"     -type Date.FormatStyle,Date.FormatStyle.Symbol.Hour,Date.FormatStyle.Symbol.Hour.AMPMStyle,Date.FormatStyle.Symbol.Minute     -pkg chartstimeformat -out-dir "$temp/generated"
+"$generator" gen -framework Charts -interface "$gen_dir/testdata/charts-training.swiftinterface"     -image "$charts" -import SwiftUI -import Foundation -import CoreFoundation     -type AreaMark,PlottableValue,MarkStackingMethod,InterpolationMethod,PlotDimensionScaleRange,ScaleType,SwiftUICore.Axis.Set,SwiftUICore.AnyView,SwiftUICore.Visibility     -protocol SwiftUICore.View -protocol Charts.PositionScaleRange     -pkg chartstraining -out-dir "$temp/generated"
+"$generator" gen -framework Charts -interface "$gen_dir/testdata/charts-training-axis.swiftinterface"     -image "$charts" -import SwiftUI -import Foundation -import CoreFoundation     -type AxisTick,AxisTick.Length,AxisValueLabel,AxisValueLabelOrientation,AxisValueLabelCollisionResolution,SwiftUICore.Alignment,SwiftUICore.UnitPoint,SwiftUICore.StrokeStyle,Swift.Never     -protocol Charts.AxisMark -pkg chartstrainingaxis -out-dir "$temp/generated"
+"$generator" gen -framework Foundation -interface "$gen_dir/testdata/charts-training-date-format.swiftinterface"     -image "$foundation"     -type Date.FormatStyle,Date.FormatStyle.Symbol.Hour,Date.FormatStyle.Symbol.Hour.AMPMStyle,Date.FormatStyle.Symbol.Minute     -pkg chartstimeformat -out-dir "$temp/generated"
 
-"$generator" gen -framework SwiftUI -interface "$module_dir/testdata/swiftui-segmented-picker.swiftinterface" \
+"$generator" gen -framework SwiftUI -interface "$gen_dir/testdata/swiftui-segmented-picker.swiftinterface" \
     -image /System/Library/Frameworks/SwiftUI.framework/SwiftUI -type SegmentedPickerStyle \
     -pkg swiftuisegmented -out-dir "$temp/generated"
 

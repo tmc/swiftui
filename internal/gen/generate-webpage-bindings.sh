@@ -3,7 +3,9 @@ set -euo pipefail
 
 swiftgen_commit=142eb8e3c93e053203a8fd74f10e36709dd7ddf4
 export GOWORK=off CGO_ENABLED=0
-cd "$(dirname "$0")"
+gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+module_dir=$(cd -- "$gen_dir/../.." && pwd)
+cd "$module_dir"
 swiftgen_dir=${SWIFTGEN_DIR:-../../swiftgen}
 sdk=$(xcrun --sdk macosx --show-sdk-version)
 if [[ $sdk != 26.5 ]]; then
@@ -21,8 +23,8 @@ tar -xf "$temp/swiftgen.tar" -C "$temp/swiftgen"
 ln -s "$runtime" "$temp/swiftgo"
 go -C "$temp/swiftgen" build -o "$temp/swiftgen-bin" ./cmd/swiftgen
 cache=${SWIFTGEN_CACHE:-"$temp/cache"}
-"$temp/swiftgen-bin" gen -manifest testdata/webpage-webkit.json -cache "$cache" -out-dir "$temp/generated"
-"$temp/swiftgen-bin" gen -framework Foundation -interface testdata/webpage-foundation.swiftinterface \
+"$temp/swiftgen-bin" gen -manifest "$gen_dir/testdata/webpage-webkit.json" -cache "$cache" -out-dir "$temp/generated"
+"$temp/swiftgen-bin" gen -framework Foundation -interface "$gen_dir/testdata/webpage-foundation.swiftinterface" \
     -type URL,URLRequest -pkg webpagefoundation -target arm64-apple-macos26.0 \
     -cache "$cache" -out-dir "$temp/generated"
 

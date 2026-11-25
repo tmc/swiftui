@@ -3,8 +3,9 @@ set -euo pipefail
 
 swiftgen_commit=8da87a128479b7b17244eeb6ba7e6ad90da9d5d1
 export GOWORK=off CGO_ENABLED=0
-cd "$(dirname "$0")"
-module_dir=$PWD
+gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+module_dir=$(cd -- "$gen_dir/../.." && pwd)
+cd "$module_dir"
 swiftgen_dir=${SWIFTGEN_DIR:-../../swiftgen}
 sdk=$(xcrun --sdk macosx --show-sdk-version)
 if [[ $sdk != 26.5 ]]; then
@@ -22,7 +23,7 @@ tar -xf "$temp/swiftgen.tar" -C "$temp/swiftgen"
 ln -s "$runtime" "$temp/swiftgo"
 
 go -C "$temp/swiftgen" build -o "$temp/swiftgen-bin" ./cmd/swiftgen
-"$temp/swiftgen-bin" gen -manifest "$module_dir/testdata/swiftui-stroke-border.json" -out-dir "$temp/generated"
+"$temp/swiftgen-bin" gen -manifest "$gen_dir/testdata/swiftui-stroke-border.json" -out-dir "$temp/generated"
 
 source=$temp/generated/bordercompose
 dest=$module_dir/internal/bordercompose

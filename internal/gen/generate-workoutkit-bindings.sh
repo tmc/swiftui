@@ -4,8 +4,9 @@ set -euo pipefail
 swiftgen_commit=ad7042aff30b27a5799c2b8db563e12fcec29131
 swiftgo_version=v0.1.1-0.20261123013851-e8d86b589306
 export GOWORK=off CGO_ENABLED=0
-cd "$(dirname "$0")"
-module_dir=$PWD
+gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
+module_dir=$(cd -- "$gen_dir/../.." && pwd)
+cd "$module_dir"
 swiftgen_dir=${SWIFTGEN_DIR:-../../swiftgen}
 if ! git -C "$swiftgen_dir" cat-file -e "$swiftgen_commit^{commit}"; then
     printf 'SwiftGen checkout does not contain %s\n' "$swiftgen_commit" >&2
