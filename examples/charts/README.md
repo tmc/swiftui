@@ -1,24 +1,16 @@
 # Charts Showcase
 
-Run from this directory with Go 1.27.
+Run from the repository root on macOS (`darwin/arm64`) with Go 1.27+:
 
 ```sh
-GOWORK=off CGO_ENABLED=0 go run .
+CGO_ENABLED=0 go run ./examples/charts
 ```
 
-On Apple silicon the Showcase opens Highlights and uses generated bindings
-for all 13 charts. Intel and Apple silicon builds with `-tags legacy` use
-the original Showcase backend. The root SwiftUI module still supports Go 1.25.
+The showcase opens on Highlights and renders all 13 charts using pure-Go
+SwiftUI and Swift Charts bindings.
 
-The stock build uses the published SwiftGo revision in this module's
-`go.mod`. The two relative module paths point to the root and pure modules
-in the same checkout.
-
-The existing arm64 helper also builds the complete Showcase.
+To render the Token Share chart directly to a PNG file and exit:
 
 ```sh
-./build-pure.sh build -o /path/to/charts
-./build-pure.sh run -render-sector /path/to/token-share.png
+CGO_ENABLED=0 go run ./examples/charts -render-sector /path/to/token-share.png
 ```
-
-The standalone `-render-sector` flag retains its original color palette.

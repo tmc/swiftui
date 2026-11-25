@@ -1,21 +1,23 @@
-# Pure release payload check
+# Release payload check
 
-Run this from the repository root to check an exact committed pure source
-archive. Use the full module ZIP or release archive in the second command
-when verifying the artifact that will ship.
+Run `./check-release.sh` from the repository root to verify that the release
+archive contains no compiled binaries, shared libraries, or SwiftPM manifests.
+With no arguments, it archives `HEAD` with `git archive` and checks the
+resulting ZIP. Pass one or more archive paths to verify a module ZIP or release
+archive directly:
 
-    ./pure/check-release.sh
-    ./pure/check-release.sh /absolute/path/to/module.zip
+```sh
+./check-release.sh
+./check-release.sh /absolute/path/to/module.zip
+```
 
+The command runs `go run ./internal/cmd/checkpayload` with `GOWORK=off` and
+`CGO_ENABLED=0`. It scans ZIP, tar, and gzip containers to a depth of 16,
+including ZIP preambles and old tar headers. It flags shared-library and
+object-file names as well as SwiftPM manifests, and detects Mach-O, ELF, PE,
+and ar headers in extensionless entries. Each finding reports the path through
+every enclosing archive.
 
-The command scans ZIP, tar, and gzip containers to a depth of 16, including
-ZIP preambles and old tar headers. It checks shared-library and object-file
-names and SwiftPM manifests, and recognizes Mach-O, ELF, PE, and ar headers in extensionless
-entries. A finding includes the path through each archive. Go source,
-generated plans, saved compiler probe text, and ordinary resources are allowed. Use these container
-formats for the pure release. The check does not inspect arbitrary encoded
-blobs or other archive formats.
-
-Use the selected pure archive as input. The root legacy packages and historical
-release refs have their own bridge distribution policy. This command operates
-on local archive files.
+Go source files, generated plans, saved compiler probe text, and ordinary
+resources are allowed. The check operates on local archive files and does not
+inspect arbitrary encoded blobs or unsupported archive formats.

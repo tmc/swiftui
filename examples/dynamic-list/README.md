@@ -1,17 +1,15 @@
 # Dynamic List
 
-Run from the example's Go 1.27 module.
+Run from the repository root on macOS (`darwin/arm64`) with Go 1.27+:
 
 ```sh
-go run .
+CGO_ENABLED=0 go run ./examples/dynamic-list
 ```
 
 Press Return or click Add to append a task. Clear All shows the empty state.
-The macOS arm64 build uses generated SwiftUI bindings. The Intel build uses
-the existing SwiftUI bridge.
 
-On Apple silicon, run the model tests with:
+Run the model tests with:
 
 ```sh
-GOWORK=off CGO_ENABLED=0 go test -count=1 .
+CGO_ENABLED=0 go test -count=1 ./examples/dynamic-list
 ```

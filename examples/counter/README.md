@@ -1,10 +1,9 @@
 # Counter
 
-From this Go 1.27 example module:
+Run from the repository root on macOS (`darwin/arm64`) with Go 1.27+:
 
 ```sh
-go run .
+CGO_ENABLED=0 go run ./examples/counter
 ```
 
-Use Add, Subtract, and Reset to animate the count and halo. The Apple silicon
-build uses generated SwiftUI bindings. Intel uses the existing bridge.
+Use Add, Subtract, and Reset to animate the count and halo.
