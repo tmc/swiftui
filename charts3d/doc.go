@@ -1,26 +1,18 @@
-// Package charts3d provides Go bindings for the 3D portion of Apple's Charts framework.
+// Package charts3d provides pure-Go 3D chart builders backed by Apple's
+// Swift Charts framework on macOS 26 and later (darwin/arm64, CGO_ENABLED=0).
 //
-// The package is separate from [github.com/tmc/swiftui/charts] so the 2D API
-// stays focused. It currently covers practical 3D chart construction:
-// point, rule, and rectangle marks; surface plots; domains and scale types;
-// axis labels; and camera pose and projection controls.
-//
-// The package requires the macOS 26 Charts APIs. It resolves its Swift
-// bridge when a chart view is first materialized.
-//
-// # Quick start
-//
-//	import (
-//		"github.com/tmc/swiftui/charts3d"
-//	)
+// This package re-exports the 3D chart types and builders from
+// [github.com/tmc/swiftui] separately from [github.com/tmc/swiftui/charts].
+// It covers point, rule, and rectangle marks ([PointMark], [RuleMark],
+// [RectangleMark]), surface plots ([SurfaceChart3D]), mixed charts
+// ([MixedChart3D]), scale types ([ScalePower], [ScaleSymmetricLog]), and
+// camera poses ([NewPose]).
 //
 //	view := charts3d.Chart3D(
 //		charts3d.PointMark(
-//			charts3d.XFloat("Step", 1),
-//			charts3d.YFloat("Loss", 0.42),
-//			charts3d.ZFloat("Depth", 3),
+//			charts3d.Value{Label: "Step", Value: 1},
+//			charts3d.Value{Label: "Loss", Value: 0.42},
+//			charts3d.Value{Label: "Depth", Value: 3},
 //		),
-//	).View()
-//
-//	_ = view
+//	)
 package charts3d
