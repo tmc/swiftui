@@ -2,8 +2,8 @@
 package main
 
 import (
-	"github.com/tmc/swiftui/internal/swiftgovet/browseraction"
-	"github.com/tmc/swiftui/internal/swiftgovet/settingsaction"
+	"github.com/tmc/swiftui/cmd/swiftgovet/internal/swiftgovet/browseraction"
+	"github.com/tmc/swiftui/cmd/swiftgovet/internal/swiftgovet/settingsaction"
 	"golang.org/x/tools/go/analysis/multichecker"
 )
 

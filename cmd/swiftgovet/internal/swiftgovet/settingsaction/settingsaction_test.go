@@ -3,7 +3,7 @@ package settingsaction_test
 import (
 	"testing"
 
-	"github.com/tmc/swiftui/internal/swiftgovet/settingsaction"
+	"github.com/tmc/swiftui/cmd/swiftgovet/internal/swiftgovet/settingsaction"
 	"golang.org/x/tools/go/analysis/analysistest"
 )
 

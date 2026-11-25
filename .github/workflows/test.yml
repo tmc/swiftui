@@ -42,10 +42,16 @@ jobs:
         run: ./check-release.sh
 
       - name: Build
-        run: CGO_ENABLED=0 go build ./...
+        run: |
+          CGO_ENABLED=0 go build ./...
+          (cd examples/benchview && CGO_ENABLED=0 go build ./...)
+          (cd cmd/swiftgovet && CGO_ENABLED=0 go build ./...)
 
       - name: Vet
-        run: CGO_ENABLED=0 go vet ./...
+        run: |
+          CGO_ENABLED=0 go vet ./...
+          (cd examples/benchview && CGO_ENABLED=0 go vet ./...)
+          (cd cmd/swiftgovet && CGO_ENABLED=0 go vet ./...)
 
       - name: Vet (cross-platform)
         run: |
@@ -53,7 +59,13 @@ jobs:
           GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go vet ./...
 
       - name: Test
-        run: go test -count=1 ./...
+        run: |
+          go test -count=1 ./...
+          (cd examples/benchview && go test -count=1 ./...)
+          (cd cmd/swiftgovet && go test -count=1 ./...)
 
       - name: Test (race)
-        run: go test -race -count=1 ./...
+        run: |
+          go test -race -count=1 ./...
+          (cd examples/benchview && go test -race -count=1 ./...)
+          (cd cmd/swiftgovet && go test -race -count=1 ./...)

@@ -6,7 +6,7 @@ import (
 	"go/constant"
 	"strings"
 
-	"github.com/tmc/swiftui/internal/swiftgovet/swiftuiast"
+	"github.com/tmc/swiftui/cmd/swiftgovet/internal/swiftgovet/swiftuiast"
 	"golang.org/x/tools/go/analysis"
 )
 
