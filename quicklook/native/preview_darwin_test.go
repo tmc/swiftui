@@ -31,6 +31,12 @@ func TestMain(m *testing.M) {
 }
 
 func TestPreviewOwnership(t *testing.T) {
+	if err := (*Preview)(nil).Close(); err != nil {
+		t.Fatalf("off-main (*Preview)(nil).Close() = %v, want nil", err)
+	}
+	if err := (&Preview{}).Close(); err != nil {
+		t.Fatalf("off-main (&Preview{}).Close() = %v, want nil", err)
+	}
 	path := filepath.Join(t.TempDir(), "Quick Look fixture café.txt")
 	if err := os.WriteFile(path, []byte("Quick Look ownership fixture\n"), 0o600); err != nil {
 		t.Fatal(err)

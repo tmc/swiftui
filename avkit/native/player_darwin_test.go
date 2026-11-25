@@ -64,6 +64,12 @@ func fixtureURL(t *testing.T) string {
 }
 
 func TestPlayerOwnership(t *testing.T) {
+	if err := (*Player)(nil).Close(); err != nil {
+		t.Fatalf("off-main (*Player)(nil).Close() = %v, want nil", err)
+	}
+	if err := (&Player{}).Close(); err != nil {
+		t.Fatalf("off-main (&Player{}).Close() = %v, want nil", err)
+	}
 	source := fixtureURL(t)
 	if p, err := Open(source); p != nil || !errors.Is(err, ErrMainThread) {
 		t.Fatalf("off-main Open = %v, %v", p, err)

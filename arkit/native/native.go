@@ -1,5 +1,4 @@
-// Package native provides an AppKit host for the macOS ARKit placeholder.
-// It is an opt-in alternative to the root Swift bridge.
+// Package native provides a pure-Go AppKit host for the macOS ARKit placeholder.
 package native
 
 import "errors"

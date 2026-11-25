@@ -13,6 +13,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+	"github.com/tmc/swiftui/internal/mainthread"
 )
 
 var (
@@ -24,22 +25,8 @@ var (
 	ErrInUse = errors.New("AVKit player view is borrowed")
 )
 
-var isMain = sync.OnceValues(func() (func() int32, error) {
-	addr, err := purego.Dlsym(purego.RTLD_DEFAULT, "pthread_main_np")
-	if err != nil {
-		return nil, err
-	}
-	var mainThread func() int32
-	purego.RegisterFunc(&mainThread, addr)
-	return mainThread, nil
-})
-
 func requireMain() error {
-	check, err := isMain()
-	if err != nil {
-		return fmt.Errorf("check AVKit thread: %w", err)
-	}
-	if check() == 0 {
+	if !mainthread.OnMain() {
 		return ErrMainThread
 	}
 	return nil
@@ -149,13 +136,13 @@ func (p *Player) transport(action string) error {
 // Close pauses playback, clears the media item and releases both objects.
 // It is idempotent and must be called on the macOS main thread.
 func (p *Player) Close() error {
+	if p == nil || p.s == nil {
+		return nil
+	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	if err := requireMain(); err != nil {
 		return err
-	}
-	if p == nil || p.s == nil {
-		return nil
 	}
 	s := p.s
 	if s.borrows != 0 {

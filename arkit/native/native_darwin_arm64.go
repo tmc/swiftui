@@ -13,7 +13,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	"github.com/tmc/swiftui/internal/viewref"
+	"github.com/tmc/swiftui/internal/mainthread"
 )
 
 type systemSymbols struct {
@@ -30,22 +30,8 @@ type systemSymbols struct {
 
 var system = sync.OnceValues(loadSystem)
 
-var mainThread = sync.OnceValues(func() (func() int32, error) {
-	addr, err := purego.Dlsym(purego.RTLD_DEFAULT, "pthread_main_np")
-	if err != nil {
-		return nil, fmt.Errorf("resolve pthread_main_np: %w", err)
-	}
-	var check func() int32
-	purego.RegisterFunc(&check, addr)
-	return check, nil
-})
-
 func checkMainThread() error {
-	check, err := mainThread()
-	if err != nil {
-		return err
-	}
-	if check() == 0 {
+	if !mainthread.OnMain() {
 		return ErrMainThread
 	}
 	return nil
@@ -124,6 +110,29 @@ func loadSystem() (symbols systemSymbols, err error) {
 	return symbols, nil
 }
 
+type anyViewRef struct {
+	word    uintptr
+	release func(uintptr)
+}
+
+func newAnyViewRef(word uintptr, release func(uintptr)) (*anyViewRef, error) {
+	if word == 0 {
+		return nil, fmt.Errorf("adopt native AnyView: nil value")
+	}
+	r := &anyViewRef{word: word, release: release}
+	runtime.SetFinalizer(r, (*anyViewRef).close)
+	return r, nil
+}
+
+func (r *anyViewRef) close() {
+	if r == nil || r.word == 0 {
+		return
+	}
+	word := r.word
+	r.word = 0
+	r.release(word)
+}
+
 // Host owns an AppKit NSHostingView. Call Close on the main thread. A Go copy
 // shares the same host and close state.
 type Host struct{ state *hostState }
@@ -157,33 +166,25 @@ func NewARView() (*Host, error) {
 	defer pin.Unpin()
 	slot := uintptr(unsafe.Pointer(&root))
 	word, _, _ := purego.SyscallN(symbols.anyInit, slot, symbols.emptyType, symbols.emptyWitness)
-	erased, err := viewref.AdoptValue(word, func(word uintptr) (uintptr, error) {
-		return symbols.retain(word), nil
-	}, symbols.release)
-	if err != nil {
-		return nil, fmt.Errorf("adopt native AnyView: %w", err)
-	}
-	defer erased.Close()
-	var view uintptr
-	err = erased.WithValue(func(word uintptr) error {
-		// The host initializer consumes the indirect AnyView. Retain its
-		// one storage reference so the owned source can still be closed.
-		root = symbols.retain(word)
-		view, _, _ = purego.SyscallN(hostInitTrampolinePC, symbols.hostInit, slot, symbols.hostMetadata)
-		return nil
-	})
+	erased, err := newAnyViewRef(word, symbols.release)
 	if err != nil {
 		return nil, err
 	}
+	defer erased.close()
+	// The host initializer consumes the indirect AnyView. Retain its
+	// one storage reference so the owned source can still be closed.
+	root = symbols.retain(erased.word)
+	view, _, _ := purego.SyscallN(hostInitTrampolinePC, symbols.hostInit, slot, symbols.hostMetadata)
+	runtime.KeepAlive(erased)
 	if view == 0 {
 		return nil, fmt.Errorf("initialize NSHostingView<AnyView>")
 	}
 	return &Host{&hostState{view: objc.ID(view), fittingSize: symbols.fittingSize}}, nil
 }
 
-// WithNSView lends the AppKit NSView address during fn. Call on the main
-// thread. The value is an NSView, suitable for AppKit container operations.
-func (h *Host) WithNSView(fn func(uintptr) error) error {
+// WithNSView lends the AppKit NSView during fn. Call on the main thread.
+// The value is an NSView, suitable for AppKit container operations.
+func (h *Host) WithNSView(fn func(objc.ID) error) error {
 	if h == nil || h.state == nil {
 		return ErrClosed
 	}
@@ -201,15 +202,15 @@ func (h *Host) WithNSView(fn func(uintptr) error) error {
 	}
 	s.borrows++
 	defer func() { s.borrows-- }()
-	return fn(uintptr(s.view))
+	return fn(s.view)
 }
 
 // FittingSize returns the host's intrinsic ideal size in points. Call it on
 // the main thread.
 func (h *Host) FittingSize() (width, height float64, err error) {
 	type size struct{ width, height float64 }
-	err = h.WithNSView(func(view uintptr) error {
-		s := objc.Send[size](objc.ID(view), h.state.fittingSize)
+	err = h.WithNSView(func(view objc.ID) error {
+		s := objc.Send[size](view, h.state.fittingSize)
 		width, height = s.width, s.height
 		return nil
 	})

@@ -29,6 +29,12 @@ func TestMain(m *testing.M) {
 }
 
 func TestNativeARKitHost(t *testing.T) {
+	if err := (*Host)(nil).Close(); err != nil {
+		t.Fatalf("off-main (*Host)(nil).Close() = %v, want nil", err)
+	}
+	if err := (&Host{}).Close(); err != nil {
+		t.Fatalf("off-main (&Host{}).Close() = %v, want nil", err)
+	}
 	if host, err := NewARView(); host != nil || !errors.Is(err, ErrMainThread) {
 		t.Fatalf("off-main initialization = %v, %v", host, err)
 	}
@@ -45,8 +51,7 @@ func TestNativeARKitHost(t *testing.T) {
 				t.Error(err)
 			}
 		}()
-		if err := host.WithNSView(func(word uintptr) error {
-			view := objc.ID(word)
+		if err := host.WithNSView(func(view objc.ID) error {
 			class := objc.GetClass("NSView")
 			if !objc.Send[bool](view, objc.RegisterName("isKindOfClass:"), class) {
 				t.Error("host does not expose an AppKit NSView")
