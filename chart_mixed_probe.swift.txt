@@ -1,7 +1,0 @@
-import Charts
-import SwiftUI
-@inline(never) public func genericChartRows<D: RandomAccessCollection, I: Hashable, C: ChartContent>(
-    _ rows: D, _ key: KeyPath<D.Element,I>, _ build: @escaping (D.Element) -> C
-) -> ForEach<D,I,C> {
-    ForEach(rows, id: key, content: build)
-}
