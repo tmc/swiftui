@@ -21,8 +21,8 @@ func TestNativeChartIntervalStylesAndAccessibility(t *testing.T) {
 		}
 		opts := ui.ChartIntervalOptions{
 			Accessibility: []ui.ChartIntervalAccessibility{
-				{Series: 0, Target: ui.ChartAnnotationWhiskerPoint, Label: "first baseline", Value: "5"},
-				{Series: 1, Target: ui.ChartAnnotationRange, Label: "second current delta", Value: "−5%"},
+				{Series: 0, Target: ui.ChartAnnotationTargetWhiskerPoint, Label: "first baseline", Value: "5"},
+				{Series: 1, Target: ui.ChartAnnotationTargetRange, Label: "second current delta", Value: "−5%"},
 			},
 			WhiskerColors:         []ui.ChartSeriesColor{{Name: "baseline", Color: ui.ColorRed}},
 			AutomaticPositionAxis: true,

@@ -58,8 +58,8 @@ func planIntervalAccessibility(series []CategoryIntervalSeries, specs []ChartInt
 		row := series[spec.Series]
 		index, count := spec.Index, len(row.Ranges)
 		switch spec.Target {
-		case ChartAnnotationRange:
-		case ChartAnnotationWhiskerPoint:
+		case ChartAnnotationTargetRange:
+		case ChartAnnotationTargetWhiskerPoint:
 			index, count = len(row.Ranges)+4*spec.Index+3, len(row.Whiskers)
 		default:
 			return nil, fmt.Errorf("swiftui: chart accessibility %d: unknown target %d", i, spec.Target)

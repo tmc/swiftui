@@ -97,6 +97,15 @@ func (s *State[T]) Get() T {
 	return v
 }
 
+// Peek returns the current value of s without subscribing the active render
+// tracker.
+func (s *State[T]) Peek() T {
+	s.mu.Lock()
+	v := s.val
+	s.mu.Unlock()
+	return v
+}
+
 func (s *State[T]) unsubscribeHost(tr renderTracker, id uint64) {
 	s.mu.Lock()
 	delete(s.subs, id)
@@ -171,6 +180,15 @@ func (s *State[T]) snapshotSubsLocked() []func() {
 	return out
 }
 
+// ToggleState atomically inverts the boolean value of s.
+// It is a no-op if s is nil.
+func ToggleState(s *State[bool]) {
+	if s == nil {
+		return
+	}
+	s.Update(func(v bool) bool { return !v })
+}
+
 // Binding returns a two-way [Binding] backed by s. Reading the binding inside
 // [Host.Render] subscribes the host to s; writing updates s and marks
 // subscribed hosts dirty.
@@ -215,5 +233,36 @@ func (b Binding[T]) Get() T {
 func (b Binding[T]) Set(v T) {
 	if b.set != nil {
 		b.set(v)
+	}
+}
+
+// MapBinding projects src into a [Binding] of type B using to for reads and
+// from for writes. A nil to function yields a binding whose Get returns the
+// zero value of B; a nil from function yields a read-only binding whose Set
+// is a no-op.
+func MapBinding[A, B any](src Binding[A], to func(A) B, from func(B) A) Binding[B] {
+	var get func() B
+	if to != nil {
+		get = func() B { return to(src.Get()) }
+	}
+	var set func(B)
+	if from != nil {
+		set = func(v B) { src.Set(from(v)) }
+	}
+	return Binding[B]{get: get, set: set}
+}
+
+// OnChange returns a [Binding] that calls fn with the new value after each
+// [Binding.Set] call. If fn is nil, OnChange returns b unchanged.
+func (b Binding[T]) OnChange(fn func(T)) Binding[T] {
+	if fn == nil {
+		return b
+	}
+	return Binding[T]{
+		get: b.get,
+		set: func(v T) {
+			b.Set(v)
+			fn(v)
+		},
 	}
 }

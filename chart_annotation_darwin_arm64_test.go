@@ -23,8 +23,8 @@ func TestGroupedCategoryIntervalChartAnnotations(t *testing.T) {
 			{Name: "second", Ranges: []ui.CategoryRange{{Category: "right", Start: -9.75, End: -6.8}}},
 		}
 		annotations := []ui.ChartIntervalAnnotation{
-			{Series: 0, Index: 0, Target: ui.ChartAnnotationWhiskerPoint, Text: "12.345 ns/turtle 🐢", OffsetX: 8, FitPlot: true},
-			{Series: 2, Index: 0, Target: ui.ChartAnnotationRange, Text: "−68.00%", Placement: ui.ChartAnnotationLeading, OffsetX: -8, FitPlot: true},
+			{Series: 0, Index: 0, Target: ui.ChartAnnotationTargetWhiskerPoint, Text: "12.345 ns/turtle 🐢", OffsetX: 8, FitPlot: true},
+			{Series: 2, Index: 0, Target: ui.ChartAnnotationTargetRange, Text: "−68.00%", Placement: ui.ChartAnnotationPlacementLeading, OffsetX: -8, FitPlot: true},
 		}
 		chart := func(values []ui.ChartIntervalAnnotation) ui.View {
 			return ui.GroupedCategoryIntervalChartWithAnnotations("Mean", "Benchmark", "Input", series, ui.ChartSeriesStyle{}, values)

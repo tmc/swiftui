@@ -16,16 +16,16 @@ import (
 type ChartAnnotationTarget uint8
 
 const (
-	ChartAnnotationRange ChartAnnotationTarget = iota
-	ChartAnnotationWhiskerPoint
+	ChartAnnotationTargetRange ChartAnnotationTarget = iota
+	ChartAnnotationTargetWhiskerPoint
 )
 
 // ChartAnnotationPlacement selects the attachment edge on the mark.
 type ChartAnnotationPlacement uint8
 
 const (
-	ChartAnnotationTrailing ChartAnnotationPlacement = iota
-	ChartAnnotationLeading
+	ChartAnnotationPlacementTrailing ChartAnnotationPlacement = iota
+	ChartAnnotationPlacementLeading
 )
 
 // ChartIntervalAnnotation adds a centered caption with monospaced digits.
@@ -59,9 +59,9 @@ func planIntervalAnnotations(series []CategoryIntervalSeries, annotations []Char
 		row := series[a.Series]
 		var count, mark int
 		switch a.Target {
-		case ChartAnnotationRange:
+		case ChartAnnotationTargetRange:
 			count, mark = len(row.Ranges), a.Index
-		case ChartAnnotationWhiskerPoint:
+		case ChartAnnotationTargetWhiskerPoint:
 			count, mark = len(row.Whiskers), len(row.Ranges)+4*a.Index+3
 		default:
 			return nil, fmt.Errorf("swiftui: chart annotation %d: unknown target %d", i, a.Target)
@@ -69,7 +69,7 @@ func planIntervalAnnotations(series []CategoryIntervalSeries, annotations []Char
 		if a.Index < 0 || a.Index >= count {
 			return nil, fmt.Errorf("swiftui: chart annotation %d: mark index %d out of range", i, a.Index)
 		}
-		if a.Placement > ChartAnnotationLeading {
+		if a.Placement > ChartAnnotationPlacementLeading {
 			return nil, fmt.Errorf("swiftui: chart annotation %d: unknown placement %d", i, a.Placement)
 		}
 		if !finiteChartCoordinate(a.OffsetX) || !finiteChartCoordinate(a.OffsetY) {
@@ -87,7 +87,7 @@ func planIntervalAnnotations(series []CategoryIntervalSeries, annotations []Char
 
 func annotateIntervalMark(s *Scope, charts *chartsbind.Library, mark chartsbind.ChartContent, spec ChartIntervalAnnotation) (chartsbind.ChartContent, error) {
 	position := AnnotationTrailing
-	if spec.Placement == ChartAnnotationLeading {
+	if spec.Placement == ChartAnnotationPlacementLeading {
 		position = AnnotationLeading
 	}
 	font := Text(spec.Text).Font(FontCaption2)

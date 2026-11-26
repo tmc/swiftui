@@ -28,12 +28,12 @@ var richControlPlans = sync.OnceValues(func() (map[string]swiftcall.Plan, error)
 })
 
 // Gauge returns a SwiftUI gauge showing value in the range zero to one.
-func Gauge(value float64, label string) View {
+func Gauge(label string, value float64) View {
 	return gauge(value, 0, 1, label)
 }
 
-// FloatGauge displays the current value of state in the given range.
-func FloatGauge(label string, state *State[float64], lower, upper float64) View {
+// GaugeRange displays the current value of state in the given range.
+func GaugeRange(label string, state *State[float64], lower, upper float64) View {
 	return DynamicView(state, func(value float64) View { return gauge(value, lower, upper, label) })
 }
 

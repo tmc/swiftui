@@ -21,7 +21,11 @@ func TestNativeGaugeAndLink(t *testing.T) {
 	runOnMain(t, func() error {
 		state := ui.NewState(0.125)
 		// Loopback is a local link target; the test only constructs the control.
-		root := ui.VStack(ui.FloatGauge("Load", state, 0, 1), ui.Link("Details", "http://127.0.0.1:1/"))
+		root := ui.VStack(
+			ui.Gauge("Static", 0.5),
+			ui.GaugeRange("Load", state, 0, 1),
+			ui.Link("Details", "http://127.0.0.1:1/"),
+		)
 		host, err := ui.NewHost(func() ui.Viewable { return root })
 		if err != nil {
 			return err

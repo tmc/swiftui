@@ -8,10 +8,10 @@ import (
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-// ScrollViewView is a scrollable container builder that embeds [View] so both
-// scroll configuration ([ScrollViewView.Axes], [ScrollViewView.ShowsIndicators])
+// ScrollContainer is a scrollable container builder that embeds [View] so both
+// scroll configuration ([ScrollContainer.Axes], [ScrollContainer.ShowsIndicators])
 // and standard [View] modifiers chain seamlessly.
-type ScrollViewView struct {
+type ScrollContainer struct {
 	View
 	axes            AxisSet
 	showsIndicators bool
@@ -21,8 +21,8 @@ type ScrollViewView struct {
 // ScrollView wraps children in a SwiftUI.ScrollView (vertical with indicators
 // by default), preserving each child's concrete Swift runtime type inside a
 // heterogeneous SwiftUI.TupleView. Zero views are skipped.
-func ScrollView(children ...Viewable) ScrollViewView {
-	v := ScrollViewView{
+func ScrollView(children ...Viewable) ScrollContainer {
+	v := ScrollContainer{
 		axes:            AxisVertical,
 		showsIndicators: true,
 		children:        children,
@@ -33,20 +33,20 @@ func ScrollView(children ...Viewable) ScrollViewView {
 
 // Axes sets the scrollable axes of v (e.g. [AxisHorizontal],
 // [AxisVertical], or both combined with |).
-func (v ScrollViewView) Axes(axes AxisSet) ScrollViewView {
+func (v ScrollContainer) Axes(axes AxisSet) ScrollContainer {
 	v.axes = axes
 	v.View = v.buildView()
 	return v
 }
 
 // ShowsIndicators controls whether scroll indicators are displayed.
-func (v ScrollViewView) ShowsIndicators(show bool) ScrollViewView {
+func (v ScrollContainer) ShowsIndicators(show bool) ScrollContainer {
 	v.showsIndicators = show
 	v.View = v.buildView()
 	return v
 }
 
-func (v ScrollViewView) buildView() View {
+func (v ScrollContainer) buildView() View {
 	axes := v.axes
 	showsIndicators := v.showsIndicators
 	children := v.children
