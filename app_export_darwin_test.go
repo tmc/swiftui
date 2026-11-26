@@ -9,6 +9,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+	"github.com/tmc/swiftui/internal/appkitbind"
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
@@ -139,9 +140,9 @@ func checkActiveWindows(run *appRun, renderCount func() int) error {
 	if style&(1<<3) != 0 || style&(1<<15) == 0 || objc.Send[int](fixed.id, sel("titleVisibility")) != 1 {
 		return fmt.Errorf("fixed hidden-title window style = %#x", style)
 	}
-	want := swiftuibind.CGSize{Width: 260, Height: 180}
-	frame := objc.Send[windowFrame](fixed.id, sel("frame"))
-	content := objc.Send[windowFrame](fixed.id, sel("contentRectForFrameRect:"), frame)
+	want := appkitbind.CGSize{Width: 260, Height: 180}
+	frame := appkitbind.WindowFrame(fixed.id)
+	content := appkitbind.WindowContentRect(fixed.id, frame)
 	if content.Size != want {
 		return fmt.Errorf("fixed content size = %+v, want %+v", content.Size, want)
 	}

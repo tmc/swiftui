@@ -13,6 +13,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+	"github.com/tmc/swiftui/internal/appkitbind"
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
@@ -95,7 +96,7 @@ type appRun struct {
 	configs   map[string]WindowConfig
 	windows   map[string]*appWindow
 	ids       map[objc.ID]string
-	positions map[string]swiftuibind.CGPoint
+	positions map[string]appkitbind.CGPoint
 	retiring  []*appWindow
 	cleanupID uintptr
 	keepOpen  bool
@@ -161,21 +162,21 @@ func Run(app App) (err error) {
 		return fmt.Errorf("swiftui: get shared AppKit application")
 	}
 	sel := objc.RegisterName
-	oldPolicy := objc.Send[int](native, sel("activationPolicy"))
+	oldPolicy := int(appkitbind.ActivationPolicy(native))
 	// AppKit can return false when asked to reapply the current policy.
 	if policy != oldPolicy {
-		if !objc.Send[bool](native, sel("setActivationPolicy:"), policy) {
+		if !appkitbind.SetActivationPolicy(native, int64(policy)) {
 			return fmt.Errorf("swiftui: set activation policy from %d to %d", oldPolicy, policy)
 		}
-		defer objc.Send[bool](native, sel("setActivationPolicy:"), oldPolicy)
+		defer appkitbind.SetActivationPolicy(native, int64(oldPolicy))
 	}
-	oldMenu := native.Send(sel("mainMenu"))
+	oldMenu := appkitbind.MainMenu(native)
 	oldMenu.Send(sel("retain"))
 	defer func() {
-		native.Send(sel("setMainMenu:"), oldMenu)
+		appkitbind.SetMainMenu(native, oldMenu)
 		oldMenu.Send(sel("release"))
 	}()
-	native.Send(sel("finishLaunching"))
+	appkitbind.FinishLaunching(native)
 
 	class, err := windowDelegate()
 	if err != nil {
@@ -193,7 +194,7 @@ func Run(app App) (err error) {
 		configs:   configs,
 		windows:   make(map[string]*appWindow),
 		ids:       make(map[objc.ID]string),
-		positions: make(map[string]swiftuibind.CGPoint),
+		positions: make(map[string]appkitbind.CGPoint),
 		keepOpen:  len(app.Commands) != 0 || app.MenuBar != nil,
 		done:      make(chan struct{}),
 	}
@@ -236,7 +237,7 @@ func Run(app App) (err error) {
 	if status != nil {
 		status.start(app.MenuBar.OpenOnLaunch)
 	}
-	native.Send(sel("run"))
+	appkitbind.RunApplication(native)
 	return nil
 }
 
@@ -375,7 +376,7 @@ func (a *appRun) open(id string, focus bool) (*appWindow, error) {
 		idObj.Send(sel("center"))
 	default:
 		if point, ok := a.positions[id]; ok {
-			idObj.Send(sel("setFrameOrigin:"), point)
+			appkitbind.SetWindowFrameOrigin(idObj, point)
 		} else if !config.RestoreFrame || !objc.Send[bool](idObj, sel("setFrameUsingName:"), windowString(id)) {
 			idObj.Send(sel("center"))
 		}
@@ -415,7 +416,7 @@ func (a *appRun) windowWillClose(idObj objc.ID) {
 		return
 	}
 	a.saveWindowFrame(idObj)
-	frame := objc.Send[windowFrame](idObj, objc.RegisterName("frame"))
+	frame := appkitbind.WindowFrame(idObj)
 	a.positions[id] = frame.Origin
 	win := a.windows[id]
 	delete(a.windows, id)

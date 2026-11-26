@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/ebitengine/purego/objc"
+	"github.com/tmc/swiftui/internal/appkitbind"
 )
 
 // CommandGroup inserts items in the application menu when AppMenu is true.
@@ -120,7 +121,7 @@ func registerCommandTarget() (objc.Class, error) {
 }
 
 func (m *commandMenus) command(item objc.ID) (CommandItem, bool) {
-	tag := objc.Send[int](item, objc.RegisterName("tag"))
+	tag := int(appkitbind.MenuItemTag(item))
 	command, ok := m.commands[uintptr(tag)]
 	return command, ok
 }
@@ -183,7 +184,7 @@ func (m *commandMenus) systemTarget(name string, item objc.ID) objc.ID {
 			}
 		}
 		for _, win := range m.run.windows {
-			if objc.Send[bool](win.id, sel("isVisible")) {
+			if appkitbind.WindowIsVisible(win.id) {
 				return win.id
 			}
 		}
@@ -200,15 +201,12 @@ func (m *commandMenus) systemTarget(name string, item objc.ID) objc.ID {
 }
 
 func newMenu(title string) objc.ID {
-	return objc.ID(objc.GetClass("NSMenu")).Send(objc.RegisterName("alloc")).Send(
-		objc.RegisterName("initWithTitle:"), windowString(title),
-	)
+	return appkitbind.InitMenu(objc.ID(objc.GetClass("NSMenu")).Send(objc.RegisterName("alloc")), windowString(title))
 }
 
 func newMenuItem(title string, action objc.SEL, key string) objc.ID {
-	return objc.ID(objc.GetClass("NSMenuItem")).Send(objc.RegisterName("alloc")).Send(
-		objc.RegisterName("initWithTitle:action:keyEquivalent:"), windowString(title), action, windowString(key),
-	)
+	return appkitbind.InitMenuItem(objc.ID(objc.GetClass("NSMenuItem")).Send(objc.RegisterName("alloc")),
+		windowString(title), action, windowString(key))
 }
 
 func addSubmenu(menu, submenu objc.ID, title string) error {
@@ -218,15 +216,14 @@ func addSubmenu(menu, submenu objc.ID, title string) error {
 		return fmt.Errorf("swiftui: create submenu item %q", title)
 	}
 	defer item.Send(sel("release"))
-	item.Send(sel("setSubmenu:"), submenu)
-	menu.Send(sel("addItem:"), item)
+	appkitbind.SetSubmenu(item, submenu)
+	appkitbind.AddMenuItem(menu, item)
 	return nil
 }
 
 func addSeparator(menu objc.ID) {
-	sel := objc.RegisterName
-	item := objc.ID(objc.GetClass("NSMenuItem")).Send(sel("separatorItem"))
-	menu.Send(sel("addItem:"), item)
+	item := appkitbind.SeparatorMenuItem()
+	appkitbind.AddMenuItem(menu, item)
 }
 
 func (m *commandMenus) add(menu objc.ID, items []CommandItem) error {
@@ -269,20 +266,20 @@ func (m *commandMenus) addItem(menu objc.ID, command CommandItem) error {
 		if err := m.add(submenu, command.Children); err != nil {
 			return err
 		}
-		item.Send(sel("setSubmenu:"), submenu)
+		appkitbind.SetSubmenu(item, submenu)
 	} else if action == sel("purePerformCommand:") {
 		token, err := newDispatchID()
 		if err != nil {
 			return err
 		}
 		m.commands[token] = command
-		item.Send(sel("setTag:"), int(token))
-		item.Send(sel("setTarget:"), m.target)
+		appkitbind.SetMenuItemTag(item, int64(token))
+		appkitbind.SetMenuItemTarget(item, m.target)
 	}
 	if command.ShortcutKey != "" {
-		item.Send(sel("setKeyEquivalentModifierMask:"), command.ShortcutModifiers.appKitMask())
+		appkitbind.SetMenuItemModifiers(item, uint64(command.ShortcutModifiers.appKitMask()))
 	}
-	menu.Send(sel("addItem:"), item)
+	appkitbind.AddMenuItem(menu, item)
 	return nil
 }
 
@@ -307,7 +304,7 @@ func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 	menus := &commandMenus{
 		run:      run,
 		target:   target,
-		priorWin: run.app.Send(sel("windowsMenu")),
+		priorWin: appkitbind.WindowsMenu(run.app),
 		commands: make(map[uintptr]CommandItem),
 	}
 	menus.priorWin.Send(sel("retain"))
@@ -349,8 +346,8 @@ func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 			return nil, fmt.Errorf("swiftui: create AppKit Settings command")
 		}
 		defer item.Send(sel("release"))
-		item.Send(sel("setTarget:"), run.delegate)
-		appMenu.Send(sel("addItem:"), item)
+		appkitbind.SetMenuItemTarget(item, run.delegate)
+		appkitbind.AddMenuItem(appMenu, item)
 		addSeparator(appMenu)
 	}
 	if err := menus.addItem(appMenu, CommandItem{
@@ -366,8 +363,8 @@ func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 		}); err != nil {
 			return nil, err
 		}
-		count := objc.Send[int](appMenu, sel("numberOfItems"))
-		appMenu.Send(sel("itemAtIndex:"), count-1).Send(sel("setAlternate:"), true)
+		count := appkitbind.NumberOfMenuItems(appMenu)
+		appkitbind.SetMenuItemAlternate(appkitbind.MenuItemAtIndex(appMenu, count-1), true)
 	}
 	if !hasEdit {
 		if err := menus.addTopLevel(mainMenu, "Edit", []CommandItem{
@@ -392,7 +389,7 @@ func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 			return nil, err
 		}
 	}
-	run.app.Send(sel("setMainMenu:"), mainMenu)
+	appkitbind.SetMainMenu(run.app, mainMenu)
 	return menus.close, nil
 }
 
@@ -409,7 +406,7 @@ func (m *commandMenus) addTopLevel(mainMenu objc.ID, title string, items []Comma
 		return err
 	}
 	if windows {
-		m.run.app.Send(objc.RegisterName("setWindowsMenu:"), menu)
+		appkitbind.SetWindowsMenu(m.run.app, menu)
 	}
 	return nil
 }
@@ -417,7 +414,7 @@ func (m *commandMenus) addTopLevel(mainMenu objc.ID, title string, items []Comma
 func (m *commandMenus) close() {
 	delete(commandTargets, m.target)
 	sel := objc.RegisterName
-	m.run.app.Send(sel("setWindowsMenu:"), m.priorWin)
+	appkitbind.SetWindowsMenu(m.run.app, m.priorWin)
 	m.priorWin.Send(sel("release"))
 	m.target.Send(sel("release"))
 }

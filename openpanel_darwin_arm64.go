@@ -8,6 +8,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+	"github.com/tmc/swiftui/internal/appkitbind"
 )
 
 // OpenPanelOptions configures OpenPanel. When neither CanChoose field is
@@ -39,7 +40,7 @@ func OpenPanel(opts OpenPanelOptions) ([]string, bool, error) {
 	err := runFilePanel(func() {
 		panel := newOpenPanel(opts)
 		if panel != 0 && panelAccepted(panel) {
-			paths = panelPaths(objc.Send[objc.ID](panel, objc.RegisterName("URLs")))
+			paths = panelPaths(appkitbind.OpenPanelURLs(panel))
 		}
 	})
 	if err != nil {
@@ -56,7 +57,7 @@ func SavePanel(opts SavePanelOptions) (string, bool, error) {
 	err := runFilePanel(func() {
 		panel := newSavePanel(opts)
 		if panel != 0 && panelAccepted(panel) {
-			path = panelURLPath(objc.Send[objc.ID](panel, objc.RegisterName("URL")))
+			path = panelURLPath(appkitbind.SavePanelURL(panel))
 		}
 	})
 	if err != nil {
@@ -86,34 +87,34 @@ func runFilePanel(run func()) error {
 }
 
 func newOpenPanel(opts OpenPanelOptions) objc.ID {
-	panel := objc.ID(objc.GetClass("NSOpenPanel")).Send(objc.RegisterName("openPanel"))
+	panel := appkitbind.OpenPanel()
 	setPanelOptions(panel, opts.Title, opts.Message, opts.Prompt, opts.Directory)
-	panel.Send(objc.RegisterName("setAllowsMultipleSelection:"), opts.AllowsMultiple)
-	panel.Send(objc.RegisterName("setCanChooseFiles:"), opts.CanChooseFiles || !opts.CanChooseDirectories)
-	panel.Send(objc.RegisterName("setCanChooseDirectories:"), opts.CanChooseDirectories)
+	appkitbind.SetAllowsMultipleSelection(panel, opts.AllowsMultiple)
+	appkitbind.SetCanChooseFiles(panel, opts.CanChooseFiles || !opts.CanChooseDirectories)
+	appkitbind.SetCanChooseDirectories(panel, opts.CanChooseDirectories)
 	return panel
 }
 
 func newSavePanel(opts SavePanelOptions) objc.ID {
-	panel := objc.ID(objc.GetClass("NSSavePanel")).Send(objc.RegisterName("savePanel"))
+	panel := appkitbind.SavePanel()
 	setPanelOptions(panel, opts.Title, opts.Message, opts.Prompt, opts.Directory)
-	setPanelString(panel, "setNameFieldStringValue:", opts.Name)
+	setPanelString(panel, appkitbind.SetNameFieldStringValue, opts.Name)
 	return panel
 }
 
 func setPanelOptions(panel objc.ID, title, message, prompt, directory string) {
-	setPanelString(panel, "setTitle:", title)
-	setPanelString(panel, "setMessage:", message)
-	setPanelString(panel, "setPrompt:", prompt)
+	setPanelString(panel, appkitbind.SetTitle, title)
+	setPanelString(panel, appkitbind.SetMessage, message)
+	setPanelString(panel, appkitbind.SetPrompt, prompt)
 	if directory != "" && strings.IndexByte(directory, 0) < 0 {
 		url := objc.ID(objc.GetClass("NSURL")).Send(objc.RegisterName("fileURLWithPath:isDirectory:"), panelString(directory), true)
-		panel.Send(objc.RegisterName("setDirectoryURL:"), url)
+		appkitbind.SetDirectoryURL(panel, url)
 	}
 }
 
-func setPanelString(panel objc.ID, selector, value string) {
+func setPanelString(panel objc.ID, set func(objc.ID, objc.ID), value string) {
 	if value != "" && strings.IndexByte(value, 0) < 0 {
-		panel.Send(objc.RegisterName(selector), panelString(value))
+		set(panel, panelString(value))
 	}
 }
 
@@ -123,7 +124,7 @@ func panelString(value string) objc.ID {
 
 func panelAccepted(panel objc.ID) bool {
 	const modalResponseOK = 1
-	return objc.Send[int](panel, objc.RegisterName("runModal")) == modalResponseOK
+	return appkitbind.RunModal(panel) == modalResponseOK
 }
 
 func panelPaths(urls objc.ID) []string {

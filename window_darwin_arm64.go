@@ -11,6 +11,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+	"github.com/tmc/swiftui/internal/appkitbind"
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
@@ -47,13 +48,10 @@ func RunWindow(title string, width, height float64, render func() Viewable) erro
 }
 
 func sharedApplication() objc.ID {
-	return objc.ID(objc.GetClass("NSApplication")).Send(objc.RegisterName("sharedApplication"))
+	return appkitbind.SharedApplication()
 }
 
-type windowFrame struct {
-	Origin swiftuibind.CGPoint
-	Size   swiftuibind.CGSize
-}
+type windowFrame = appkitbind.CGRect
 
 func newConfiguredWindow(config WindowConfig, host *Host) (objc.ID, error) {
 	controller, err := host.controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
@@ -95,20 +93,18 @@ func newConfiguredWindow(config WindowConfig, host *Host) (objc.ID, error) {
 		class = "NSPanel"
 		style |= utilityWindow
 	}
-	size := swiftuibind.CGSize{Width: config.Width, Height: config.Height}
+	size := appkitbind.CGSize{Width: config.Width, Height: config.Height}
 	sel := objc.RegisterName
-	window := objc.ID(objc.GetClass(class)).Send(sel("alloc")).Send(
-		sel("initWithContentRect:styleMask:backing:defer:"),
-		windowFrame{Size: size}, style, uint(buffered), false,
-	)
+	window := appkitbind.InitWindow(objc.ID(objc.GetClass(class)).Send(sel("alloc")),
+		windowFrame{Size: size}, uint64(style), buffered, false)
 	if window == 0 {
 		return 0, fmt.Errorf("swiftui: create AppKit window")
 	}
 	window.Send(sel("setReleasedWhenClosed:"), false)
-	window.Send(sel("setTitle:"), windowString(config.Title))
+	appkitbind.SetWindowTitle(window, windowString(config.Title))
 	window.Send(sel("setIdentifier:"), windowString(config.ID))
 	window.Send(sel("setContentViewController:"), controller)
-	sendWindowSize()(window, sel("setContentSize:"), size)
+	appkitbind.SetWindowContentSize(window, size)
 	if config.HiddenTitleBar {
 		window.Send(sel("setTitlebarAppearsTransparent:"), true)
 		window.Send(sel("setTitleVisibility:"), 1)
@@ -118,16 +114,10 @@ func newConfiguredWindow(config WindowConfig, host *Host) (objc.ID, error) {
 		window.Send(sel("setHidesOnDeactivate:"), true)
 	}
 	if canResize {
-		sendWindowSize()(window, sel("setContentMinSize:"), swiftuibind.CGSize{Width: min(300, size.Width), Height: min(200, size.Height)})
+		appkitbind.SetWindowContentMinSize(window, appkitbind.CGSize{Width: min(300, size.Width), Height: min(200, size.Height)})
 	}
 	return window, nil
 }
-
-var sendWindowSize = sync.OnceValue(func() func(objc.ID, objc.SEL, swiftuibind.CGSize) {
-	var send func(objc.ID, objc.SEL, swiftuibind.CGSize)
-	purego.RegisterLibFunc(&send, purego.RTLD_DEFAULT, "objc_msgSend")
-	return send
-})
 
 func windowString(value string) objc.ID {
 	return objc.ID(objc.GetClass("NSString")).Send(objc.RegisterName("stringWithUTF8String:"), value)
@@ -160,7 +150,7 @@ func registerWindowDelegate() (objc.Class, error) {
 
 func stopApplicationLoop() {
 	app := sharedApplication()
-	app.Send(objc.RegisterName("stop:"), objc.ID(0))
+	appkitbind.StopApplication(app, 0)
 
 	// A close issued by a dispatch callback can leave AppKit waiting for
 	// the next event after stop:. Post a wake event to finish that iteration.

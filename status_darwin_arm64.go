@@ -14,6 +14,7 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+	"github.com/tmc/swiftui/internal/appkitbind"
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
@@ -143,7 +144,7 @@ func registerStatusTarget() (objc.Class, error) {
 	return objc.RegisterClass("TMCPureSwiftUIStatusTarget", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
 		{Cmd: sel("pureToggleStatusPopover:"), Fn: func(target objc.ID, _ objc.SEL, _ objc.ID) {
 			if item := statusTargets[target]; item != nil {
-				shown := objc.Send[bool](item.popover, sel("isShown"))
+				shown := appkitbind.PopoverIsShown(item.popover)
 				item.post(func() { item.setPopoverShown(!shown) })
 			}
 		}},
@@ -169,14 +170,14 @@ func newStatusItem(app objc.ID, lib *swiftuibind.Library, config MenuBarConfig) 
 		}
 	}()
 	sel := objc.RegisterName
-	s.bar = objc.ID(objc.GetClass("NSStatusBar")).Send(sel("systemStatusBar"))
+	s.bar = appkitbind.SystemStatusBar()
 	const variableLength = -1.0 // NSVariableStatusItemLength
-	s.item = s.bar.Send(sel("statusItemWithLength:"), float64(variableLength))
+	s.item = appkitbind.StatusItemWithLength(s.bar, variableLength)
 	if s.item == 0 {
 		return nil, fmt.Errorf("swiftui: create AppKit status item")
 	}
 	s.item.Send(sel("retain"))
-	s.button = s.item.Send(sel("button"))
+	s.button = appkitbind.StatusItemButton(s.item)
 	if s.button == 0 {
 		return nil, fmt.Errorf("swiftui: AppKit status item returned no button")
 	}
@@ -253,9 +254,9 @@ func (s *statusItem) buildPopover(lib *swiftuibind.Library, config MenuBarConfig
 		return fmt.Errorf("swiftui: create AppKit status popover")
 	}
 	const transient = 1 // NSPopoverBehaviorTransient
-	s.popover.Send(sel("setBehavior:"), int(transient))
-	s.popover.Send(sel("setContentViewController:"), controller)
-	sendWindowSize()(s.popover, sel("setContentSize:"), swiftuibind.CGSize{Width: width, Height: height})
+	appkitbind.SetPopoverBehavior(s.popover, transient)
+	appkitbind.SetPopoverContentViewController(s.popover, controller)
+	appkitbind.SetPopoverContentSize(s.popover, appkitbind.CGSize{Width: width, Height: height})
 	return nil
 }
 
@@ -282,7 +283,7 @@ func (s *statusItem) openWhenActive() {
 		return
 	}
 	sel := objc.RegisterName
-	if !objc.Send[bool](s.app, sel("isActive")) {
+	if !appkitbind.ApplicationIsActive(s.app) {
 		// AppKit can reject a popover anchored to a status item until
 		// the accessory app finishes becoming active.
 		s.app.Send(sel("activateIgnoringOtherApps:"), true)
@@ -297,7 +298,7 @@ func (s *statusItem) checkAnchor() {
 		return
 	}
 	sel := objc.RegisterName
-	if !objc.Send[bool](s.app, sel("isActive")) {
+	if !appkitbind.ApplicationIsActive(s.app) {
 		return
 	}
 	if bounds, visible := statusAnchor(s.button); visible {
@@ -330,7 +331,7 @@ func (s *statusItem) stopOpening() {
 
 func statusAnchor(button objc.ID) (windowFrame, bool) {
 	sel := objc.RegisterName
-	if !objc.Send[bool](button.Send(sel("window")), sel("isVisible")) ||
+	if !appkitbind.WindowIsVisible(button.Send(sel("window"))) ||
 		objc.Send[bool](button, sel("isHiddenOrHasHiddenAncestor")) {
 		return windowFrame{}, false
 	}
@@ -353,18 +354,18 @@ func (s *statusItem) setPopoverShown(show bool) {
 		return
 	}
 	sel := objc.RegisterName
-	if show == objc.Send[bool](s.popover, sel("isShown")) {
+	if show == appkitbind.PopoverIsShown(s.popover) {
 		return
 	}
 	if !show {
-		s.popover.Send(sel("performClose:"), objc.ID(0))
+		appkitbind.PerformClosePopover(s.popover, 0)
 		return
 	}
 	bounds, visible := statusAnchor(s.button)
 	if !visible {
 		return
 	}
-	if !objc.Send[bool](s.app, sel("isActive")) {
+	if !appkitbind.ApplicationIsActive(s.app) {
 		s.app.Send(sel("activateIgnoringOtherApps:"), true)
 	}
 	s.showPopover(bounds)
@@ -373,7 +374,7 @@ func (s *statusItem) setPopoverShown(show bool) {
 func (s *statusItem) showPopover(bounds windowFrame) {
 	sel := objc.RegisterName
 	const minY = 1 // NSRectEdgeMinY
-	s.popover.Send(sel("showRelativeToRect:ofView:preferredEdge:"), bounds, s.button, uint(minY))
+	appkitbind.ShowPopover(s.popover, bounds, s.button, minY)
 	s.popover.Send(sel("contentViewController")).Send(sel("view")).Send(sel("window")).Send(sel("makeKeyWindow"))
 }
 
@@ -405,10 +406,8 @@ func (s *statusItem) update(label string, symbol *string, style MenuBarLabelStyl
 	if symbol != nil {
 		var image objc.ID
 		if name := statusCString(*symbol); name != "" {
-			image = objc.ID(objc.GetClass("NSImage")).Send(
-				sel("imageWithSystemSymbolName:accessibilityDescription:"), windowString(name), windowString(label),
-			)
-			image.Send(sel("setTemplate:"), true)
+			image = appkitbind.SystemSymbolImage(windowString(name), windowString(label))
+			appkitbind.SetImageTemplate(image, true)
 		}
 		s.button.Send(sel("setImage:"), image)
 		const imageLeft = 2 // NSImageLeft
@@ -478,11 +477,11 @@ func (s *statusItem) close() error {
 	s.button.Send(sel("setTarget:"), objc.ID(0))
 	s.button.Send(sel("setAction:"), objc.SEL(0))
 	s.target.Send(sel("release"))
-	s.popover.Send(sel("close"))
-	s.popover.Send(sel("setContentViewController:"), objc.ID(0))
+	appkitbind.ClosePopover(s.popover)
+	appkitbind.SetPopoverContentViewController(s.popover, 0)
 	s.popover.Send(sel("release"))
 	if s.item != 0 {
-		s.bar.Send(sel("removeStatusItem:"), s.item)
+		appkitbind.RemoveStatusItem(s.bar, s.item)
 		s.item.Send(sel("release"))
 	}
 	var err error
