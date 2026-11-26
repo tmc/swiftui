@@ -46,3 +46,18 @@ cp "$source/"*navigation_split*.gen.go internal/swiftuibind/
         readDirectArg checkAdopt valArgPtr valArgDirect valClone validSwiftType witnessTable typeAndWitness
 } > internal/swiftuibind/wave_d_abi.gen.go
 "$(go env GOROOT)/bin/gofmt" -w internal/swiftuibind/wave_d_abi.gen.go
+
+types=LinearGradient,RadialGradient,Gradient,UnitPoint,Color,GeometryReader,GeometryProxy,CoordinateSpace
+"$temp/swiftgen" gen -framework SwiftUI -macos 26.0 -type "$types" -pkg swiftuibind -out-dir "$temp/geometry"
+source=$temp/geometry/swiftuibind
+for file in linear_gradient radial_gradient geometry_reader; do
+    cp "$source/$file.gen.go" internal/swiftuibind/
+done
+# Reuse the existing generated CoordinateSpace2 carrier. The unsuffixed
+# name is already used by the View.coordinateSpace extension.
+sed 's/\*CoordinateSpace)/\*CoordinateSpace2)/' "$source/geometry_proxy.gen.go" > internal/swiftuibind/geometry_proxy.gen.go
+{
+    sed '/^func readDirectArg/,$d; /"runtime"/d; /"github.com\/tmc\/swiftgo"/d; /"github.com\/tmc\/swiftgo\/swiftcall"/d' "$source/helpers.gen.go"
+    sed -n '/^\/\/ BorrowedValueBuilder /,/^type builderFallback/{ /^type builderFallback/d; p; }' "$source/helpers.gen.go"
+} > internal/swiftuibind/geometry_builder.gen.go
+"$(go env GOROOT)/bin/gofmt" -w internal/swiftuibind/geometry_builder.gen.go
