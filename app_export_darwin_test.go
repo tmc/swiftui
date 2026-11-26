@@ -83,12 +83,11 @@ func ExerciseAppLifecycle() error {
 	}
 	defer mainTasks.Delete(startID)
 
-	hidden, fixed := false, false
 	err = Run(App{
 		Windows: []WindowConfig{
 			{ID: "main", Title: "Pure Lifecycle Main", Root: Text("main")},
-			{ID: "fixed", Title: "Pure Lifecycle Fixed", Width: 260, Height: 180, Resizable: &fixed, HiddenTitleBar: true, Root: Text("fixed")},
-			{ID: "tools", Title: "Pure Lifecycle Tools", Utility: true, OpenOnLaunch: &hidden, Render: func() Viewable {
+			{ID: "fixed", Title: "Pure Lifecycle Fixed", Width: 260, Height: 180, FixedSize: true, HiddenTitleBar: true, Root: Text("fixed")},
+			{ID: "tools", Title: "Pure Lifecycle Tools", Utility: true, HideOnLaunch: true, Render: func() Viewable {
 				renderCount++
 				return Text("tools")
 			}},

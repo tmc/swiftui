@@ -40,10 +40,9 @@ func RunWindow(title string, width, height float64, render func() Viewable) erro
 	if render == nil {
 		return fmt.Errorf("swiftui: RunWindow: nil render function")
 	}
-	resizable := false
 	return Run(App{Windows: []WindowConfig{{
 		Title: title, Width: width, Height: height, Render: render,
-		Resizable: &resizable, Centered: true,
+		FixedSize: true, Centered: true,
 	}}})
 }
 
@@ -84,7 +83,7 @@ func newConfiguredWindow(config WindowConfig, host *Host) (objc.ID, error) {
 		buffered       = 2
 	)
 	style := uint(titled | closable | miniaturizable)
-	canResize := config.Resizable == nil || *config.Resizable
+	canResize := !config.FixedSize
 	if canResize {
 		style |= resizable
 	}

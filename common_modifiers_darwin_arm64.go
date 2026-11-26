@@ -4,16 +4,23 @@ package swiftui
 
 import (
 	"fmt"
-	"math"
 
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
 // MaxFrame constrains the view's maximum dimensions. A zero dimension
-// leaves it unspecified, and a negative dimension allows unlimited growth.
+// leaves it unspecified, and [math.Inf](1) allows unlimited growth.
+// Negative dimensions return an error during materialization.
 func (v View) MaxFrame(maxWidth, maxHeight float64) View {
-	w, h := maxFrameDimension(maxWidth), maxFrameDimension(maxHeight)
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		w, err := frameDim("MaxFrame", maxWidth)
+		if err != nil {
+			return nil, err
+		}
+		h, err := frameDim("MaxFrame", maxHeight)
+		if err != nil {
+			return nil, err
+		}
 		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
@@ -29,16 +36,6 @@ func (v View) MaxFrame(maxWidth, maxHeight float64) View {
 		s.Track(out)
 		return out, nil
 	}}
-}
-
-func maxFrameDimension(n float64) *float64 {
-	if n < 0 {
-		n = math.Inf(1)
-	}
-	if n > 0 {
-		return &n
-	}
-	return nil
 }
 
 // ImageScale selects the SwiftUI symbol scale.

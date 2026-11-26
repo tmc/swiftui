@@ -18,9 +18,17 @@ func TestCommonModifierFitting(t *testing.T) {
 	}{
 		{"frame-unspecified", ui.Text("frame").FrameSize(40, 20).MaxFrame(0, 0)},
 		{"frame-positive", ui.Text("frame").FrameSize(40, 20).MaxFrame(90, 45)},
-		{"frame-unlimited", ui.Text("frame").FrameSize(40, 20).MaxFrame(-1, -1)},
+		{"frame-unlimited", ui.Text("frame").FrameSize(40, 20).MaxFrame(math.Inf(1), math.Inf(1))},
 		{"frame-narrow", ui.Text("frame").FrameSize(40, 20).MaxFrame(25, 12)},
 		{"frame-nan", ui.Text("frame").FrameSize(40, 20).MaxFrame(math.NaN(), math.NaN())},
+		{"frame-options-fixed", ui.Text("frame").Frame(ui.FrameOptions{Width: 64, Height: 28})},
+		{"frame-options-expand", ui.Text("frame").FrameSize(40, 20).Frame(ui.FrameOptions{MaxWidth: math.Inf(1), MaxHeight: math.Inf(1)})},
+		{"frame-width", ui.Text("frame").FrameHeight(20).FrameWidth(72)},
+		{"frame-height", ui.Text("frame").FrameWidth(40).FrameHeight(34)},
+		{"fill-width", ui.Text("frame").FrameSize(40, 20).FillWidth()},
+		{"fill-width-leading", ui.Text("frame").FrameSize(40, 20).FillWidthAligned(ui.AlignLeading)},
+		{"fill-height", ui.Text("frame").FrameSize(40, 20).FillHeight()},
+		{"fill-size", ui.Text("frame").FrameSize(40, 20).FillSize()},
 		{"image-small", ui.ImageSystem("star.fill").ImageScale(ui.ImageScaleSmall)},
 		{"image-medium", ui.ImageSystem("star.fill").ImageScale(ui.ImageScaleMedium)},
 		{"image-large", ui.ImageSystem("star.fill").ImageScale(ui.ImageScaleLarge)},
@@ -63,6 +71,46 @@ func TestCommonModifierFitting(t *testing.T) {
 		}
 		if s := results["frame-narrow"]; s != (ui.Size{Width: 25, Height: 12}) {
 			return fmt.Errorf("narrow maximum = %v", s)
+		}
+		if s := results["frame-options-fixed"]; s != (ui.Size{Width: 64, Height: 28}) {
+			return fmt.Errorf("FrameOptions fixed = %v", s)
+		}
+		if s := results["frame-options-expand"]; s != (ui.Size{Width: 154, Height: 100}) {
+			return fmt.Errorf("FrameOptions expand = %v", s)
+		}
+		if s := results["frame-width"]; s != (ui.Size{Width: 72, Height: 20}) {
+			return fmt.Errorf("FrameWidth = %v", s)
+		}
+		if s := results["frame-height"]; s != (ui.Size{Width: 40, Height: 34}) {
+			return fmt.Errorf("FrameHeight = %v", s)
+		}
+		if s := results["fill-width"]; s != (ui.Size{Width: 154, Height: 20}) {
+			return fmt.Errorf("FillWidth = %v", s)
+		}
+		if s := results["fill-width-leading"]; s != (ui.Size{Width: 154, Height: 20}) {
+			return fmt.Errorf("FillWidthAligned = %v", s)
+		}
+		if s := results["fill-height"]; s != (ui.Size{Width: 40, Height: 100}) {
+			return fmt.Errorf("FillHeight = %v", s)
+		}
+		if s := results["fill-size"]; s != (ui.Size{Width: 154, Height: 100}) {
+			return fmt.Errorf("FillSize = %v", s)
+		}
+		for _, bad := range []struct {
+			name string
+			view ui.View
+		}{
+			{"maxframe-neg-w", ui.Text("frame").MaxFrame(-1, 0)},
+			{"maxframe-neg-h", ui.Text("frame").MaxFrame(0, -1)},
+			{"maxframe-neg-inf", ui.Text("frame").MaxFrame(math.Inf(-1), 0)},
+			{"frame-neg-w", ui.Text("frame").Frame(ui.FrameOptions{Width: -10})},
+			{"frame-neg-maxw", ui.Text("frame").Frame(ui.FrameOptions{MaxWidth: -1})},
+		} {
+			host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return bad.view })
+			if err == nil {
+				_ = host.Close()
+				return fmt.Errorf("%s: expected error for negative dimension", bad.name)
+			}
 		}
 		if results["frame-nan"] != results["frame-unspecified"] || results["image-invalid"] != results["image-medium"] || results["control-invalid"] != results["control-regular"] {
 			return fmt.Errorf("default alias did not preserve native layout")

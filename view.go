@@ -4,6 +4,7 @@ package swiftui
 
 import (
 	"fmt"
+	"math"
 
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
@@ -145,48 +146,78 @@ func (v View) Font(f Font) View {
 	}}
 }
 
-// ForegroundColor sets the foreground color of v.
-func (v View) ForegroundColor(c Color) View {
-	return View{build: func(s *Scope) (swiftuibind.View, error) {
-		inner, err := v.materialize(s)
-		if err != nil {
-			return nil, err
-		}
-		sc, err := c.materialize(s)
-		if err != nil {
-			return nil, fmt.Errorf("swiftui: ForegroundColor: %w", err)
-		}
-		out, err := s.lib.ForegroundColor(inner, sc)
-		if err != nil {
-			return nil, fmt.Errorf("swiftui: ForegroundColor: %w", err)
-		}
-		s.Track(out)
-		return out, nil
-	}}
+// FrameOptions configures [View.Frame]. Zero dimensions are unconstrained;
+// [math.Inf](1) on MaxWidth or MaxHeight expands to fill available space.
+// Negative dimensions return an error during materialization.
+type FrameOptions struct {
+	Width, Height        float64
+	MinWidth, MaxWidth   float64
+	MinHeight, MaxHeight float64
+	Alignment            Alignment
 }
 
-// Frame constrains v to an optional width and height with the given alignment.
-// Passing nil for width or height leaves that dimension unconstrained.
-func (v View) Frame(width, height *float64, align Alignment) View {
-	var wCopy, hCopy *float64
-	if width != nil {
-		w := *width
-		wCopy = &w
+func frameDim(name string, v float64) (*float64, error) {
+	if v < 0 {
+		return nil, fmt.Errorf("swiftui: %s: negative dimension %g", name, v)
 	}
-	if height != nil {
-		h := *height
-		hCopy = &h
+	if v > 0 {
+		c := v
+		return &c, nil
 	}
+	return nil, nil
+}
+
+// Frame constrains v according to opts. Zero dimensions are unconstrained;
+// [math.Inf](1) on MaxWidth or MaxHeight expands to fill available space.
+func (v View) Frame(opts FrameOptions) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		w, err := frameDim("Frame", opts.Width)
+		if err != nil {
+			return nil, err
+		}
+		h, err := frameDim("Frame", opts.Height)
+		if err != nil {
+			return nil, err
+		}
+		minW, err := frameDim("Frame", opts.MinWidth)
+		if err != nil {
+			return nil, err
+		}
+		maxW, err := frameDim("Frame", opts.MaxWidth)
+		if err != nil {
+			return nil, err
+		}
+		minH, err := frameDim("Frame", opts.MinHeight)
+		if err != nil {
+			return nil, err
+		}
+		maxH, err := frameDim("Frame", opts.MaxHeight)
+		if err != nil {
+			return nil, err
+		}
 		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
-		sa, err := align.materialize(s)
+		sa, err := opts.Alignment.materialize(s)
 		if err != nil {
 			return nil, fmt.Errorf("swiftui: Frame: %w", err)
 		}
-		out, err := s.lib.FrameWidth(inner, wCopy, hCopy, sa)
+		if minW != nil || maxW != nil || minH != nil || maxH != nil {
+			if w != nil && minW == nil && maxW == nil {
+				minW, maxW = w, w
+			}
+			if h != nil && minH == nil && maxH == nil {
+				minH, maxH = h, h
+			}
+			out, err := s.lib.FrameMinWidth(inner, minW, w, maxW, minH, h, maxH, sa)
+			if err != nil {
+				return nil, fmt.Errorf("swiftui: Frame: %w", err)
+			}
+			s.Track(out)
+			return out, nil
+		}
+		out, err := s.lib.FrameWidth(inner, w, h, sa)
 		if err != nil {
 			return nil, fmt.Errorf("swiftui: Frame: %w", err)
 		}
@@ -264,8 +295,39 @@ func (v View) OnAppear(action func()) View {
 // FrameSize constrains v to fixed width and height points centered within the
 // frame.
 func (v View) FrameSize(width, height float64) View {
-	w, h := width, height
-	return v.Frame(&w, &h, AlignCenter)
+	return v.Frame(FrameOptions{Width: width, Height: height})
+}
+
+// FrameWidth constrains v to a fixed width in points.
+func (v View) FrameWidth(w float64) View {
+	return v.Frame(FrameOptions{Width: w})
+}
+
+// FrameHeight constrains v to a fixed height in points.
+func (v View) FrameHeight(h float64) View {
+	return v.Frame(FrameOptions{Height: h})
+}
+
+// FillWidth expands v to fill all available horizontal space, centered.
+func (v View) FillWidth() View {
+	return v.Frame(FrameOptions{MaxWidth: math.Inf(1)})
+}
+
+// FillWidthAligned expands v to fill all available horizontal space with the
+// given alignment.
+func (v View) FillWidthAligned(align Alignment) View {
+	return v.Frame(FrameOptions{MaxWidth: math.Inf(1), Alignment: align})
+}
+
+// FillHeight expands v to fill all available vertical space, centered.
+func (v View) FillHeight() View {
+	return v.Frame(FrameOptions{MaxHeight: math.Inf(1)})
+}
+
+// FillSize expands v to fill all available horizontal and vertical space,
+// centered.
+func (v View) FillSize() View {
+	return v.Frame(FrameOptions{MaxWidth: math.Inf(1), MaxHeight: math.Inf(1)})
 }
 
 // Background layers bg behind v centered with [AlignCenter].

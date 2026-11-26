@@ -210,11 +210,11 @@ func (s *statusItem) buildPopover(lib *swiftuibind.Library, config MenuBarConfig
 		width = 320
 	}
 	height := config.Height
-	var fixedHeight *float64
+	opts := FrameOptions{Width: width, Alignment: AlignCenter}
 	if height > 0 {
-		fixedHeight = &height
+		opts.Height = height
 	}
-	view := config.Content.view().Frame(&width, fixedHeight, AlignCenter)
+	view := config.Content.view().Frame(opts)
 	host, err := newHostWithLib(lib, func() Viewable { return view })
 	if err != nil {
 		return err
@@ -225,7 +225,7 @@ func (s *statusItem) buildPopover(lib *swiftuibind.Library, config MenuBarConfig
 		return err
 	}
 	s.render = route
-	if fixedHeight == nil {
+	if opts.Height == 0 {
 		options := lib.NSHostingSizingOptions().PreferredContentSize()
 		if options == nil {
 			return errors.Join(fmt.Errorf("swiftui: create popover sizing options"), lib.Err())

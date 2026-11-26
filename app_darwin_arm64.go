@@ -33,8 +33,8 @@ type WindowConfig struct {
 	Width, Height  float64
 	Root           Viewable
 	Render         func() Viewable // If non-nil, used in place of Root.
-	OpenOnLaunch   *bool           // Defaults to true.
-	Resizable      *bool           // Defaults to true.
+	HideOnLaunch   bool            // If true, the window is not opened on launch.
+	FixedSize      bool            // If true, the window cannot be resized by the user.
 	HiddenTitleBar bool
 	Utility        bool
 	Centered       bool
@@ -275,15 +275,14 @@ func appWindows(app App) (map[string]WindowConfig, []string, error) {
 			return nil, nil, err
 		}
 		configs[win.ID] = win
-		if win.OpenOnLaunch == nil || *win.OpenOnLaunch {
+		if !win.HideOnLaunch {
 			launch = append(launch, win.ID)
 		}
 	}
 	if s := app.Settings; s != nil {
-		resizable := false
 		win, err := normalizeWindow(WindowConfig{
 			ID: settingsWindowID, Title: s.Title, Width: s.Width, Height: s.Height,
-			Root: s.Root, Render: s.Render, Resizable: &resizable,
+			Root: s.Root, Render: s.Render, FixedSize: true,
 		})
 		if err != nil {
 			return nil, nil, err
@@ -312,10 +311,6 @@ func normalizeWindow(win WindowConfig) (WindowConfig, error) {
 	if win.Render == nil {
 		root := win.Root
 		win.Render = func() Viewable { return root }
-	}
-	if win.Resizable != nil {
-		resizable := *win.Resizable
-		win.Resizable = &resizable
 	}
 	return win, nil
 }
