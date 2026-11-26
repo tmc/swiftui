@@ -6,14 +6,15 @@ import (
 	"fmt"
 
 	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/charts"
 )
 
 func benchstatCategories() []string {
 	return []string{"router", "decoder", "kv-cache", "tokenize"}
 }
 
-func benchstatColors() []ui.ChartSeriesColor {
-	return []ui.ChartSeriesColor{
+func benchstatColors() []charts.ChartSeriesColor {
+	return []charts.ChartSeriesColor{
 		{Name: "old", Color: ui.ColorRGB(0.69, 0.73, 0.79)},
 		{Name: "new", Color: ui.ColorRGB(0.23, 0.46, 0.94)},
 	}
@@ -22,26 +23,26 @@ func benchstatColors() []ui.ChartSeriesColor {
 func benchstatStockBars() ui.View {
 	categories := benchstatCategories()
 	rows := benchstatRuns()
-	bars := make([]ui.CategoryGroupBar[int], 0, len(rows)*2)
+	bars := make([]charts.CategoryGroupBar[int], 0, len(rows)*2)
 	for _, row := range rows {
-		bars = append(bars, ui.CategoryGroupBar[int]{Category: row.Name, Series: "old", Value: row.Old},
-			ui.CategoryGroupBar[int]{Category: row.Name, Series: "new", Value: row.New})
+		bars = append(bars, charts.CategoryGroupBar[int]{Category: row.Name, Series: "old", Value: row.Old},
+			charts.CategoryGroupBar[int]{Category: row.Name, Series: "new", Value: row.New})
 	}
-	chart := ui.GroupedCategoryBarChart("Benchmark", "ns/op", "Run", bars, 5).
-		ChartXCategories(categories).
-		ChartYIntegerScalePadding(0, 280, 6, 10).
-		ChartXCategoryTicksAt(categories).
-		ChartYUnroundedGridStrideLabels(40).
-		ChartXAxisLabel("benchmark").
-		ChartYAxisLabel("ns/op").
-		ChartSeriesColors(benchstatColors()).
-		ChartTopLegend(8)
+	chart := charts.GroupedCategoryBarChart("Benchmark", "ns/op", "Run", bars, 5).View().
+		Apply(charts.XCategories(categories)).
+		Apply(charts.YIntegerScalePadding(0, 280, 6, 10)).
+		Apply(charts.XCategoryTicksAt(categories)).
+		Apply(charts.YUnroundedGridStrideLabels(40)).
+		Apply(charts.XAxisLabel("benchmark")).
+		Apply(charts.YAxisLabel("ns/op")).
+		Apply(charts.SeriesColors(benchstatColors())).
+		Apply(charts.TopLegend(8))
 	return showcasePlotChrome(chart, "grouped bars")
 }
 
 func benchstatStockDelta() ui.View {
 	rows := benchstatRuns()
-	points := make([]ui.CategoryScatterPoint, 0, len(rows))
+	points := make([]charts.CategoryScatterPoint, 0, len(rows))
 	for _, row := range rows {
 		delta := 100 * (float64(row.New-row.Old) / float64(row.Old))
 		severity := "flat"
@@ -51,7 +52,7 @@ func benchstatStockDelta() ui.View {
 		if delta > 5 {
 			severity = "regress"
 		}
-		point := ui.CategoryScatterPoint{Category: row.Name, Series: severity, Value: delta}
+		point := charts.CategoryScatterPoint{Category: row.Name, Series: severity, Value: delta}
 		if row.Name == "tokenize" {
 			point.Annotation = ui.Text(fmt.Sprintf("%.1f%% regression", delta)).Font(ui.FontCaption2).
 				SecondaryForeground().Padding(6).
@@ -60,47 +61,47 @@ func benchstatStockDelta() ui.View {
 		}
 		points = append(points, point)
 	}
-	chart := ui.CategoryScatterChart("Benchmark", "Delta", "Delta", points, 62, -1, &ui.ChartGate{
+	chart := charts.CategoryScatterChart("Benchmark", "Delta", "Delta", points, 62, -1, &charts.ChartGate{
 		Label: "Zero", Value: 0, Color: ui.ColorRGB(0.69, 0.73, 0.79), Width: 1.4, Dash: []float64{4, 4},
-	}).
-		ChartXCategories(benchstatCategories()).
-		ChartYScale(&ui.Chart3DNumericDomain{Lower: -40, Upper: 20}, ui.Chart3DScaleSymmetricLog(3)).
-		ChartXCategoryAxisLabels().
-		ChartYNumberGridValues([]float64{-30, -15, 0, 10}).
-		ChartYAxisLabel("delta %").
-		ChartSeriesColors([]ui.ChartSeriesColor{
+	}).View().
+		Apply(charts.XCategories(benchstatCategories())).
+		Apply(charts.YScale(&charts.NumericDomain{Lower: -40, Upper: 20}, charts.ScaleSymmetricLog(3))).
+		Apply(charts.XCategoryAxisLabels()).
+		Apply(charts.YNumberGridValues([]float64{-30, -15, 0, 10})).
+		Apply(charts.YAxisLabel("delta %")).
+		Apply(charts.SeriesColors([]charts.ChartSeriesColor{
 			{Name: "win", Color: ui.ColorRGB(0.23, 0.71, 0.37)},
 			{Name: "flat", Color: ui.ColorRGB(0.92, 0.62, 0.21)},
 			{Name: "regress", Color: ui.ColorRGB(0.86, 0.29, 0.28)},
-		}).
-		ChartLegendHidden()
+		})).
+		Apply(charts.LegendHidden())
 	return showcasePlotChrome(chart, "delta strip on symmetric-log")
 }
 
 func benchstatStockUncertainty() ui.View {
 	marker := ui.Circle().Overlay(ui.CircleStrokeBorder(1.2).ForegroundStyle(ui.ColorRGB(0.96, 0.98, 1.0)))
 	data := benchstatIntervals()
-	rows := make([]ui.CategoryUncertainty, len(data))
+	rows := make([]charts.CategoryUncertainty, len(data))
 	for i, item := range data {
-		row := ui.CategoryUncertainty{Category: item.Name, Series: item.Run, Lower: item.Low, Mean: item.Mean, Upper: item.High}
+		row := charts.CategoryUncertainty{Category: item.Name, Series: item.Run, Lower: item.Low, Mean: item.Mean, Upper: item.High}
 		if item.Name == "router" && item.Run == "new" {
 			row.Annotation = ui.Text("-31.9% wall-time").Font(ui.FontCaption2).MonospacedDigit()
 		}
 		rows[i] = row
 	}
-	chart := ui.CategoryUncertaintyChart("Benchmark", "ns/op", "Run", rows, 0.34, 76, marker).
-		ChartXCategories(benchstatCategories()).
-		ChartYScale(&ui.Chart3DNumericDomain{Lower: 80, Upper: 280}, ui.Chart3DScaleType{}).
-		ChartXCategoryTicks().
-		ChartYFormattedGridStride(40, func(value float64) string { return fmt.Sprintf("%.0f ns/op", value) }).
-		ChartXAxisLabel("benchmark").
-		ChartYAxisLabel("mean with interval").
-		ChartSeriesColors(benchstatColors()).
-		ChartSeriesSymbols([]ui.ChartSeriesSymbol{
-			{Name: "old", Symbol: ui.ChartSymbolCircle},
-			{Name: "new", Symbol: ui.ChartSymbolDiamond},
-		}).
-		ChartTopLegend(8)
+	chart := charts.CategoryUncertaintyChart("Benchmark", "ns/op", "Run", rows, 0.34, 76, marker).View().
+		Apply(charts.XCategories(benchstatCategories())).
+		Apply(charts.YScale(&charts.NumericDomain{Lower: 80, Upper: 280}, charts.ScaleType{})).
+		Apply(charts.XCategoryTicks()).
+		Apply(charts.YFormattedGridStride(40, func(value float64) string { return fmt.Sprintf("%.0f ns/op", value) })).
+		Apply(charts.XAxisLabel("benchmark")).
+		Apply(charts.YAxisLabel("mean with interval")).
+		Apply(charts.SeriesColors(benchstatColors())).
+		Apply(charts.SeriesSymbols([]charts.ChartSeriesSymbol{
+			{Name: "old", Symbol: charts.ChartSymbolCircle},
+			{Name: "new", Symbol: charts.ChartSymbolDiamond},
+		})).
+		Apply(charts.TopLegend(8))
 	return showcasePlotChrome(chart, "error bars + formatted axis")
 }
 

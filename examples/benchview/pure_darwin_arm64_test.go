@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/charts"
 )
 
 func TestPurePresenterRendersReportAndAppliedPreview(t *testing.T) {
@@ -91,7 +92,7 @@ func TestPureChartAnnotationPlans(t *testing.T) {
 		t.Fatalf("marks = %v, annotations = %v", series, abs)
 	}
 	for i, label := range abs {
-		want := ui.ChartIntervalAnnotation{Index: i, Target: ui.ChartAnnotationTargetWhiskerPoint, Text: value.Value, Placement: ui.ChartAnnotationPlacementTrailing, OffsetX: 8, FitPlot: true}
+		want := charts.ChartIntervalAnnotation{Index: i, Target: charts.ChartAnnotationTargetWhiskerPoint, Text: value.Value, Placement: charts.ChartAnnotationPlacementTrailing, OffsetX: 8, FitPlot: true}
 		if label != want {
 			t.Fatalf("absolute annotation %d = %+v, want %+v", i, label, want)
 		}
@@ -114,11 +115,11 @@ func TestPureChartAnnotationPlans(t *testing.T) {
 		t.Fatalf("delta bound = %g, annotations = %v", bound, labels)
 	}
 	for i, want := range []struct {
-		label ui.ChartIntervalAnnotation
-		rng   ui.CategoryRange
+		label charts.ChartIntervalAnnotation
+		rng   charts.CategoryRange
 	}{
-		{ui.ChartIntervalAnnotation{Series: 1, Index: 0, Target: ui.ChartAnnotationTargetRange, Text: formatDeltaPercent(90), Placement: ui.ChartAnnotationPlacementTrailing, OffsetX: 8, FitPlot: true}, ui.CategoryRange{Category: "A", Start: 0, End: 90}},
-		{ui.ChartIntervalAnnotation{Series: 0, Index: 1, Target: ui.ChartAnnotationTargetRange, Text: formatDeltaPercent(-60), Placement: ui.ChartAnnotationPlacementLeading, OffsetX: -8, FitPlot: true}, ui.CategoryRange{Category: "B", Start: -60, End: 0}},
+		{charts.ChartIntervalAnnotation{Series: 1, Index: 0, Target: charts.ChartAnnotationTargetRange, Text: formatDeltaPercent(90), Placement: charts.ChartAnnotationPlacementTrailing, OffsetX: 8, FitPlot: true}, charts.CategoryRange{Category: "A", Start: 0, End: 90}},
+		{charts.ChartIntervalAnnotation{Series: 0, Index: 1, Target: charts.ChartAnnotationTargetRange, Text: formatDeltaPercent(-60), Placement: charts.ChartAnnotationPlacementLeading, OffsetX: -8, FitPlot: true}, charts.CategoryRange{Category: "B", Start: -60, End: 0}},
 	} {
 		if labels[i] != want.label || ranges[want.label.Series].Ranges[want.label.Index] != want.rng {
 			t.Fatalf("delta annotation %d = %+v in %v, want %+v", i, labels[i], ranges, want)

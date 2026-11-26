@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/charts"
 )
 
 func showcaseStockShell() ui.View {
@@ -57,25 +58,25 @@ func matrixStockLegend() ui.View {
 
 func matrixStockChart() ui.View {
 	data, best := scoreMatrixData()
-	cells := make([]ui.ChartMatrixCell, len(data))
+	cells := make([]charts.ChartMatrixCell, len(data))
 	for i, cell := range data {
 		r, g, b := scoreColorComponents(cell.Score)
-		cells[i] = ui.ChartMatrixCell{X: cell.X, Y: cell.Y, Color: ui.ColorRGB(r, g, b)}
+		cells[i] = charts.ChartMatrixCell{X: cell.X, Y: cell.Y, Color: ui.ColorRGB(r, g, b)}
 	}
 	note := ui.Text(fmt.Sprintf("%s leads %.1f", best.Model, best.Score)).Font(ui.FontCaption2).
 		SecondaryForeground().Padding(6).
 		BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 		Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
-	point := ui.ChartMatrixHighlight{
+	point := charts.ChartMatrixHighlight{
 		X: best.X, Y: best.Y, Color: ui.ColorRGB(0.98, 0.99, 1.0), Size: 116, ZIndex: 5, Annotation: note,
-		Shadow: ui.ChartMarkShadow{Color: ui.ColorRGBA(0, 0, 0, 0.26), Radius: 8, Y: 2},
+		Shadow: charts.ChartMarkShadow{Color: ui.ColorRGBA(0, 0, 0, 0.26), Radius: 8, Y: 2},
 	}
-	chart := ui.ChartNumericMatrix("Model", "Task", cells, 0.42, 0.93, 6, point).
-		ChartXScalePadding(ui.Chart3DNumericDomain{Lower: 0.5, Upper: 4.5}, 14, 14).
-		ChartYScalePadding(ui.Chart3DNumericDomain{Lower: 0.5, Upper: 5.5}, 14, 14).
-		ChartXNumberValues([]float64{1, 2, 3, 4}).
-		ChartYNumberValues([]float64{1, 2, 3, 4, 5}).
-		ChartXAxisLabel("model index").
-		ChartYAxisLabel("task index", ui.AxisLabelSpacing(4))
+	chart := charts.ChartNumericMatrix("Model", "Task", cells, 0.42, 0.93, 6, point).View().
+		Apply(charts.XScalePadding(charts.NumericDomain{Lower: 0.5, Upper: 4.5}, 14, 14)).
+		Apply(charts.YScalePadding(charts.NumericDomain{Lower: 0.5, Upper: 5.5}, 14, 14)).
+		Apply(charts.XNumberValues([]float64{1, 2, 3, 4})).
+		Apply(charts.YNumberValues([]float64{1, 2, 3, 4, 5})).
+		Apply(charts.XAxisLabel("model index")).
+		Apply(charts.YAxisLabel("task index", charts.AxisLabelSpacing(4)))
 	return showcasePlotChrome(chart, "rectangle grid")
 }

@@ -20,7 +20,7 @@ func SegmentedPicker[T comparable](title string, selection Binding[T], options .
 		if style == nil {
 			return nil, errors.Join(library.Err(), swiftgo.ErrClosed)
 		}
-		value, err := copyChartValue(s.lib.SwiftLibrary(), style.SwiftValue())
+		value, err := copySwiftValue(s.lib.SwiftLibrary(), style.SwiftValue())
 		if err != nil {
 			return nil, err
 		}

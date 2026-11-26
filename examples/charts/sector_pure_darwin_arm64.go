@@ -8,6 +8,7 @@ import (
 	"log"
 
 	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/charts"
 )
 
 func main() {
@@ -94,9 +95,9 @@ func trainingLossCard() showcaseCard {
 }
 
 func tokenShareChart(items []sectorShare) ui.View {
-	sectors := make([]ui.ChartSector, 0, len(items))
+	sectors := make([]charts.ChartSector, 0, len(items))
 	for _, item := range items {
-		sector := ui.ChartSector{
+		sector := charts.ChartSector{
 			Name: item.Label, Value: item.Value, Color: ui.ColorRGB(item.Color[0], item.Color[1], item.Color[2]),
 		}
 		if item.Label == "training" {
@@ -107,15 +108,15 @@ func tokenShareChart(items []sectorShare) ui.View {
 		}
 		sectors = append(sectors, sector)
 	}
-	chart := ui.SectorChart("Tokens", "Workload", sectors, ui.SectorChartOptions{
+	chart := charts.SectorChart("Tokens", "Workload", sectors, charts.SectorChartOptions{
 		InnerRadius: 0.55, AngularInset: 2, CornerRadius: 5,
-		Shadow: &ui.ChartMarkShadow{Color: ui.ColorRGBA(0, 0, 0, 0.10), Radius: 4, Y: 2},
-	}).ChartTrailingLegend(8)
+		Shadow: &charts.ChartMarkShadow{Color: ui.ColorRGBA(0, 0, 0, 0.10), Radius: 4, Y: 2},
+	}).View().Apply(charts.TrailingLegend(8))
 	return showcasePlotChrome(chart, "sector marks")
 }
 
 func showcasePlotChrome(chart ui.View, label string) ui.View {
-	return chart.ChartPlotStyle(func(plot ui.View) ui.View {
+	return chart.Apply(charts.PlotStyle(func(plot ui.View) ui.View {
 		badge := ui.Text(label).Font(ui.FontCaption2).SecondaryForeground().Padding(6).
 			BackgroundRoundedRect(ui.ColorRGBA(0.10, 0.13, 0.18, 0.86), 8)
 		overlay := ui.VStack(ui.HStack(ui.Spacer(), badge), ui.Spacer()).FillSize()
@@ -123,5 +124,5 @@ func showcasePlotChrome(chart ui.View, label string) ui.View {
 			Border(ui.ColorRGBA(0.88, 0.90, 0.94, 0.16), 1).
 			Background(ui.ColorRGB(0.12, 0.15, 0.18).View().Opacity(0.09)).
 			Overlay(overlay)
-	})
+	}))
 }

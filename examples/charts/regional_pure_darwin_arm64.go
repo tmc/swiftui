@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/charts"
 )
 
 func regionalErrorsCard() showcaseCard {
@@ -20,11 +21,11 @@ func regionalErrorsStockChart() ui.View {
 		ui.ColorRGB(0.92, 0.62, 0.21),
 		ui.ColorRGB(0.11, 0.70, 0.84),
 	}
-	bars := make([]ui.StyledCategoryBar, len(data))
-	colors := make([]ui.ChartSeriesColor, len(data))
+	bars := make([]charts.StyledCategoryBar, len(data))
+	colors := make([]charts.ChartSeriesColor, len(data))
 	regions := make([]string, len(data))
 	for i, row := range data {
-		bar := ui.StyledCategoryBar{Category: row.Region, Value: row.Errors}
+		bar := charts.StyledCategoryBar{Category: row.Region, Value: row.Errors}
 		if i == 0 {
 			bar.Annotation = ui.Text(fmt.Sprintf("%d errors", row.Errors)).Font(ui.FontCaption2).
 				SecondaryForeground().Padding(6).
@@ -32,17 +33,17 @@ func regionalErrorsStockChart() ui.View {
 				Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 		}
 		bars[i] = bar
-		colors[i] = ui.ChartSeriesColor{Name: row.Region, Color: palette[i]}
+		colors[i] = charts.ChartSeriesColor{Name: row.Region, Color: palette[i]}
 		regions[i] = row.Region
 	}
-	chart := ui.StyledCategoryBarChart("Region", "Errors", bars, 7).
-		ChartXCategories(regions).
-		ChartYIntegerScalePadding(0, 220, 0, 12).
-		ChartXCategoryValues(regions).
-		ChartYIntegerValues([]int{0, 50, 100, 150, 200}).
-		ChartXAxisLabel("region").
-		ChartYAxisLabel("errors / 5 min", ui.AxisLabelSpacing(4)).
-		ChartSeriesColors(colors).
-		ChartLegendHidden()
+	chart := charts.StyledCategoryBarChart("Region", "Errors", bars, 7).View().
+		Apply(charts.XCategories(regions)).
+		Apply(charts.YIntegerScalePadding(0, 220, 0, 12)).
+		Apply(charts.XCategoryValues(regions)).
+		Apply(charts.YIntegerValues([]int{0, 50, 100, 150, 200})).
+		Apply(charts.XAxisLabel("region")).
+		Apply(charts.YAxisLabel("errors / 5 min", charts.AxisLabelSpacing(4))).
+		Apply(charts.SeriesColors(colors)).
+		Apply(charts.LegendHidden())
 	return showcasePlotChrome(chart, "explicit category axis")
 }

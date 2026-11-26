@@ -2,7 +2,10 @@
 
 package main
 
-import ui "github.com/tmc/swiftui"
+import (
+	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/charts"
+)
 
 func evaluationStockCard() showcaseCard {
 	return showcaseCard{evaluationCardTitle, evaluationCardSummary, evaluationCardFeatures, evaluationStockChart(), chartWidth, tallChart}
@@ -11,9 +14,9 @@ func evaluationStockCard() showcaseCard {
 func evaluationStockChart() ui.View {
 	categories := []string{"MMLU", "GSM8K", "HumanEval", "DROP", "GPQA"}
 	data := evaluationData()
-	bars := make([]ui.CategoryGroupBar[float64], len(data))
+	bars := make([]charts.CategoryGroupBar[float64], len(data))
 	for i, item := range data {
-		row := ui.CategoryGroupBar[float64]{Category: item.Task, Series: item.Model, Value: item.Score}
+		row := charts.CategoryGroupBar[float64]{Category: item.Task, Series: item.Model, Value: item.Score}
 		if item.Task == "GPQA" && item.Model == "Nova-2" {
 			row.Annotation = ui.Text("best frontier model").Font(ui.FontCaption2).
 				SecondaryForeground().Padding(6).
@@ -22,18 +25,18 @@ func evaluationStockChart() ui.View {
 		}
 		bars[i] = row
 	}
-	chart := ui.GroupedCategoryBarChart("Task", "Score", "Model", bars, 5).
-		ChartXCategories(categories).
-		ChartYScalePadding(ui.Chart3DNumericDomain{Lower: 40, Upper: 96}, 8, 8).
-		ChartXCategoryLabels(categories).
-		ChartYGridStrideLabels(10).
-		ChartXAxisLabel("evaluation task").
-		ChartYAxisLabel("score %").
-		ChartCategoricalSeriesColors([]ui.ChartSeriesColor{
+	chart := charts.GroupedCategoryBarChart("Task", "Score", "Model", bars, 5).View().
+		Apply(charts.XCategories(categories)).
+		Apply(charts.YScalePadding(charts.NumericDomain{Lower: 40, Upper: 96}, 8, 8)).
+		Apply(charts.XCategoryLabels(categories)).
+		Apply(charts.YGridStrideLabels(10)).
+		Apply(charts.XAxisLabel("evaluation task")).
+		Apply(charts.YAxisLabel("score %")).
+		Apply(charts.CategoricalSeriesColors([]charts.ChartSeriesColor{
 			{Name: "Nova-2", Color: ui.ColorRGB(0.23, 0.46, 0.94)},
 			{Name: "Atlas-XL", Color: ui.ColorRGB(0.55, 0.40, 0.86)},
 			{Name: "Base", Color: ui.ColorRGB(0.69, 0.73, 0.79)},
-		}).
-		ChartTopLegend(8)
+		})).
+		Apply(charts.TopLegend(8))
 	return showcasePlotChrome(chart, "style scale + grouped comparison")
 }
