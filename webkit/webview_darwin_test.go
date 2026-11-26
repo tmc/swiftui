@@ -1,12 +1,15 @@
 //go:build darwin && arm64
 
-package swiftui_test
+package webkit_test
 
 import (
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"runtime"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -14,8 +17,57 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo"
 	ui "github.com/tmc/swiftui"
-	"github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/webkit"
 )
+
+var mainWork = make(chan func())
+
+func TestMain(m *testing.M) {
+	// Pin goroutine 1 to the macOS main OS thread for @MainActor AppKit/SwiftUI calls.
+	runtime.LockOSThread()
+	done := make(chan int, 1)
+	go func() {
+		done <- m.Run()
+	}()
+	for {
+		select {
+		case fn := <-mainWork:
+			fn()
+		case code := <-done:
+			os.Exit(code)
+		}
+	}
+}
+
+func runOnMain(t *testing.T, fn func() error) {
+	t.Helper()
+	errCh := make(chan error, 1)
+	mainWork <- func() {
+		errCh <- fn()
+	}
+	if err := <-errCh; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func send(id objc.ID, sel string, args ...any) objc.ID {
+	return objc.Send[objc.ID](id, objc.RegisterName(sel), args...)
+}
+
+func class(name string) objc.ID { return objc.ID(objc.GetClass(name)) }
+
+func findViews(root objc.ID, name string) []objc.ID {
+	var out []objc.ID
+	if objc.Send[bool](root, objc.RegisterName("isKindOfClass:"), class(name)) {
+		out = append(out, root)
+	}
+	subs := send(root, "subviews")
+	n := objc.Send[uint](subs, objc.RegisterName("count"))
+	for i := range n {
+		out = append(out, findViews(send(subs, "objectAtIndex:", i), name)...)
+	}
+	return out
+}
 
 func TestWebViewNavigationAndLifetime(t *testing.T) {
 	var first, second atomic.Int32
@@ -35,18 +87,13 @@ func TestWebViewNavigationAndLifetime(t *testing.T) {
 	defer server.Close()
 
 	runOnMain(t, func() error {
-		lib, err := swiftuibind.Open()
-		if err != nil {
-			return err
-		}
-		defer lib.Close()
 		send(class("NSApplication"), "sharedApplication")
 		pool := send(class("NSAutoreleasePool"), "new")
 		defer send(pool, "drain")
-		if invalid, err := ui.NewWebView("relative", ui.WebViewOptions{}); invalid != nil || err == nil {
+		if invalid, err := webkit.NewWebView("relative", webkit.WebViewOptions{}); invalid != nil || err == nil {
 			return fmt.Errorf("relative URL unexpectedly accepted: %v, %v", invalid, err)
 		}
-		w, err := ui.NewWebView(server.URL+"/second", ui.WebViewOptions{
+		w, err := webkit.NewWebView(server.URL+"/second", webkit.WebViewOptions{
 			BackForwardGestures: true, MagnificationGestures: true, ClearUnderPageBackground: true,
 		})
 		if err != nil {
@@ -63,9 +110,9 @@ func TestWebViewNavigationAndLifetime(t *testing.T) {
 			return fmt.Errorf("premature navigation before mounting")
 		}
 		show := true
-		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			if show {
-				return ui.VStack(ui.Text("Browser"), w)
+				return ui.VStack(ui.Text("Browser"), w.View())
 			}
 			return ui.Text("Unmounted")
 		})
@@ -73,7 +120,7 @@ func TestWebViewNavigationAndLifetime(t *testing.T) {
 			return err
 		}
 		defer host.Close()
-		root, err := hostingView(host)
+		root, err := host.NSView()
 		if err != nil {
 			return err
 		}
@@ -112,7 +159,7 @@ func TestWebViewNavigationAndLifetime(t *testing.T) {
 		if err := host.Render(); err != nil {
 			return err
 		}
-		if !contains(findViews(root, "WKWebView"), view) || title() != "First" {
+		if !slices.Contains(findViews(root, "WKWebView"), view) || title() != "First" {
 			return fmt.Errorf("SwiftUI update replaced the browser")
 		}
 		if err := w.Close(); err == nil {

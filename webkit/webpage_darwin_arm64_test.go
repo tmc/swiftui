@@ -1,6 +1,6 @@
 //go:build darwin && arm64
 
-package swiftui_test
+package webkit_test
 
 import (
 	"errors"
@@ -15,14 +15,16 @@ import (
 	"github.com/tmc/swiftgo"
 	ui "github.com/tmc/swiftui"
 	"github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/viewcore"
 	"github.com/tmc/swiftui/internal/webpagebind"
+	"github.com/tmc/swiftui/webkit"
 )
 
 func TestWebPageMainThread(t *testing.T) {
-	if p, err := ui.NewWebPage(); p != nil || !errors.Is(err, ui.ErrMainThread) {
+	if p, err := webkit.NewWebPage(); p != nil || !errors.Is(err, ui.ErrMainThread) {
 		t.Fatalf("NewWebPage on worker = %v, %v", p, err)
 	}
-	if p, err := ui.NewWebPageFromBorrowed(nil); p != nil || !errors.Is(err, ui.ErrMainThread) {
+	if p, err := webkit.NewWebPageFromBorrowed(nil); p != nil || !errors.Is(err, ui.ErrMainThread) {
 		t.Fatalf("NewWebPageFromBorrowed on worker = %v, %v", p, err)
 	}
 }
@@ -44,10 +46,10 @@ func TestWebPageBorrowAndHost(t *testing.T) {
 			return kit.Err()
 		}
 		defer raw.Close()
-		if p, err := ui.NewWebPageFromBorrowed(cfg.SwiftValue()); p != nil || err == nil {
+		if p, err := webkit.NewWebPageFromBorrowed(cfg.SwiftValue()); p != nil || err == nil {
 			return fmt.Errorf("borrowed a non-page value")
 		}
-		if p, err := ui.NewWebPageFromBorrowed(nil); p != nil || !errors.Is(err, swiftgo.ErrClosed) {
+		if p, err := webkit.NewWebPageFromBorrowed(nil); p != nil || !errors.Is(err, swiftgo.ErrClosed) {
 			return fmt.Errorf("nil borrow: %v", err)
 		}
 		rt, err := kit.SwiftLibrary().Runtime()
@@ -65,7 +67,7 @@ func TestWebPageBorrowAndHost(t *testing.T) {
 		if n, err := rt.RetainCount(ptr); err != nil || n != 1 {
 			return fmt.Errorf("initial retain count = %d, %v", n, err)
 		}
-		p, err := ui.NewWebPageFromBorrowed(raw.SwiftValue())
+		p, err := webkit.NewWebPageFromBorrowed(raw.SwiftValue())
 		if err != nil {
 			return err
 		}
@@ -92,7 +94,7 @@ func TestWebPageBorrowAndHost(t *testing.T) {
 		}
 		defer lib.Close()
 		view := p.View()
-		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
+		host, err := ui.NewHost(func() ui.Viewable {
 			return ui.VStack(ui.Text("Stock WebKit"), view.FrameSize(200, 100))
 		})
 		if err != nil {
@@ -146,9 +148,9 @@ func TestWebPageBorrowAndHost(t *testing.T) {
 		if err := p.LoadURL("http://[:::"); !errors.Is(err, swiftgo.ErrClosed) {
 			return fmt.Errorf("load after close: %v", err)
 		}
-		scope := ui.NewScope(lib)
+		scope := viewcore.NewScope(lib)
 		defer scope.Close()
-		if _, err := ui.MaterializeView(view, scope); !errors.Is(err, swiftgo.ErrClosed) {
+		if _, err := viewcore.MaterializeView(scope, view); !errors.Is(err, swiftgo.ErrClosed) {
 			return fmt.Errorf("materialize after close: %v", err)
 		}
 		return nil
@@ -178,7 +180,7 @@ func TestWebPageNavigation(t *testing.T) {
 	defer server.Close()
 	go server.Serve(ln)
 	runOnMain(t, func() error {
-		p, err := ui.NewWebPage()
+		p, err := webkit.NewWebPage()
 		if err != nil {
 			return err
 		}
