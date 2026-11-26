@@ -124,18 +124,18 @@ func overviewTab(goroutines, heapMB, sysMB, numGC, chartVersion *swiftui.State[i
 				swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
 					return heapChart(125)
 				}),
-			).MaxFrame(-1, 0),
+			).FillWidth(),
 			swiftui.HStack(
 				swiftui.GroupBox("Runtime Signals",
 					swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
 						return runtimeSignalsPanel(goroutines.Get(), heapMB.Get(), sysMB.Get(), numGC.Get())
 					}),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 				swiftui.GroupBox("Session",
 					swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
 						return sessionPanel(autoRefresh.Get(), lastUpdate.Get())
 					}),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 			).Spacing(12),
 		).Spacing(16).Padding(24),
 	).TabItem("Overview", "gauge.with.dots.needle.33percent")
@@ -157,7 +157,7 @@ func metricCard(icon, label string, state *swiftui.State[int], r, g, b float64) 
 			swiftui.Text(label).Font(swiftui.FontCaption).SecondaryForeground(),
 			swiftui.Spacer(),
 		),
-	).Spacing(6).Padding(12).BackgroundStyle("regularMaterial").CornerRadius(10)
+	).Spacing(6).Padding(12).BackgroundStyle(swiftui.BackgroundRegularMaterial).CornerRadius(10)
 }
 
 func runtimeSignalsPanel(goroutines, heapMB, sysMB, numGC int) swiftui.View {
@@ -208,9 +208,8 @@ func sessionPanel(autoRefresh bool, lastUpdate int) swiftui.View {
 }
 
 func noteRow(icon, label, value string, r, g, b float64) swiftui.View {
-	w := 16.0
 	return swiftui.HStack(
-		swiftui.ImageSystem(icon).ForegroundStyle(swiftui.ColorRGBA(r, g, b, 1.0)).ImageScale(swiftui.ImageScaleSmall).Frame(&w, nil, swiftui.AlignCenter),
+		swiftui.ImageSystem(icon).ForegroundStyle(swiftui.ColorRGBA(r, g, b, 1.0)).ImageScale(swiftui.ImageScaleSmall).FrameWidth(16),
 		swiftui.Text(label).Font(swiftui.FontCallout).SecondaryForeground(),
 		swiftui.Spacer(),
 		swiftui.Text(value).Font(swiftui.FontCaption).FontWeight(swiftui.WeightMedium).MonospacedDigit(),
@@ -270,9 +269,9 @@ func heapChart(maxHeight float64) swiftui.View {
 			swiftui.Textf("%.1f", v).Font(swiftui.FontCaption2).SecondaryForeground().MonospacedDigit(),
 			swiftui.RoundedRectangle(4).ForegroundStyle(swiftui.ColorRGBA(0.35, 0.65, 1.0, 0.85)).FrameSize(30, h),
 			swiftui.Textf("%d", i+1).Font(swiftui.FontCaption2).TertiaryForeground(),
-		).MaxFrame(-1, 0))
+		).FillWidth())
 	}
-	return swiftui.HStack(columns...).Spacing(4).MaxFrame(-1, 0).Padding(12)
+	return swiftui.HStack(columns...).Spacing(4).FillWidth().Padding(12)
 }
 
 func detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate *swiftui.State[int]) swiftui.View {
@@ -304,12 +303,12 @@ func detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate *swif
 							infoRow("Refresh", fmt.Sprintf("%.1fs", refreshRateState.Get())),
 						).Spacing(10).Padding(10)
 					}),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 				swiftui.GroupBox("Pressure Signals",
 					swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
 						return runtimeSignalsPanel(goroutines.Get(), heapMB.Get(), sysMB.Get(), numGC.Get())
 					}),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 			).Spacing(12),
 			swiftui.HStack(
 				swiftui.GroupBox("Memory Layout",
@@ -325,7 +324,7 @@ func detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate *swif
 							infoRow("Stack Sys", fmtBytes(ms.StackSys)),
 						).Spacing(10).Padding(10)
 					}),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 				swiftui.GroupBox("Garbage Collection",
 					swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
 						var ms runtime.MemStats
@@ -343,7 +342,7 @@ func detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate *swif
 							infoRow("Next GC Goal", fmtBytes(ms.NextGC)),
 						).Spacing(10).Padding(10)
 					}),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 			).Spacing(12),
 			swiftui.GroupBox("Environment",
 				swiftui.VStack(
@@ -352,7 +351,7 @@ func detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate *swif
 					infoRow("Update Loop", "Background sampler + goroutine-safe state"),
 					infoRow("Primary Signals", "Heap, scheduler load, system bytes, GC"),
 				).Spacing(10).Padding(10),
-			).MaxFrame(-1, 0),
+			).FillWidth(),
 		).Spacing(16).Padding(24),
 	).TabItem("Details", "list.bullet.rectangle")
 }
@@ -419,7 +418,7 @@ func controlsTab(spawnCount *swiftui.State[int], autoRefresh *swiftui.State[bool
 							}
 						}).ButtonStyle(swiftui.ButtonStyleBordered),
 					).Spacing(12).Padding(10),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 				swiftui.GroupBox("Refresh Loop",
 					swiftui.VStack(
 						swiftui.Toggle("Auto-Refresh", autoRefresh.Binding()),
@@ -436,7 +435,7 @@ func controlsTab(spawnCount *swiftui.State[int], autoRefresh *swiftui.State[bool
 							).Spacing(10).Padding(10)
 						}),
 					).Spacing(12).Padding(10),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 			).Spacing(12),
 			swiftui.GroupBox("Suggested Checks",
 				swiftui.VStack(
@@ -444,7 +443,7 @@ func controlsTab(spawnCount *swiftui.State[int], autoRefresh *swiftui.State[bool
 					infoRow("2", "Allocate memory and watch Heap Pressure grow in Overview."),
 					infoRow("3", "Spawn workers and confirm Scheduler Load reacts immediately."),
 				).Spacing(10).Padding(10),
-			).MaxFrame(-1, 0),
+			).FillWidth(),
 		).Spacing(16).Padding(24),
 	).TabItem("Controls", "slider.horizontal.3")
 }

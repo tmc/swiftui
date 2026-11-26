@@ -66,7 +66,7 @@ func topBar() ui.View {
 		),
 		ui.Spacer(),
 		symbolButton("ellipsis.circle", .7, nil),
-	).Padding(16).BackgroundStyle("ultraThinMaterial").CornerRadius(16)
+	).Padding(16).BackgroundStyle(ui.BackgroundUltraThinMaterial).CornerRadius(16)
 }
 
 func (p *player) trackCard() ui.View {
@@ -92,7 +92,7 @@ func (p *player) trackCard() ui.View {
 			symbolButton("forward.fill", .8, nil).ImageScale(ui.ImageScaleLarge),
 			symbolButton("repeat", .5, nil),
 		).Spacing(24),
-	).Spacing(16).Padding(24).BackgroundStyle("regularMaterial").CornerRadius(20)
+	).Spacing(16).Padding(24).BackgroundStyle(ui.BackgroundRegularMaterial).CornerRadius(20)
 }
 
 func (p *player) volumeBar() ui.View {
@@ -107,15 +107,15 @@ func (p *player) volumeBar() ui.View {
 		ui.Divider().FrameSize(1, 20),
 		symbolButton("airplayaudio", .5, nil),
 		symbolButton("list.bullet", .5, nil),
-	).Spacing(12).Padding(12).BackgroundStyle("thinMaterial").CornerRadius(14)
+	).Spacing(12).Padding(12).BackgroundStyle(ui.BackgroundThinMaterial).CornerRadius(14)
 }
 
 func backdrop() ui.ZStackView {
 	return ui.ZStack(
 		ui.ColorRGB(.05, .02, .15).View(),
-		ui.Circle().ForegroundColor(ui.ColorRGBA(.4, .1, .7, .6)).FrameSize(300, 300).Offset(-100, -120).Blur(60),
-		ui.Circle().ForegroundColor(ui.ColorRGBA(.1, .3, .8, .5)).FrameSize(250, 250).Offset(120, 80).Blur(50),
-		ui.Circle().ForegroundColor(ui.ColorRGBA(.8, .2, .5, .4)).FrameSize(200, 200).Offset(-50, 150).Blur(40),
+		ui.Circle().ForegroundStyle(ui.ColorRGBA(.4, .1, .7, .6)).FrameSize(300, 300).Offset(-100, -120).Blur(60),
+		ui.Circle().ForegroundStyle(ui.ColorRGBA(.1, .3, .8, .5)).FrameSize(250, 250).Offset(120, 80).Blur(50),
+		ui.Circle().ForegroundStyle(ui.ColorRGBA(.8, .2, .5, .4)).FrameSize(200, 200).Offset(-50, 150).Blur(40),
 	)
 }
 

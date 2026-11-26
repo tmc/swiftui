@@ -78,7 +78,7 @@ func (c showcaseCard) contents(featured bool, footer ...ui.Viewable) ui.View {
 	}
 	items = append(items, footer...)
 	items = append(items, ui.HStack(ui.Text(c.features).Font(ui.FontCaption2).TertiaryForeground().LineLimit(0), ui.Spacer()))
-	return ui.GroupBox(c.title, ui.VStack(items...).Spacing(spacing).Padding(padding)).MaxFrame(-1, 0)
+	return ui.GroupBox(c.title, ui.VStack(items...).Spacing(spacing).Padding(padding)).FillWidth()
 }
 
 func tokenShareCard() showcaseCard {
@@ -118,7 +118,7 @@ func showcasePlotChrome(chart ui.View, label string) ui.View {
 	return chart.ChartPlotStyle(func(plot ui.View) ui.View {
 		badge := ui.Text(label).Font(ui.FontCaption2).SecondaryForeground().Padding(6).
 			BackgroundRoundedRect(ui.ColorRGBA(0.10, 0.13, 0.18, 0.86), 8)
-		overlay := ui.VStack(ui.HStack(ui.Spacer(), badge), ui.Spacer()).MaxFrame(-1, -1)
+		overlay := ui.VStack(ui.HStack(ui.Spacer(), badge), ui.Spacer()).FillSize()
 		return plot.BackgroundColor(ui.ColorRGBA(0.07, 0.09, 0.12, 0.16)).
 			Border(ui.ColorRGBA(0.88, 0.90, 0.94, 0.16), 1).
 			Background(ui.ColorRGB(0.12, 0.15, 0.18).View().Opacity(0.09)).

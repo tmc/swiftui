@@ -70,7 +70,7 @@ func (l *todoList) view() ui.Viewable {
 		ui.DynamicView(l.items, func(items []task) ui.View {
 			return summaryBar(len(items))
 		}),
-		ui.GroupBox("Items", ui.DynamicView(l.items, taskRows).FrameSize(440, 320)).MaxFrame(-1, 0),
+		ui.GroupBox("Items", ui.DynamicView(l.items, taskRows).FrameSize(440, 320)).FillWidth(),
 		ui.HStack(
 			ui.Text("Keep the list small and explicit. This example is about state, not data modeling.").
 				Font(ui.FontCaption).SecondaryForeground(),
@@ -100,7 +100,7 @@ func taskRows(items []task) ui.View {
 			),
 			ui.Text(item.text).Font(ui.FontBody),
 			ui.Spacer(),
-		).Spacing(10).Padding(10).BackgroundStyle("regularMaterial").CornerRadius(10).ID(item.id)
+		).Spacing(10).Padding(10).BackgroundStyle(ui.BackgroundRegularMaterial).CornerRadius(10).ID(item.id)
 	}
 	return ui.List(rows...)
 }
@@ -131,7 +131,7 @@ func statCard(label string, value ui.View) ui.View {
 	return ui.VStack(
 		ui.HStack(ui.Text(label).Font(ui.FontCaption).SecondaryForeground(), ui.Spacer()),
 		ui.HStack(value.Font(ui.FontCallout).FontWeight(ui.WeightSemibold), ui.Spacer()),
-	).Spacing(4).Padding(12).BackgroundStyle("regularMaterial").CornerRadius(10)
+	).Spacing(4).Padding(12).BackgroundStyle(ui.BackgroundRegularMaterial).CornerRadius(10)
 }
 
 func main() {

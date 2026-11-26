@@ -99,7 +99,7 @@ func TestNativeStylesAndCircle(t *testing.T) {
 			digests["background-separator"] == digests["background-textBackground"] {
 			return fmt.Errorf("native AppKit background styles did not resolve as expected")
 		}
-		if err := render("circle", ui.Circle().ForegroundColor(ui.ColorRed).FrameSize(30, 30)); err != nil {
+		if err := render("circle", ui.Circle().ForegroundStyle(ui.ColorRed).FrameSize(30, 30)); err != nil {
 			return err
 		}
 		data, err := os.ReadFile(path)

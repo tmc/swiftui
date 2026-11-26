@@ -24,7 +24,7 @@ func showcaseStockShell() ui.View {
 			return highlightsStockScreen()
 		}
 	})
-	return ui.VStack(bar, root.MaxFrame(-1, -1)).Spacing(0).Padding(14).BackgroundStyle("windowBackground")
+	return ui.VStack(bar, root.FillSize()).Spacing(0).Padding(14).BackgroundStyle(ui.BackgroundWindow)
 }
 
 func researchStockScreen() ui.View {

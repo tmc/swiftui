@@ -352,7 +352,7 @@ func main() {
 				).Padding(12)
 
 				return swiftui.VStack(
-					swiftui.TabView(generalTab, appearanceTab, advancedTab).MaxFrame(-1, -1),
+					swiftui.TabView(generalTab, appearanceTab, advancedTab).FillSize(),
 					swiftui.Divider(),
 					statusBar,
 				)

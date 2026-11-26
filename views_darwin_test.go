@@ -109,7 +109,7 @@ func TestFluentModifierChainAndConcreteMetadata(t *testing.T) {
 				Opacity(0.8).
 				Padding(8).
 				Font(ui.FontHeadline).
-				ForegroundColor(ui.ColorBlue),
+				ForegroundStyle(ui.ColorBlue),
 			ui.Button("Tap", func() {}),
 		).Alignment(ui.HorizontalLeading).Spacing(10)
 
@@ -149,7 +149,7 @@ func TestFluentModifierChainAndConcreteMetadata(t *testing.T) {
 		host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
 			base := ui.Text("Press and hold").
 				Font(ui.FontBody).
-				ForegroundColor(ui.ColorPrimary).
+				ForegroundStyle(ui.ColorPrimary).
 				AnimationValue(ui.SpringAnimation(0.35, 0.25), padded.Get()).
 				ID("press-label").
 				OnAppear(func() {}).

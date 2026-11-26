@@ -40,8 +40,6 @@ func main() {
 	auto := flag.Bool("auto", false, "run only unattended checks, then exit")
 	flag.Parse()
 
-	resizable := false
-
 	app := sceneApp{
 		Windows: []sceneWindow{{
 			ID:     "main",
@@ -60,7 +58,7 @@ func main() {
 			Title:          "About Scene Smoke",
 			Width:          360,
 			Height:         200,
-			Resizable:      &resizable,
+			FixedSize:      true,
 			HiddenTitleBar: true,
 			Centered:       true,
 			Root: sceneVStack(

@@ -116,7 +116,7 @@ func playScreen(
 				swiftui.Text(q.text).
 					Font(swiftui.FontTitle2).
 					FontWeight(swiftui.WeightSemibold).
-					MaxFrame(-1, 0),
+					FillWidth(),
 				swiftui.Spacer(),
 				answerButton(q, 0, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, mu, answering),
 				answerButton(q, 1, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, mu, answering),
@@ -168,7 +168,7 @@ func answerButton(
 		}()
 	}).ButtonStyle(swiftui.ButtonStyleBordered).
 		ControlSize(swiftui.ControlSizeLarge).
-		MaxFrame(-1, 0).
+		FillWidth().
 		Disabled(answered)
 
 	if answered && idx == correct {

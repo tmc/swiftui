@@ -72,7 +72,7 @@ func overviewStrip(view comparisonView, prefs displayPrefs) ui.View {
 		Padding(10).
 		BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.03)).
 		CornerRadius(10).
-		MaxFrame(-1, 0)
+		FillWidth()
 }
 
 func analysisOptionStrip(opts analysisOptions, warnings int) ui.View {
@@ -130,7 +130,7 @@ func summaryRow(table tableView) ui.View {
 			Font(ui.FontCaption).
 			FontWeight(ui.WeightSemibold).
 			SecondaryForeground().
-			MaxFrame(-1, 0),
+			FillWidth(),
 	}
 	width := valueColumnWidth(len(table.Configs))
 	for _, cell := range table.Summary.Cells {
@@ -148,9 +148,9 @@ func headerText(label string, width float64) ui.View {
 		FontWeight(ui.WeightSemibold).
 		SecondaryForeground()
 	if width > 0 {
-		return view.Frame(&width, nil, ui.AlignCenter)
+		return view.FrameWidth(width)
 	}
-	return view.MaxFrame(-1, 0)
+	return view.FillWidth()
 }
 
 func monoText(value string, width float64) ui.View {
@@ -161,7 +161,7 @@ func monoText(value string, width float64) ui.View {
 		ui.Text(value).
 			Font(ui.FontCaption).
 			MonospacedDigit().
-			Frame(new(width-12), nil, ui.AlignCenter),
+			FrameWidth(width-12),
 	)
 }
 
@@ -241,11 +241,11 @@ func benchmarkCell(table tableView, row rowView, prefs displayPrefs) ui.View {
 			)
 		}
 	}
-	views := []ui.Viewable{title.MaxFrame(-1, 0)}
+	views := []ui.Viewable{title.FillWidth()}
 	if table.HasComparisons {
 		views = append(views, outcomePill(row.Change))
 	}
-	return benchH(10, views...).MaxFrame(-1, 0)
+	return benchH(10, views...).FillWidth()
 }
 
 func settingsLine(label, value string) ui.View {
@@ -373,7 +373,7 @@ func metricCellView(cell valueCellView, width float64) ui.View {
 		Padding(6).
 		BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.025)).
 		CornerRadius(6).
-		Frame(&width, nil, ui.AlignCenter)
+		FrameWidth(width)
 }
 
 func summaryCellViewBox(cell summaryCellView, width float64) ui.View {
@@ -421,7 +421,7 @@ func summaryCellViewBox(cell summaryCellView, width float64) ui.View {
 		Padding(6).
 		BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.025)).
 		CornerRadius(6).
-		Frame(&width, nil, ui.AlignCenter)
+		FrameWidth(width)
 }
 
 func previewPanel(view comparisonView) ui.View {
@@ -447,7 +447,7 @@ func previewPanel(view comparisonView) ui.View {
 				Font(ui.FontCaption).
 				LineLimit(0),
 		).Padding(12),
-	).MaxFrame(-1, 0)
+	).FillWidth()
 }
 
 func errorPanel(message string) ui.View {
@@ -460,5 +460,5 @@ func errorPanel(message string) ui.View {
 				Font(ui.FontCaption).
 				SecondaryForeground(),
 		).Padding(12),
-	).MaxFrame(-1, 0)
+	).FillWidth()
 }

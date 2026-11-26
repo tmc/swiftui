@@ -33,10 +33,10 @@ func (e *editor) view() ui.View {
 		).Padding(12),
 		ui.Divider(),
 		ui.HStack(
-			ui.TextEditor(e.draft.Binding()).MaxFrame(-1, -1).Font(ui.FontBody),
+			ui.TextEditor(e.draft.Binding()).FillSize().Font(ui.FontBody),
 			ui.Divider(),
-			ui.DynamicView(e.preview, renderPreview).MaxFrame(-1, -1),
-		).MaxFrame(-1, -1),
+			ui.DynamicView(e.preview, renderPreview).FillSize(),
+		).FillSize(),
 	).Padding(0)
 }
 
@@ -49,15 +49,14 @@ func renderPreview(text string) ui.View {
 		case listItem:
 			views = append(views, ui.Label(line.text, "circle.fill"))
 		case blank:
-			w, h := 0.0, 8.0
-			views = append(views, ui.Spacer().Frame(&w, &h, ui.AlignCenter))
+			views = append(views, ui.Spacer().FrameHeight(8))
 		case paragraph:
 			views = append(views, ui.Text(line.text).Font(ui.FontBody))
 		}
 	}
 	return ui.ScrollView(
 		ui.VStack(views...).Spacing(4).
-			MaxFrame(-1, 0).
+			FillWidth().
 			Padding(12),
 	).View
 }

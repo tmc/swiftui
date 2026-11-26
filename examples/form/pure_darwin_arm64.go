@@ -71,7 +71,7 @@ func (p *profile) render() pure.Viewable {
 						SecondaryForeground(),
 					pure.Spacer(),
 				),
-			).MaxFrame(-1, 0),
+			).FillWidth(),
 			pure.Label("Draft", "square.and.pencil").
 				Font(pure.FontCaption).
 				ForegroundStyle(pure.ColorRGBA(0.95, 0.7, 0.2, 1.0)),

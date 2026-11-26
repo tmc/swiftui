@@ -65,14 +65,14 @@ func homeTab() swiftui.View {
 						flowRow("2", "Call stock SwiftUI", "State updates cross into SwiftUI via swiftgo without cgo."),
 						flowRow("3", "Render natively", "macOS layout, animation, and controls stay native."),
 					).Spacing(10).Padding(10),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 				swiftui.GroupBox("Active Surfaces",
 					swiftui.VStack(
 						infoRow("Overview", "High-level status and quick context"),
 						infoRow("Preferences", "Controls that reshape the current workspace"),
 						infoRow("About", "Purpose, constraints, and provenance"),
 					).Spacing(10).Padding(10),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 			).Spacing(12),
 
 			swiftui.GroupBox("Architecture Snapshot",
@@ -83,7 +83,7 @@ func homeTab() swiftui.View {
 					architectureArrow(),
 					architectureStep("SwiftUI", "Native rendering"),
 				).Spacing(18).Padding(12),
-			).MaxFrame(-1, 0),
+			).FillWidth(),
 		).Spacing(18).Padding(24),
 	).TabItem("Home", "square.grid.2x2.fill")
 }
@@ -114,7 +114,7 @@ func settingsTab(darkMode *swiftui.State[bool], fontSize *swiftui.State[float64]
 						swiftui.Toggle("Compact density", compactMode.Binding()),
 						infoRow("Preview", previewSummary(darkMode, fontSize, compactMode)),
 					).Spacing(12).Padding(10),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 
 				swiftui.GroupBox("Behavior",
 					swiftui.VStack(
@@ -123,7 +123,7 @@ func settingsTab(darkMode *swiftui.State[bool], fontSize *swiftui.State[float64]
 						infoRow("Sync", "Local-first with remote replay"),
 						infoRow("Keyboard", "Command palette + tab navigation"),
 					).Spacing(12).Padding(10),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 			).Spacing(12),
 
 			swiftui.GroupBox("Current Selection",
@@ -133,7 +133,7 @@ func settingsTab(darkMode *swiftui.State[bool], fontSize *swiftui.State[float64]
 					infoRow("Density", onOffLabel(compactMode.Get(), "Compact", "Comfortable")),
 					infoRow("Notifications", onOffLabel(notifications.Get(), "Enabled", "Muted")),
 				).Spacing(10).Padding(10),
-			).MaxFrame(-1, 0),
+			).FillWidth(),
 		).Spacing(16).Padding(24),
 	).TabItem("Settings", "slider.horizontal.3")
 }
@@ -197,7 +197,7 @@ func summaryCard(icon, label, value, note string, r, g, b float64) swiftui.View 
 			swiftui.Spacer(),
 		),
 	).Spacing(8).Padding(12).
-		BackgroundStyle("regularMaterial").
+		BackgroundStyle(swiftui.BackgroundRegularMaterial).
 		CornerRadius(10).
 		AccessibilityLabel(label).
 		AccessibilityValue(fmt.Sprintf("%s, %s", value, note))
@@ -223,7 +223,7 @@ func flowRow(step, title, body string) swiftui.View {
 					SecondaryForeground(),
 				swiftui.Spacer(),
 			),
-		).Spacing(2).MaxFrame(-1, 0),
+		).Spacing(2).FillWidth(),
 	).Spacing(10).AccessibilityLabel(fmt.Sprintf("Step %s: %s", step, title)).
 		AccessibilityValue(body)
 }
@@ -236,7 +236,7 @@ func architectureStep(title, body string) swiftui.View {
 		swiftui.Text(body).
 			Font(swiftui.FontCaption).
 			SecondaryForeground(),
-	).Spacing(6).MaxFrame(-1, 0).
+	).Spacing(6).FillWidth().
 		AccessibilityLabel(title).
 		AccessibilityValue(body)
 }
@@ -257,7 +257,7 @@ func aboutPillar(title, body string) swiftui.View {
 			Font(swiftui.FontCaption).
 			SecondaryForeground(),
 	).Spacing(6).Padding(12).
-		BackgroundStyle("thinMaterial").
+		BackgroundStyle(swiftui.BackgroundThinMaterial).
 		CornerRadius(10).
 		AccessibilityLabel(title).
 		AccessibilityValue(body)

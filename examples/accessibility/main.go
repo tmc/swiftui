@@ -38,7 +38,7 @@ func main() {
 								ForegroundStyle(swiftui.ColorRGBA(0.3, 0.6, 1.0, 1.0)).
 								AccessibilityLabel("Globe representing international content"),
 						).Spacing(10).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 
 					swiftui.GroupBox("AccessibilityHint",
 						swiftui.VStack(
@@ -57,7 +57,7 @@ func main() {
 								AccessibilityLabel("Delete all items").
 								AccessibilityHint("Permanently removes all items from the list"),
 						).Spacing(10).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 
 					swiftui.GroupBox("AccessibilityHidden",
 						swiftui.VStack(
@@ -81,7 +81,7 @@ func main() {
 								Font(swiftui.FontCaption).
 								SecondaryForeground(),
 						).Spacing(10).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 
 					swiftui.GroupBox("Accessible Form Controls",
 						swiftui.VStack(
@@ -102,7 +102,7 @@ func main() {
 								AccessibilityHint("Opens the settings panel").
 								AccessibilityIdentifier("settings-label"),
 						).Spacing(10).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 				).Spacing(16).Padding(24),
 			).View,
 		}}}); err != nil {

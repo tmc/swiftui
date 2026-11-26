@@ -88,7 +88,7 @@ func (c *counter) adjust(delta int, curve ui.Animation) {
 }
 
 func (c *counter) reset() {
-	c.pulse(ui.EaseInOut(), func() { c.count.Set(0) })
+	c.pulse(ui.AnimationEaseInOut, func() { c.count.Set(0) })
 }
 
 func (c *counter) pulse(curve ui.Animation, update func()) {
@@ -104,7 +104,7 @@ func (c *counter) pulse(curve ui.Animation, update func()) {
 		defer c.mu.Unlock()
 		delete(c.timers, timer)
 		if !c.closed {
-			c.enqueue(animationStep{ui.EaseOut(), func() { c.halo.Set(1) }})
+			c.enqueue(animationStep{ui.AnimationEaseOut, func() { c.halo.Set(1) }})
 		}
 	})
 	c.timers[timer] = struct{}{}
@@ -174,7 +174,7 @@ func (c *counter) view() ui.View {
 						SecondaryForeground(),
 					ui.Spacer(),
 				),
-			).Spacing(4).MaxFrame(-1, 0),
+			).Spacing(4).FillWidth(),
 		),
 		ui.ZStack(
 			c.haloView,
@@ -182,7 +182,7 @@ func (c *counter) view() ui.View {
 		),
 		ui.HStack(
 			ui.Button("Subtract", func() {
-				c.adjust(-1, ui.EaseInOut())
+				c.adjust(-1, ui.AnimationEaseInOut)
 			}).
 				ControlSize(ui.ControlSizeLarge).
 				ButtonStyle(ui.ButtonStyleBordered),
@@ -192,7 +192,7 @@ func (c *counter) view() ui.View {
 				ControlSize(ui.ControlSizeLarge).
 				ButtonStyle(ui.ButtonStyleBordered),
 			ui.Button("Add", func() {
-				c.adjust(1, ui.SpringAnimation())
+				c.adjust(1, ui.AnimationSpring)
 			}).
 				ControlSize(ui.ControlSizeLarge).
 				ButtonStyle(ui.ButtonStyleBorderedProminent),

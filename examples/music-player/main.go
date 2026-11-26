@@ -268,11 +268,10 @@ func main() {
 						}).ButtonStyle(swiftui.ButtonStyleBordered),
 					).Spacing(8),
 				).Spacing(8).Padding(10),
-			).MaxFrame(-1, 0),
+			).FillWidth(),
 		)
 	}
 
-	vizH := 80.0
 	visualizer := func() swiftui.View {
 		var bars []swiftui.Viewable
 		for i := range vizBars {
@@ -284,7 +283,7 @@ func main() {
 					FrameSize(16, h)
 			}))
 		}
-		return swiftui.HStack(bars...).Spacing(4).Frame(nil, &vizH, swiftui.AlignBottom)
+		return swiftui.HStack(bars...).Spacing(4).Frame(swiftui.FrameOptions{Height: 80, Alignment: swiftui.AlignBottom})
 	}
 
 	sheetContent := swiftui.DynamicView(trackState, func(_ int) swiftui.View {
@@ -334,10 +333,9 @@ func main() {
 				swiftui.ImageSystem("speaker.wave.3.fill").SecondaryForeground().ImageScale(swiftui.ImageScaleSmall),
 			).Spacing(8),
 			swiftui.Spacer(),
-		).Spacing(12).Padding(24).BackgroundStyle("ultraThinMaterial")
+		).Spacing(12).Padding(24).BackgroundStyle(swiftui.BackgroundUltraThinMaterial)
 	})
 
-	popW := 250.0
 	queuePopover := swiftui.DynamicView(queueCount, func(_ int) swiftui.View {
 		mu.Lock()
 		q := make([]queuedTrack, len(queue))
@@ -363,7 +361,7 @@ func main() {
 				swiftui.Text(subtitle).Font(swiftui.FontCaption).SecondaryForeground(),
 			).Padding(4))
 		}
-		return swiftui.VStack(rows...).Spacing(2).Padding(12).Frame(&popW, nil, swiftui.AlignCenter)
+		return swiftui.VStack(rows...).Spacing(2).Padding(12).FrameWidth(250)
 	})
 
 	browseContent := swiftui.ScrollView(
@@ -379,7 +377,7 @@ func main() {
 							Font(swiftui.FontCallout).SecondaryForeground(),
 						swiftui.Spacer(),
 					),
-				).Spacing(4).MaxFrame(-1, 0),
+				).Spacing(4).FillWidth(),
 			),
 			swiftui.DynamicView(trackState, func(_ int) swiftui.View {
 				t, ok := currentTrackInfo()
@@ -405,8 +403,8 @@ func main() {
 								queuePopoverState.Set(true)
 							}).ButtonStyle(swiftui.ButtonStyleBordered),
 						).Spacing(8),
-					).Spacing(8).MaxFrame(-1, 0),
-				).Spacing(16).Padding(14).BackgroundStyle("regularMaterial").CornerRadius(16)
+					).Spacing(8).FillWidth(),
+				).Spacing(16).Padding(14).BackgroundStyle(swiftui.BackgroundRegularMaterial).CornerRadius(16)
 			}),
 			swiftui.HStack(
 				musicStatCard("Playlists", fmt.Sprintf("%d", len(playlists)), "Collections"),
@@ -441,7 +439,7 @@ func main() {
 						}
 						return swiftui.VStack(rows...).Spacing(8).Padding(10)
 					}),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 				swiftui.GroupBox("Playback",
 					swiftui.DynamicView(playingState, func(playing bool) swiftui.View {
 						return swiftui.VStack(
@@ -451,7 +449,7 @@ func main() {
 							infoLine("Sheet", "Detailed now-playing surface"),
 						).Spacing(10).Padding(10)
 					}),
-				).MaxFrame(-1, 0),
+				).FillWidth(),
 			).Spacing(12),
 			swiftui.HStack(playlistCards...).Spacing(12),
 		).Spacing(16).Padding(20),
@@ -523,7 +521,7 @@ func musicStatCard(label, value, note string) swiftui.View {
 		swiftui.HStack(swiftui.Text(value).Font(swiftui.FontTitle2).FontWeight(swiftui.WeightBold), swiftui.Spacer()),
 		swiftui.HStack(swiftui.Text(note).Font(swiftui.FontCaption2).TertiaryForeground(), swiftui.Spacer()),
 	).Spacing(6).Padding(12).
-		BackgroundStyle("regularMaterial").
+		BackgroundStyle(swiftui.BackgroundRegularMaterial).
 		CornerRadius(10).
 		AccessibilityLabel(label).
 		AccessibilityValue(fmt.Sprintf("%s, %s", value, note))

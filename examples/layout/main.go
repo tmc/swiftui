@@ -27,12 +27,12 @@ func main() {
 							statCard("Monthly Revenue", "$9.8k", "Month to date", "banknote.fill", 0.28, 0.78, 0.44),
 						).Spacing(12),
 						swiftui.HStack(
-							trafficPanel().MaxFrame(-1, 0),
-							checklistPanel().MaxFrame(-1, 0),
+							trafficPanel().FillWidth(),
+							checklistPanel().FillWidth(),
 						).Spacing(12),
 						swiftui.HStack(
-							activityPanel().MaxFrame(-1, 0),
-							actionsPanel().MaxFrame(-1, 0),
+							activityPanel().FillWidth(),
+							actionsPanel().FillWidth(),
 						).Spacing(12),
 					).Spacing(12).Padding(16),
 				),
@@ -100,7 +100,7 @@ func statCard(title, value, note, icon string, r, g, b float64) swiftui.View {
 			swiftui.Spacer(),
 		),
 	).Spacing(6).Padding(12).
-		MaxFrame(-1, 0).
+		FillWidth().
 		BackgroundColor(swiftui.ColorRGBA(0.11, 0.13, 0.16, 0.92)).
 		CornerRadius(16).
 		Shadow(swiftui.ColorRGBA(0, 0, 0, 0.10), 10, 0, 4)
@@ -135,7 +135,7 @@ func panelMetric(label, value string) swiftui.View {
 			swiftui.Spacer(),
 		),
 	).Spacing(4).Padding(8).
-		MaxFrame(-1, 0).
+		FillWidth().
 		BackgroundColor(swiftui.ColorRGBA(1, 1, 1, 0.04)).
 		CornerRadius(12)
 }
@@ -214,7 +214,7 @@ func actionButton(title string) swiftui.View {
 	return swiftui.Button(title, func() {}).
 		ButtonStyle(swiftui.ButtonStyleBordered).
 		ControlSize(swiftui.ControlSizeRegular).
-		MaxFrame(-1, 0)
+		FillWidth()
 }
 
 func panel(title string, content swiftui.View) swiftui.View {
@@ -227,7 +227,7 @@ func panel(title string, content swiftui.View) swiftui.View {
 		),
 		content,
 	).Spacing(12).Padding(12).
-		MaxFrame(-1, 0).
+		FillWidth().
 		BackgroundColor(swiftui.ColorRGBA(0.10, 0.12, 0.15, 0.92)).
 		CornerRadius(18).
 		Shadow(swiftui.ColorRGBA(0, 0, 0, 0.08), 10, 0, 4)

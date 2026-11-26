@@ -21,7 +21,7 @@ func TestApplicationScenes(t *testing.T) {
 		if window.ID != want.id || window.Title != want.title ||
 			window.Width != want.width || window.Height != want.height ||
 			window.Render == nil || !window.RestoreFrame ||
-			window.OpenOnLaunch != nil || window.Resizable != nil {
+			window.HideOnLaunch || window.FixedSize {
 			t.Errorf("unexpected window %d: %+v", i, window)
 		}
 	}

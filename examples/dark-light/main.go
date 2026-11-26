@@ -46,7 +46,7 @@ func lightPalette() swiftui.View {
 				styledRow("tertiary", "Tertiary — low emphasis"),
 				styledRow("quaternary", "Quaternary — minimal"),
 			).Spacing(8).View,
-		).BackgroundStyle("regularMaterial"),
+		).BackgroundStyle(swiftui.BackgroundRegularMaterial),
 		materialCard("Material Backgrounds", 0.95, 0.95, 0.97),
 		colorCard("Semantic Colors — Light", 0.96, 0.96, 0.98),
 	).Spacing(14).View
@@ -64,7 +64,7 @@ func darkPalette() swiftui.View {
 				styledRow("tertiary", "Tertiary — low emphasis"),
 				styledRow("quaternary", "Quaternary — minimal"),
 			).Spacing(8).View,
-		).BackgroundStyle("thinMaterial"),
+		).BackgroundStyle(swiftui.BackgroundThinMaterial),
 		materialCard("Material Backgrounds", 0.15, 0.15, 0.18),
 		colorCard("Semantic Colors — Dark", 0.12, 0.12, 0.14),
 	).Spacing(14).View
@@ -92,19 +92,19 @@ func styledRow(style, description string) swiftui.Viewable {
 }
 
 func styleCard(title string, content swiftui.View) swiftui.View {
-	return swiftui.GroupBox(title, content).MaxFrame(-1, 0)
+	return swiftui.GroupBox(title, content).FillWidth()
 }
 
 func materialCard(title string, bgR, bgG, bgB float64) swiftui.View {
 	materials := []struct {
-		name  string
+		style swiftui.BackgroundStyle
 		label string
 	}{
-		{"regularMaterial", "Regular Material"},
-		{"thinMaterial", "Thin Material"},
-		{"ultraThinMaterial", "Ultra Thin Material"},
-		{"thickMaterial", "Thick Material"},
-		{"windowBackground", "Window Background"},
+		{swiftui.BackgroundRegularMaterial, "Regular Material"},
+		{swiftui.BackgroundThinMaterial, "Thin Material"},
+		{swiftui.BackgroundUltraThinMaterial, "Ultra Thin Material"},
+		{swiftui.BackgroundThickMaterial, "Thick Material"},
+		{swiftui.BackgroundWindow, "Window Background"},
 	}
 	var rows []swiftui.Viewable
 	for _, m := range materials {
@@ -112,14 +112,14 @@ func materialCard(title string, bgR, bgG, bgB float64) swiftui.View {
 			swiftui.Text(m.label).
 				Font(swiftui.FontCallout).
 				Padding(10).
-				MaxFrame(-1, 0).
-				BackgroundStyle(m.name).
+				FillWidth().
+				BackgroundStyle(m.style).
 				CornerRadius(8),
 		)
 	}
 	return swiftui.GroupBox(title,
 		swiftui.VStack(rows...).Spacing(6).Padding(4),
-	).MaxFrame(-1, 0).
+	).FillWidth().
 		BackgroundColor(swiftui.ColorRGBA(bgR, bgG, bgB, 1.0)).
 		CornerRadius(12)
 }
@@ -146,7 +146,7 @@ func colorCard(title string, bgR, bgG, bgB float64) swiftui.View {
 	}
 	return swiftui.GroupBox(title,
 		swiftui.VStack(rows...).Spacing(6).Padding(4),
-	).MaxFrame(-1, 0).
+	).FillWidth().
 		BackgroundColor(swiftui.ColorRGBA(bgR, bgG, bgB, 1.0)).
 		CornerRadius(12)
 }

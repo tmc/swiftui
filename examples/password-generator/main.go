@@ -218,7 +218,6 @@ func main() {
 	}
 	regen()
 
-	lenW := 30.0
 	swiftui.Main(func() {
 		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
 			Title:  "Password Generator",
@@ -240,7 +239,7 @@ func main() {
 					bars[i] = swiftui.RoundedRectangle(3).
 						ForegroundStyle(c).
 						FrameSize(112, 8).
-						MaxFrame(-1, 0)
+						FillWidth()
 				}
 
 				entries := getHistory()
@@ -274,7 +273,7 @@ func main() {
 									Font(swiftui.SystemFont(18)).
 									FontWeight(swiftui.WeightMedium).
 									Monospaced(true).
-									MaxFrame(-1, 0).
+									FillWidth().
 									Padding(8),
 								swiftui.SecureField("Password", password.Binding()),
 								swiftui.HStack(
@@ -291,7 +290,7 @@ func main() {
 									swiftui.Spacer(),
 								).Spacing(12),
 							).Spacing(10).Padding(8),
-						).MaxFrame(-1, 0),
+						).FillWidth(),
 
 						swiftui.Form(
 							swiftui.Section("Length",
@@ -301,7 +300,7 @@ func main() {
 										Font(swiftui.FontBody).
 										FontWeight(swiftui.WeightSemibold).
 										MonospacedDigit().
-										Frame(&lenW, nil, swiftui.AlignTrailing),
+										Frame(swiftui.FrameOptions{Width: 30, Alignment: swiftui.AlignTrailing}),
 								),
 							),
 							swiftui.Section("Character Types",
@@ -351,9 +350,9 @@ func main() {
 										FontWeight(swiftui.WeightMedium),
 								),
 							).Spacing(8).Padding(8),
-						).MaxFrame(-1, 0),
+						).FillWidth(),
 
-						swiftui.GroupBox("History", histView.FrameSize(500, 150)).MaxFrame(-1, 0),
+						swiftui.GroupBox("History", histView.FrameSize(500, 150)).FillWidth(),
 					).Spacing(16).Padding(20),
 				)
 			},

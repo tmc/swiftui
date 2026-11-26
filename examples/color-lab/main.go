@@ -92,7 +92,7 @@ func main() {
 								SecondaryForeground(),
 						).Spacing(8).Padding(4),
 					),
-				).Spacing(12).MaxFrame(-1, 0)
+				).Spacing(12).FillWidth()
 
 				rightColumn := swiftui.VStack(
 					swiftui.GroupBox("Related Colors",
@@ -134,7 +134,7 @@ func main() {
 							).Spacing(8),
 						).Spacing(6),
 					),
-				).Spacing(12).MaxFrame(-1, 0)
+				).Spacing(12).FillWidth()
 
 				return swiftui.ScrollView(
 					swiftui.HStack(leftColumn, rightColumn).Spacing(16).Padding(20),
@@ -289,12 +289,11 @@ func triadic(r, g, b float64) []savedColor {
 }
 
 func colorRow(label string, colors []savedColor) swiftui.View {
-	w := 100.0
 	views := []swiftui.Viewable{
 		swiftui.Text(label).
 			Font(swiftui.FontCaption).
 			FontWeight(swiftui.WeightMedium).
-			Frame(&w, nil, swiftui.AlignLeading),
+			Frame(swiftui.FrameOptions{Width: 100, Alignment: swiftui.AlignLeading}),
 	}
 	for _, c := range colors {
 		views = append(views,

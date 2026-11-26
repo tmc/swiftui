@@ -140,11 +140,11 @@ func (p *benchPresenter) options() ui.View {
 	for i, label := range optionLabels {
 		fields = append(fields, benchV(4,
 			benchRow(ui.Text(label).Font(ui.FontCaption).SecondaryForeground(), ui.Spacer()),
-			ui.TextField(label, p.draft[i].Binding()).MaxFrame(-1, 0),
+			ui.TextField(label, p.draft[i].Binding()).FillWidth(),
 		))
 	}
 	fields = append(fields,
-		ui.SegmentedPicker("View", p.format.Binding(), ui.Text("Dashboard").Tag(0), ui.Text("Text").Tag(1), ui.Text("CSV").Tag(2)).MaxFrame(-1, 0),
+		ui.SegmentedPicker("View", p.format.Binding(), ui.Text("Dashboard").Tag(0), ui.Text("Text").Tag(1), ui.Text("CSV").Tag(2)).FillWidth(),
 		benchH(8, benchButton("Apply", p.apply, ui.ColorRGBA(0.35, 0.65, 1, 0.18)),
 			benchButton("Defaults", p.defaults, ui.ColorRGBA(1, 1, 1, 0.06)), ui.Spacer()),
 	)
@@ -198,7 +198,7 @@ func (p *benchPresenter) render() ui.Viewable {
 		ui.Text("Benchview").Font(ui.FontTitle).FontWeight(ui.WeightBold), ui.Spacer(),
 		benchButton("Reload", p.reload, buttonBackground),
 		benchButton("Options", func() { p.optionsOpen.Update(func(open bool) bool { return !open }) }, buttonBackground),
-	).MaxFrame(-1, 0)
+	).FillWidth()
 	tokens := []ui.Viewable{compactStat("inputs", fmt.Sprint(v.Inputs), 0.58, 0.62, 0.82)}
 	if results := p.results.Get(); results > 0 {
 		tokens = append(tokens, compactStat("live", fmt.Sprint(results), 0.95, 0.6, 0.2))
@@ -233,7 +233,7 @@ func dashboard(v comparisonView, prefs displayPrefs) []ui.Viewable {
 		return []ui.Viewable{ui.GroupBox("Comparison", benchV(8,
 			ui.Text("Waiting for benchmark samples.").Font(ui.FontCallout),
 			ui.Text("Provide one or more files, and use `-` or a pipe to stream stdin into the view.").Font(ui.FontCaption).SecondaryForeground(),
-		).Padding(16)).MaxFrame(-1, 0)}
+		).Padding(16)).FillWidth()}
 	}
 	out := make([]ui.Viewable, 0, len(v.Tables))
 	for _, table := range v.Tables {
@@ -266,7 +266,7 @@ func dashboard(v comparisonView, prefs displayPrefs) []ui.Viewable {
 				items = append(items, ui.Divider(), summaryRow(display))
 			}
 		}
-		out = append(out, ui.GroupBox(tableGroupTitle(display), benchV(6, items...).Padding(10)).MaxFrame(-1, 0))
+		out = append(out, ui.GroupBox(tableGroupTitle(display), benchV(6, items...).Padding(10)).FillWidth())
 	}
 	return out
 }
@@ -312,7 +312,7 @@ func absolutePreview(table tableView) ui.View {
 	}
 	chart = benchmarkPlotStyle(chart, 0.03)
 	height := math.Min(320, math.Max(180, 90+spacing*float64(len(categories))))
-	return chart.Frame(nil, &height, ui.AlignCenter).MaxFrame(-1, 0)
+	return chart.FrameHeight(height).FillWidth()
 }
 
 func compactAxisValue(value float64) string {
@@ -366,8 +366,8 @@ func absoluteMarks(table tableView) ([]ui.CategoryIntervalSeries, []string, ui.C
 			}
 			if len(series) == 1 && shouldAnnotateSingleInput(table, rowIndex) {
 				annotations = append(annotations, ui.ChartIntervalAnnotation{
-					Series: i, Index: len(series[i].Whiskers), Target: ui.ChartAnnotationWhiskerPoint,
-					Text: cell.Value, Placement: ui.ChartAnnotationTrailing, OffsetX: 8, FitPlot: true,
+					Series: i, Index: len(series[i].Whiskers), Target: ui.ChartAnnotationTargetWhiskerPoint,
+					Text: cell.Value, Placement: ui.ChartAnnotationPlacementTrailing, OffsetX: 8, FitPlot: true,
 				})
 			}
 			stat := cell.Stat
@@ -386,7 +386,7 @@ func absoluteAccessibility(table tableView) []ui.ChartIntervalAccessibility {
 				continue
 			}
 			specs = append(specs, ui.ChartIntervalAccessibility{
-				Series: i, Index: indices[i], Target: ui.ChartAnnotationWhiskerPoint,
+				Series: i, Index: indices[i], Target: ui.ChartAnnotationTargetWhiskerPoint,
 				Label: fmt.Sprintf("%s %s", row.Name, table.Configs[i]), Value: cell.Value,
 			})
 			indices[i]++
@@ -405,7 +405,7 @@ func deltaAccessibility(table tableView) []ui.ChartIntervalAccessibility {
 				continue
 			}
 			specs = append(specs, ui.ChartIntervalAccessibility{
-				Series: i - 1, Index: indices[i], Target: ui.ChartAnnotationRange,
+				Series: i - 1, Index: indices[i], Target: ui.ChartAnnotationTargetRange,
 				Label: fmt.Sprintf("%s %s delta", row.Name, table.Configs[i]), Value: formatDeltaPercent(cell.DeltaPct),
 			})
 			indices[i]++
@@ -434,7 +434,7 @@ func deltaPreview(table tableView) ui.View {
 		ChartTopLegend(4)
 	return benchV(6,
 		benchRow(ui.Text("Delta vs baseline").Font(ui.FontCaption).FontWeight(ui.WeightSemibold).SecondaryForeground(), ui.Spacer()),
-		benchmarkPlotStyle(chart, 0.02).Frame(nil, &height, ui.AlignCenter).MaxFrame(-1, 0),
+		benchmarkPlotStyle(chart, 0.02).FrameHeight(height).FillWidth(),
 	)
 }
 
@@ -462,14 +462,14 @@ func deltaMarks(table tableView) ([]ui.CategoryIntervalSeries, []string, []ui.Ch
 			cell := row.Cells[i+1]
 			maxAbs = math.Max(maxAbs, math.Abs(cell.DeltaPct))
 			start, end := 0.0, cell.DeltaPct
-			placement, offset := ui.ChartAnnotationTrailing, 8.0
+			placement, offset := ui.ChartAnnotationPlacementTrailing, 8.0
 			if cell.DeltaPct < 0 {
 				start, end = cell.DeltaPct, 0
-				placement, offset = ui.ChartAnnotationLeading, -8
+				placement, offset = ui.ChartAnnotationPlacementLeading, -8
 			}
 			if shouldAnnotateDelta(table, cell) {
 				annotations = append(annotations, ui.ChartIntervalAnnotation{
-					Series: i, Index: len(series[i].Ranges), Target: ui.ChartAnnotationRange,
+					Series: i, Index: len(series[i].Ranges), Target: ui.ChartAnnotationTargetRange,
 					Text: formatDeltaPercent(cell.DeltaPct), Placement: placement, OffsetX: offset, FitPlot: true,
 				})
 			}

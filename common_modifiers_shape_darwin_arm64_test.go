@@ -19,7 +19,7 @@ func TestCommonRoundedRectangle(t *testing.T) {
 	runOnMain(t, func() error {
 		last := 0
 		for _, radius := range []float64{0, 8, 12} {
-			if err := ui.RenderPNG(path, ui.RoundedRectangle(radius).ForegroundColor(ui.ColorRed), 36, 24, 1); err != nil {
+			if err := ui.RenderPNG(path, ui.RoundedRectangle(radius).ForegroundStyle(ui.ColorRed), 36, 24, 1); err != nil {
 				return err
 			}
 			data, err := os.ReadFile(path)

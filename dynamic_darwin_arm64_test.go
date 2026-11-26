@@ -211,7 +211,7 @@ func TestAnimatedDynamicViewByValue(t *testing.T) {
 			number int
 			halo   float64
 		}{{1, 1.04}, {0, 1}} {
-			err := host.WithAnimation(ui.EaseInOut(), func() {
+			err := host.WithAnimation(ui.AnimationEaseInOut, func() {
 				intValue.Set(step.number)
 				doubleValue.Set(step.halo)
 			})

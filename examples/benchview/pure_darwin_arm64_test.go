@@ -91,7 +91,7 @@ func TestPureChartAnnotationPlans(t *testing.T) {
 		t.Fatalf("marks = %v, annotations = %v", series, abs)
 	}
 	for i, label := range abs {
-		want := ui.ChartIntervalAnnotation{Index: i, Target: ui.ChartAnnotationWhiskerPoint, Text: value.Value, Placement: ui.ChartAnnotationTrailing, OffsetX: 8, FitPlot: true}
+		want := ui.ChartIntervalAnnotation{Index: i, Target: ui.ChartAnnotationTargetWhiskerPoint, Text: value.Value, Placement: ui.ChartAnnotationPlacementTrailing, OffsetX: 8, FitPlot: true}
 		if label != want {
 			t.Fatalf("absolute annotation %d = %+v, want %+v", i, label, want)
 		}
@@ -117,8 +117,8 @@ func TestPureChartAnnotationPlans(t *testing.T) {
 		label ui.ChartIntervalAnnotation
 		rng   ui.CategoryRange
 	}{
-		{ui.ChartIntervalAnnotation{Series: 1, Index: 0, Target: ui.ChartAnnotationRange, Text: formatDeltaPercent(90), Placement: ui.ChartAnnotationTrailing, OffsetX: 8, FitPlot: true}, ui.CategoryRange{Category: "A", Start: 0, End: 90}},
-		{ui.ChartIntervalAnnotation{Series: 0, Index: 1, Target: ui.ChartAnnotationRange, Text: formatDeltaPercent(-60), Placement: ui.ChartAnnotationLeading, OffsetX: -8, FitPlot: true}, ui.CategoryRange{Category: "B", Start: -60, End: 0}},
+		{ui.ChartIntervalAnnotation{Series: 1, Index: 0, Target: ui.ChartAnnotationTargetRange, Text: formatDeltaPercent(90), Placement: ui.ChartAnnotationPlacementTrailing, OffsetX: 8, FitPlot: true}, ui.CategoryRange{Category: "A", Start: 0, End: 90}},
+		{ui.ChartIntervalAnnotation{Series: 0, Index: 1, Target: ui.ChartAnnotationTargetRange, Text: formatDeltaPercent(-60), Placement: ui.ChartAnnotationPlacementLeading, OffsetX: -8, FitPlot: true}, ui.CategoryRange{Category: "B", Start: -60, End: 0}},
 	} {
 		if labels[i] != want.label || ranges[want.label.Series].Ranges[want.label.Index] != want.rng {
 			t.Fatalf("delta annotation %d = %+v in %v, want %+v", i, labels[i], ranges, want)

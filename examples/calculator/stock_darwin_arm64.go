@@ -37,20 +37,20 @@ func run() error {
 		return ui.Button(label, func() { c.inputDigit(label) }).
 			ControlSize(ui.ControlSizeLarge).
 			ButtonStyle(ui.ButtonStyleBordered).
-			MaxFrame(-1, 0)
+			FillWidth()
 	}
 	opBtn := func(label string) ui.View {
 		return ui.Button(label, func() { c.inputOp(label) }).
 			ControlSize(ui.ControlSizeLarge).
 			ButtonStyle(ui.ButtonStyleBorderedProminent).
-			MaxFrame(-1, 0)
+			FillWidth()
 	}
 	funcBtn := func(label string, action func()) ui.View {
 		return ui.Button(label, action).
 			ControlSize(ui.ControlSizeLarge).
 			ButtonStyle(ui.ButtonStyleBordered).
 			SecondaryForeground().
-			MaxFrame(-1, 0)
+			FillWidth()
 	}
 	return ui.Run(ui.App{Windows: []ui.WindowConfig{{
 		Title:  "Calculator",
@@ -71,7 +71,7 @@ func run() error {
 							SecondaryForeground(),
 						ui.Spacer(),
 					),
-				).Spacing(4).View.MaxFrame(-1, 0),
+				).Spacing(4).View.FillWidth(),
 			),
 
 			ui.VStack(
@@ -89,7 +89,7 @@ func run() error {
 						MonospacedDigit(),
 				),
 			).Spacing(8).View.Padding(16).
-				BackgroundStyle("regularMaterial").
+				BackgroundStyle(ui.BackgroundRegularMaterial).
 				CornerRadius(18),
 
 			ui.VStack(
@@ -116,12 +116,12 @@ func run() error {
 					ui.Button(".", func() { c.inputDot() }).
 						ControlSize(ui.ControlSizeLarge).
 						ButtonStyle(ui.ButtonStyleBordered).
-						MaxFrame(-1, 0),
+						FillWidth(),
 					ui.Button("=", func() { c.evaluate() }).
 						ControlSize(ui.ControlSizeLarge).
 						ButtonStyle(ui.ButtonStyleBorderedProminent).
 						Tint(ui.ColorRGBA(0.2, 0.6, 1.0, 1.0)).
-						MaxFrame(-1, 0),
+						FillWidth(),
 				).Spacing(8),
 			).Spacing(8),
 		).Spacing(14).View.Padding(18).MinFrame(320, 450),

@@ -172,7 +172,7 @@ func main() {
 			swiftui.Spacer(),
 		).Padding(16),
 		swiftui.Divider(),
-		swiftui.HStack(cols...).Spacing(12).Padding(12).MaxFrame(-1, -1),
+		swiftui.HStack(cols...).Spacing(12).Padding(12).FillSize(),
 		swiftui.Divider(),
 		statsView,
 	).Sheet(sheetPresented.Binding(), sheetContent)
@@ -235,7 +235,7 @@ func buildColumn(col int, hc [3]float64, versions [3]*swiftui.State[int], sheetC
 	return swiftui.VStack(
 		header,
 		cardList,
-	).MaxFrame(-1, -1)
+	).FillSize()
 }
 
 func buildCard(card Card, col, idx int, versions [3]*swiftui.State[int], bumpStats func()) swiftui.View {

@@ -46,7 +46,7 @@ func (t *timer) start() {
 			case <-stop:
 				return
 			case <-ticker.C:
-				if err := ui.WithWindowAnimation(windowID, ui.EaseInOut(), func() {
+				if err := ui.WithWindowAnimation(windowID, ui.AnimationEaseInOut, func() {
 					t.tick(stop)
 				}); err != nil {
 					return
@@ -79,7 +79,7 @@ func (t *timer) halt() {
 
 func (t *timer) reset() {
 	// Reset remains available before the application has created its window.
-	if err := ui.WithWindowAnimation(windowID, ui.EaseInOut(), t.clear); err != nil {
+	if err := ui.WithWindowAnimation(windowID, ui.AnimationEaseInOut, t.clear); err != nil {
 		t.clear()
 	}
 }
@@ -123,7 +123,7 @@ func (t *timer) render() ui.Viewable {
 				left(ui.Text("Timer").Font(ui.FontTitle3).FontWeight(ui.WeightBold)),
 				left(ui.Text("A one-minute reactive timer driven by a Go ticker.").
 					Font(ui.FontCaption).SecondaryForeground()),
-			).MaxFrame(-1, 0),
+			).FillWidth(),
 			ui.Label(status, "circle.fill").Font(ui.FontCaption).ForegroundStyle(statusColor),
 		),
 		vStack(10,
@@ -134,7 +134,7 @@ func (t *timer) render() ui.Viewable {
 			),
 			ui.ProgressViewValue(float64(state.elapsed)/60, 1).Tint(ui.ColorRGB(0.2, 0.6, 1)),
 			ui.Text(hint).Font(ui.FontCaption).SecondaryForeground(),
-		).Padding(16).RegularMaterialBackground().CornerRadius(18),
+		).Padding(16).BackgroundStyle(ui.BackgroundRegularMaterial).CornerRadius(18),
 		hStack(12,
 			timerStatCard("Target", "60s"),
 			timerStatCard("Remaining", fmt.Sprintf("%ds", max(0, 60-state.elapsed))),
@@ -150,7 +150,7 @@ func timerStatCard(label, value string) ui.View {
 	return vStack(4,
 		left(ui.Text(label).Font(ui.FontCaption).SecondaryForeground()),
 		left(ui.Text(value).Font(ui.FontCallout).FontWeight(ui.WeightSemibold).MonospacedDigit()),
-	).Padding(12).RegularMaterialBackground().CornerRadius(14)
+	).Padding(12).BackgroundStyle(ui.BackgroundRegularMaterial).CornerRadius(14)
 }
 
 func left(view ui.Viewable) ui.View {

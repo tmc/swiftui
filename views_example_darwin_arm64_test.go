@@ -18,7 +18,7 @@ func Example() {
 		return ui.VStack(
 			ui.Textf("Counter: %d", n).
 				Font(ui.FontHeadline).
-				ForegroundColor(ui.ColorPrimary),
+				ForegroundStyle(ui.ColorPrimary),
 			ui.HStack(
 				ui.Button("Decrement", func() { count.Update(func(v int) int { return v - 1 }) }),
 				ui.Button("Increment", func() { count.Update(func(v int) int { return v + 1 }) }),

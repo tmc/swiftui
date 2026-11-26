@@ -70,13 +70,13 @@ func main() {
 								circleGauge("Sys", sysPct, "cpu", 0.3, 0.7, 1.0),
 								circleGauge("GC", gcPct, "arrow.triangle.2.circlepath", 0.3, 0.8, 0.4),
 							).Spacing(24).Padding(12),
-						).MaxFrame(-1, 0),
+						).FillWidth(),
 						swiftui.GroupBox("Memory",
 							swiftui.VStack(
 								metricRow("Heap Alloc", "memorychip.fill", heapMB.Get(), "MB", 256),
 								metricRow("Sys Memory", "cpu", sysMB.Get(), "MB", 256),
 							).Spacing(12).Padding(8),
-						).MaxFrame(-1, 0),
+						).FillWidth(),
 						swiftui.GroupBox("Scheduling",
 							swiftui.VStack(
 								swiftui.HStack(
@@ -107,7 +107,7 @@ func main() {
 										MonospacedDigit(),
 								),
 							).Spacing(12).Padding(8),
-						).MaxFrame(-1, 0),
+						).FillWidth(),
 						swiftui.HStack(
 							swiftui.Spacer(),
 							swiftui.Button("Force GC", func() {
@@ -137,12 +137,11 @@ func clamp(v float64) float64 {
 
 func gaugeView(label string, v int, r, g, b float64) swiftui.View {
 	pct := clamp(float64(v) / 50.0)
-	w := 64.0
 	return swiftui.VStack(
 		swiftui.VStack(
-			swiftui.Gauge(pct, label).
+			swiftui.Gauge(label, pct).
 				Tint(swiftui.ColorRGBA(r, g, b, 1.0)).
-				Frame(&w, nil, swiftui.AlignCenter).
+				FrameWidth(64).
 				AccessibilityHidden(true),
 			swiftui.Textf("%d", v).
 				Font(swiftui.FontTitle2).
@@ -159,11 +158,10 @@ func gaugeView(label string, v int, r, g, b float64) swiftui.View {
 }
 
 func circleGauge(label string, pct *swiftui.State[float64], icon string, r, g, b float64) swiftui.View {
-	w := 64.0
 	return swiftui.VStack(
-		swiftui.FloatGauge(label, pct, 0, 1).
+		swiftui.GaugeRange(label, pct, 0, 1).
 			Tint(swiftui.ColorRGBA(r, g, b, 1.0)).
-			Frame(&w, nil, swiftui.AlignCenter).
+			FrameWidth(64).
 			AccessibilityHidden(true),
 		swiftui.ImageSystem(icon).
 			ForegroundStyle(swiftui.ColorRGBA(r, g, b, 1.0)).
@@ -178,17 +176,15 @@ func circleGauge(label string, pct *swiftui.State[float64], icon string, r, g, b
 }
 
 func metricRow(label, icon string, value float64, unit string, total float64) swiftui.View {
-	iconW := 16.0
-	labelW := 90.0
 	return swiftui.HStack(
 		swiftui.ImageSystem(icon).
 			SecondaryForeground().
 			ImageScale(swiftui.ImageScaleSmall).
-			Frame(&iconW, nil, swiftui.AlignCenter).
+			FrameWidth(16).
 			AccessibilityHidden(true),
 		swiftui.Text(label).
 			Font(swiftui.FontBody).
-			Frame(&labelW, nil, swiftui.AlignLeading),
+			Frame(swiftui.FrameOptions{Width: 90, Alignment: swiftui.AlignLeading}),
 		swiftui.ProgressViewValue(value, total).
 			Tint(swiftui.ColorRGBA(0.35, 0.65, 1.0, 1.0)),
 	).AccessibilityLabel(label).

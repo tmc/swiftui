@@ -31,7 +31,7 @@ func showcaseScreen(title, summary string, badges []string, sections ...ui.Viewa
 		Shadow(ui.ColorRGBA(0, 0, 0, 0.18), 16, 0, 8)
 
 	children := append([]ui.Viewable{header}, sections...)
-	return ui.ScrollView(ui.VStack(children...).Spacing(18).Padding(20)).BackgroundStyle("windowBackground")
+	return ui.ScrollView(ui.VStack(children...).Spacing(18).Padding(20)).BackgroundStyle(ui.BackgroundWindow)
 }
 
 func highlightsSection(title, summary string, cards ...ui.Viewable) ui.View {
@@ -49,7 +49,7 @@ func highlightsCapabilities(badges []string) ui.View {
 		items := make([]ui.Viewable, 0, n+1)
 		for _, badge := range badges[:n] {
 			items = append(items, ui.Text(badge).Font(ui.FontCaption2).FontWeight(ui.WeightSemibold).
-				ForegroundColor(ui.ColorRGB(0.93, 0.95, 0.98)).Padding(7).
+				ForegroundStyle(ui.ColorRGB(0.93, 0.95, 0.98)).Padding(7).
 				BackgroundRoundedRect(ui.ColorRGBA(0.16, 0.20, 0.26, 0.92), 10))
 		}
 		badges = badges[n:]
@@ -63,7 +63,7 @@ func highlightsStat(title, value string) ui.View {
 	return ui.VStack(
 		ui.HStack(ui.Text(title).Font(ui.FontCaption2).TertiaryForeground(), ui.Spacer()),
 		ui.HStack(ui.Text(value).Font(ui.FontCallout).FontWeight(ui.WeightSemibold).LineLimit(0), ui.Spacer()),
-	).Spacing(4).Padding(10).MaxFrame(-1, 0).
+	).Spacing(4).Padding(10).FillWidth().
 		BackgroundRoundedRect(ui.ColorRGBA(0.12, 0.16, 0.22, 0.92), 12).
 		Border(ui.ColorRGBA(0.82, 0.86, 0.92, 0.08), 1)
 }
@@ -74,7 +74,7 @@ func showcaseCoverageBand(title string, lines ...string) ui.View {
 	}
 	for _, text := range lines {
 		items = append(items, ui.HStack(
-			ui.ImageSystem("checkmark.circle.fill").ForegroundColor(ui.ColorRGB(0.23, 0.71, 0.37)),
+			ui.ImageSystem("checkmark.circle.fill").ForegroundStyle(ui.ColorRGB(0.23, 0.71, 0.37)),
 			ui.Text(text).Font(ui.FontCaption).SecondaryForeground().LineLimit(0),
 			ui.Spacer(),
 		))

@@ -49,7 +49,7 @@ func main() {
 							transitionDemo("Scale", swiftui.TransitionScale, scaleScene, animate),
 							transitionDemo("Push", swiftui.TransitionPush, pushScene, animate),
 						).Spacing(12).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 
 					swiftui.GroupBox("Animated Progress",
 						swiftui.VStack(
@@ -58,14 +58,14 @@ func main() {
 									Tint(swiftui.ColorRGBA(0.35, 0.65, 1.0, 1.0))
 							}),
 							swiftui.HStack(
-								swiftui.Button("0%", func() { animate(swiftui.EaseInOut(), func() { progress.Set(0.0) }) }).ButtonStyle(swiftui.ButtonStyleBordered),
-								swiftui.Button("25%", func() { animate(swiftui.EaseInOut(), func() { progress.Set(0.25) }) }).ButtonStyle(swiftui.ButtonStyleBordered),
-								swiftui.Button("50%", func() { animate(swiftui.EaseInOut(), func() { progress.Set(0.5) }) }).ButtonStyle(swiftui.ButtonStyleBordered),
-								swiftui.Button("75%", func() { animate(swiftui.EaseInOut(), func() { progress.Set(0.75) }) }).ButtonStyle(swiftui.ButtonStyleBordered),
-								swiftui.Button("100%", func() { animate(swiftui.EaseInOut(), func() { progress.Set(1.0) }) }).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
+								swiftui.Button("0%", func() { animate(swiftui.AnimationEaseInOut, func() { progress.Set(0.0) }) }).ButtonStyle(swiftui.ButtonStyleBordered),
+								swiftui.Button("25%", func() { animate(swiftui.AnimationEaseInOut, func() { progress.Set(0.25) }) }).ButtonStyle(swiftui.ButtonStyleBordered),
+								swiftui.Button("50%", func() { animate(swiftui.AnimationEaseInOut, func() { progress.Set(0.5) }) }).ButtonStyle(swiftui.ButtonStyleBordered),
+								swiftui.Button("75%", func() { animate(swiftui.AnimationEaseInOut, func() { progress.Set(0.75) }) }).ButtonStyle(swiftui.ButtonStyleBordered),
+								swiftui.Button("100%", func() { animate(swiftui.AnimationEaseInOut, func() { progress.Set(1.0) }) }).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
 							).Spacing(8),
 						).Spacing(12).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 
 					swiftui.GroupBox("Animation Curves",
 						swiftui.VStack(
@@ -74,14 +74,14 @@ func main() {
 								SecondaryForeground(),
 							swiftui.AnimatedDynamicViewByValue(curveScene, swiftui.TransitionScale, curveView),
 							swiftui.HStack(
-								curveButton("Ease In-Out", curveScene, swiftui.EaseInOut(), animate),
-								curveButton("Ease In", curveScene, swiftui.EaseIn(), animate),
-								curveButton("Ease Out", curveScene, swiftui.EaseOut(), animate),
-								curveButton("Spring", curveScene, swiftui.SpringAnimation(), animate),
-								curveButton("Bouncy", curveScene, swiftui.BouncyAnimation(), animate),
+								curveButton("Ease In-Out", curveScene, swiftui.AnimationEaseInOut, animate),
+								curveButton("Ease In", curveScene, swiftui.AnimationEaseIn, animate),
+								curveButton("Ease Out", curveScene, swiftui.AnimationEaseOut, animate),
+								curveButton("Spring", curveScene, swiftui.AnimationSpring, animate),
+								curveButton("Bouncy", curveScene, swiftui.AnimationBouncy, animate),
 							).Spacing(6),
 						).Spacing(12).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 
 					swiftui.GroupBox("Transform Presets",
 						swiftui.VStack(
@@ -97,7 +97,7 @@ func main() {
 								sceneButton("Burst", transformScene, 4, animate),
 							).Spacing(6),
 						).Spacing(12).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 
 					swiftui.GroupBox("Layered Cards",
 						swiftui.VStack(
@@ -112,7 +112,7 @@ func main() {
 								sceneButton("Spotlight", stackScene, 3, animate),
 							).Spacing(6),
 						).Spacing(12).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 
 					swiftui.GroupBox("Live Banners",
 						swiftui.VStack(
@@ -127,14 +127,14 @@ func main() {
 								sceneButton("Offline", bannerScene, 3, animate),
 							).Spacing(6),
 						).Spacing(12).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 
 					swiftui.GroupBox("Scene Cycling",
 						swiftui.VStack(
 							swiftui.AnimatedDynamicViewByValue(sceneCycle, swiftui.TransitionMove, sceneView),
 							swiftui.HStack(
 								swiftui.Button("Previous", func() {
-									animate(swiftui.EaseInOut(), func() { sceneCycle.Update(func(v int) int { return v - 1 }) })
+									animate(swiftui.AnimationEaseInOut, func() { sceneCycle.Update(func(v int) int { return v - 1 }) })
 								}).ButtonStyle(swiftui.ButtonStyleBordered),
 								swiftui.Spacer(),
 								swiftui.DynamicView(sceneCycle, func(v int) swiftui.View {
@@ -142,11 +142,11 @@ func main() {
 								}),
 								swiftui.Spacer(),
 								swiftui.Button("Next", func() {
-									animate(swiftui.EaseInOut(), func() { sceneCycle.Update(func(v int) int { return v + 1 }) })
+									animate(swiftui.AnimationEaseInOut, func() { sceneCycle.Update(func(v int) int { return v + 1 }) })
 								}).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
 							),
 						).Spacing(12).Padding(8),
-					).MaxFrame(-1, 0),
+					).FillWidth(),
 				).Spacing(20).Padding(24),
 			).View,
 		}}}); err != nil {
@@ -156,7 +156,6 @@ func main() {
 }
 
 func transitionDemo(label string, transition swiftui.Transition, state *swiftui.State[int], animate func(swiftui.Animation, func())) swiftui.View {
-	labelW := 70.0
 	preview := swiftui.ZStack(
 		swiftui.RoundedRectangle(8).
 			ForegroundStyle(swiftui.ColorRGBA(1.0, 1.0, 1.0, 0.08)).
@@ -179,17 +178,17 @@ func transitionDemo(label string, transition swiftui.Transition, state *swiftui.
 		swiftui.Text(label).
 			Font(swiftui.FontBody).
 			FontWeight(swiftui.WeightMedium).
-			Frame(&labelW, nil, swiftui.AlignLeading),
+			Frame(swiftui.FrameOptions{Width: 70, Alignment: swiftui.AlignLeading}),
 		preview,
 		swiftui.Button("Cycle", func() {
-			animate(swiftui.EaseInOut(), func() { state.Update(func(v int) int { return v + 1 }) })
+			animate(swiftui.AnimationEaseInOut, func() { state.Update(func(v int) int { return v + 1 }) })
 		}).ButtonStyle(swiftui.ButtonStyleBordered),
 	).View
 }
 
 func sceneButton(label string, state *swiftui.State[int], idx int, animate func(swiftui.Animation, func())) swiftui.View {
 	return swiftui.Button(label, func() {
-		animate(swiftui.EaseInOut(), func() { state.Set(idx) })
+		animate(swiftui.AnimationEaseInOut, func() { state.Set(idx) })
 	}).ButtonStyle(swiftui.ButtonStyleBordered)
 }
 
@@ -227,7 +226,7 @@ func curveView(v int) swiftui.View {
 		BackgroundColor(swiftui.ColorRGBA(0.12, 0.15, 0.20, 0.96)).
 		CornerRadius(18).
 		Overlay(swiftui.RoundedRectangleStroke(18, swiftui.ColorRGBA(p.r, p.g, p.b, 0.30), 1.2)).
-		MaxFrame(-1, 0)
+		FillWidth()
 }
 
 func transformView(v int) swiftui.View {
@@ -269,7 +268,7 @@ func transformView(v int) swiftui.View {
 		Offset(p.x, p.y).
 		Opacity(p.opacity).
 		Shadow(swiftui.ColorRGBA(0, 0, 0, 0.24), p.shadow, 0, 10).
-		MaxFrame(-1, 0)
+		FillWidth()
 }
 
 func stackView(v int) swiftui.View {
@@ -321,7 +320,7 @@ func stackView(v int) swiftui.View {
 			ZIndex(p.z)
 		layers = append(layers, card)
 	}
-	return swiftui.ZStack(layers...).FrameSize(360, 190).MaxFrame(-1, 0)
+	return swiftui.ZStack(layers...).FrameSize(360, 190).FillWidth()
 }
 
 func bannerView(v int) swiftui.View {
@@ -361,7 +360,7 @@ func bannerView(v int) swiftui.View {
 		CornerRadius(18).
 		Overlay(swiftui.RoundedRectangleStroke(18, swiftui.ColorRGBA(b.r, b.g, b.b, 0.30), 1.2)).
 		Shadow(swiftui.ColorRGBA(0, 0, 0, 0.14), 12, 0, 6).
-		MaxFrame(-1, 0)
+		FillWidth()
 }
 
 func sceneView(v int) swiftui.View {
@@ -383,7 +382,7 @@ func sceneView(v int) swiftui.View {
 		swiftui.Text(fmt.Sprintf("Scene %d", idx+1)).Font(swiftui.FontCaption).SecondaryForeground(),
 	).Padding(20).
 		FrameSize(220, 120).
-		MaxFrame(-1, 0)
+		FillWidth()
 }
 
 func abs(x int) int {
