@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"unsafe"
 
-	"github.com/tmc/swiftgo/swiftstring"
 	"github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/viewcore"
 )
 
 // Empty returns a View that renders SwiftUI.EmptyView.
@@ -516,100 +516,16 @@ func (a Alignment) materialize(s *Scope) (*swiftuibind.Alignment, error) {
 // materializeComparable boxes any Go comparable value into a Swift Hashable
 // (and therefore Equatable) runtime value tracked by s.
 func materializeComparable(s *Scope, v any) (swiftValue, error) {
-	slib := s.lib.SwiftLibrary()
-	switch x := v.(type) {
-	case swiftuibind.Hashable:
-		return swiftValue{x.SwiftValue()}, nil
-	case int:
-		return boxSwiftInt(s, int64(x))
-	case int64:
-		return boxSwiftInt(s, x)
-	case int32:
-		return boxSwiftInt(s, int64(x))
-	case uint:
-		return boxSwiftInt(s, int64(x))
-	case uint64:
-		return boxSwiftInt(s, int64(x))
-	case uint32:
-		return boxSwiftInt(s, int64(x))
-	case bool:
-		typ, err := slib.TypeByMangledName("Sb")
-		if err != nil {
-			return swiftValue{}, err
-		}
-		val, err := slib.NewValue(typ, func(dst unsafe.Pointer) error {
-			if x {
-				*(*byte)(dst) = 1
-			} else {
-				*(*byte)(dst) = 0
-			}
-			return nil
-		})
-		if err != nil {
-			return swiftValue{}, err
-		}
-		s.Track(val)
-		return swiftValue{val}, nil
-	case float64:
-		typ, err := slib.TypeByMangledName("Sd")
-		if err != nil {
-			return swiftValue{}, err
-		}
-		val, err := slib.NewValue(typ, func(dst unsafe.Pointer) error {
-			*(*float64)(dst) = x
-			return nil
-		})
-		if err != nil {
-			return swiftValue{}, err
-		}
-		s.Track(val)
-		return swiftValue{val}, nil
-	case string:
-		return boxSwiftString(s, x)
-	default:
-		return boxSwiftString(s, fmt.Sprintf("%T:%v", v, v))
-	}
+	sv, err := viewcore.MaterializeComparable(s.coreScope(), v)
+	return swiftValue{sv.Value}, err
 }
 
 func boxSwiftInt(s *Scope, n int64) (swiftValue, error) {
-	slib := s.lib.SwiftLibrary()
-	typ, err := slib.TypeByMangledName("Si")
-	if err != nil {
-		return swiftValue{}, err
-	}
-	val, err := slib.NewValue(typ, func(dst unsafe.Pointer) error {
-		*(*int64)(dst) = n
-		return nil
-	})
-	if err != nil {
-		return swiftValue{}, err
-	}
-	s.Track(val)
-	return swiftValue{val}, nil
+	sv, err := viewcore.BoxSwiftInt(s.coreScope(), n)
+	return swiftValue{sv.Value}, err
 }
 
 func boxSwiftString(s *Scope, str string) (swiftValue, error) {
-	slib := s.lib.SwiftLibrary()
-	typ, err := slib.TypeByMangledName("SS")
-	if err != nil {
-		return swiftValue{}, err
-	}
-	ss, err := swiftstring.FromUTF8(str)
-	if err != nil {
-		return swiftValue{}, err
-	}
-	val, err := slib.NewValue(typ, func(dst unsafe.Pointer) error {
-		words := (*[2]uintptr)(dst)
-		words[0] = uintptr(ss.CountAndFlags)
-		words[1] = ss.Object
-		return nil
-	})
-	if err != nil {
-		_ = ss.Release()
-		return swiftValue{}, err
-	}
-	// Ownership of ss's retain count has transferred into val, whose VWT
-	// destroy witness releases it when s.Close() runs.
-	s.Track(val)
-	return swiftValue{val}, nil
+	sv, err := viewcore.BoxSwiftString(s.coreScope(), str)
+	return swiftValue{sv.Value}, err
 }

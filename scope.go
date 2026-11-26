@@ -8,6 +8,7 @@ import (
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
 	"github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/viewcore"
 )
 
 // Scope is a per-render arena owned by a [GoView] body evaluation.
@@ -18,20 +19,37 @@ import (
 // [*swiftui.Button] action) are owned by Swift ARC, not the scope: closing a
 // tracked value releases only what Swift never took.
 type Scope struct {
-	lib     *swiftuibind.Library
-	closers []io.Closer
+	lib  *swiftuibind.Library
+	core *viewcore.Scope
+}
+
+func (s *Scope) coreScope() *viewcore.Scope {
+	if s == nil {
+		return nil
+	}
+	if s.core == nil && s.lib != nil {
+		s.core = viewcore.NewScope(s.lib)
+	}
+	return s.core
+}
+
+func scopeFromCore(core *viewcore.Scope) *Scope {
+	if core == nil {
+		return nil
+	}
+	return &Scope{lib: core.Lib(), core: core}
 }
 
 func (s *Scope) valueError() error {
-	if err := s.lib.Err(); err != nil {
-		return err
+	if s == nil {
+		return swiftgo.ErrClosed
 	}
-	return swiftgo.ErrClosed
+	return s.coreScope().ValueError()
 }
 
 // newScope creates a standalone render scope bound to lib.
 func newScope(lib *swiftuibind.Library) *Scope {
-	return &Scope{lib: lib}
+	return &Scope{lib: lib, core: viewcore.NewScope(lib)}
 }
 
 // library returns the underlying SwiftUI library handle for this scope.
@@ -48,23 +66,16 @@ func (s *Scope) Track(c io.Closer) {
 	if s == nil || c == nil {
 		return
 	}
-	s.closers = append(s.closers, c)
+	s.coreScope().Track(c)
 }
 
 // Close closes all tracked values in LIFO order and returns the first error.
 // Close is idempotent.
 func (s *Scope) Close() error {
-	if s == nil {
+	if s == nil || s.core == nil {
 		return nil
 	}
-	var firstErr error
-	for i := len(s.closers) - 1; i >= 0; i-- {
-		if err := s.closers[i].Close(); err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
-	s.closers = nil
-	return firstErr
+	return s.core.Close()
 }
 
 // swiftValue adapts a raw *swiftgo.Value to swiftui.View / swiftui.SwiftValue
@@ -76,12 +87,5 @@ type swiftValue struct {
 func (v swiftValue) SwiftValue() *swiftgo.Value { return v.Value }
 
 func (v swiftValue) SwiftType() (swiftruntime.Type, error) {
-	if v.Value == nil {
-		return swiftruntime.Type{}, swiftgo.ErrClosed
-	}
-	typ := v.Value.Type()
-	if !typ.Valid() {
-		return swiftruntime.Type{}, swiftgo.ErrClosed
-	}
-	return typ, nil
+	return viewcore.SwiftValue{Value: v.Value}.SwiftType()
 }
