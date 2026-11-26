@@ -1,4 +1,4 @@
-github.com/ebitengine/purego v0.10.2 h1:W809HbnvzAxgdm+aOvlSekrM16wGCdT/e76+9tS7gzE=
-github.com/ebitengine/purego v0.10.2/go.mod h1:iIjxzd6CiRiOG0UyXP+V1+jWqUXVjPKLAI0mRfJZTmQ=
-github.com/tmc/swiftgo v0.2.0 h1:ZKgL8FlhQL9ILYW3SVIAvVzwDVc3/MGT7Amg4boc3KE=
-github.com/tmc/swiftgo v0.2.0/go.mod h1:BHE8EwJbXfdrHEdPKkjYCNgJ15sGQdoR8l7piUc8i70=
+github.com/ebitengine/purego v0.11.3 h1:OB+JLpdm7ioymhyA+6s5kbb/uOuYycAgL8NNTFc5MLg=
+github.com/ebitengine/purego v0.11.3/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
+github.com/tmc/swiftgo v0.1.0 h1:OwTfZu5ZNgUgVoaIeqXVJA50h+UBMHhKNriTW82WbOw=
+github.com/tmc/swiftgo v0.1.0/go.mod h1:QrgxxbFvvtz9fTZhIc7C+b2N328IbilUn7Q4fnLbqZI=
