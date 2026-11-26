@@ -4,40 +4,35 @@ package swiftui
 
 import "github.com/tmc/swiftui/internal/swiftuibind"
 
-// EaseInOut returns SwiftUI's standard ease-in-out curve.
-func EaseInOut() Animation {
-	return animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
+// Standard SwiftUI animation presets.
+var (
+	// AnimationDefault is SwiftUI's default animation curve.
+	AnimationDefault = Animation{}
+	// AnimationNone disables animations when passed to [View.AnimationValue] or [WithAnimation].
+	AnimationNone = Animation{build: func(*Scope) (*swiftuibind.Animation, error) {
+		return nil, nil
+	}}
+	// AnimationEaseInOut is SwiftUI's standard ease-in-out curve.
+	AnimationEaseInOut = animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
 		return s.lib.Animation().EaseInOut(), nil
 	})
-}
-
-// EaseIn returns SwiftUI's standard ease-in curve.
-func EaseIn() Animation {
-	return animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
+	// AnimationEaseIn is SwiftUI's standard ease-in curve.
+	AnimationEaseIn = animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
 		return s.lib.Animation().EaseIn(), nil
 	})
-}
-
-// EaseOut returns SwiftUI's standard ease-out curve.
-func EaseOut() Animation {
-	return animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
+	// AnimationEaseOut is SwiftUI's standard ease-out curve.
+	AnimationEaseOut = animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
 		return s.lib.Animation().EaseOut(), nil
 	})
-}
-
-// SpringAnimation returns SwiftUI's standard spring curve.
-func SpringAnimation() Animation {
-	return animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
+	// AnimationSpring is SwiftUI's standard spring curve.
+	AnimationSpring = animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
 		return s.lib.Animation().SpringDefault()
 	})
-}
-
-// BouncyAnimation returns SwiftUI's standard bouncy curve.
-func BouncyAnimation() Animation {
-	return animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
+	// AnimationBouncy is SwiftUI's standard bouncy curve.
+	AnimationBouncy = animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
 		return s.lib.Animation().BouncyDefault()
 	})
-}
+)
 
 func animationPreset(build func(*Scope) (*swiftuibind.Animation, error)) Animation {
 	return Animation{build: func(s *Scope) (*swiftuibind.Animation, error) {

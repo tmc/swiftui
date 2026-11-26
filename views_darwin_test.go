@@ -150,7 +150,7 @@ func TestFluentModifierChainAndConcreteMetadata(t *testing.T) {
 			base := ui.Text("Press and hold").
 				Font(ui.FontBody).
 				ForegroundColor(ui.ColorPrimary).
-				AnimationValue(ui.Spring(0.35, 0.25), padded.Get()).
+				AnimationValue(ui.SpringAnimation(0.35, 0.25), padded.Get()).
 				ID("press-label").
 				OnAppear(func() {}).
 				OnLongPressGesture(0.5, 10, func(bool) {}, func() {})

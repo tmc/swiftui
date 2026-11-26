@@ -133,9 +133,9 @@ func (a Animation) materialize(s *Scope) (*swiftuibind.Animation, error) {
 	return a.build(s)
 }
 
-// Spring returns a spring [Animation] with the given duration (in seconds) and
-// bounce factor.
-func Spring(duration, bounce float64) Animation {
+// SpringAnimation returns a spring [Animation] with the given duration (in
+// seconds) and bounce factor.
+func SpringAnimation(duration, bounce float64) Animation {
 	return Animation{build: func(s *Scope) (*swiftuibind.Animation, error) {
 		sp := s.lib.Spring().NewDurationBounce(duration, bounce)
 		if sp == nil {
@@ -175,10 +175,27 @@ func EaseInOutAnimation(duration float64) Animation {
 	}}
 }
 
-// NoAnimation disables animations when passed to [View.AnimationValue].
-func NoAnimation() Animation {
-	return Animation{build: func(*Scope) (*swiftuibind.Animation, error) {
-		return nil, nil
+// EaseInAnimation returns an ease-in [Animation] of duration seconds.
+func EaseInAnimation(duration float64) Animation {
+	return Animation{build: func(s *Scope) (*swiftuibind.Animation, error) {
+		anim, err := s.lib.Animation().EaseInDuration(duration)
+		if err != nil {
+			return nil, err
+		}
+		s.Track(anim)
+		return anim, nil
+	}}
+}
+
+// EaseOutAnimation returns an ease-out [Animation] of duration seconds.
+func EaseOutAnimation(duration float64) Animation {
+	return Animation{build: func(s *Scope) (*swiftuibind.Animation, error) {
+		anim, err := s.lib.Animation().EaseOutDuration(duration)
+		if err != nil {
+			return nil, err
+		}
+		s.Track(anim)
+		return anim, nil
 	}}
 }
 

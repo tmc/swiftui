@@ -239,6 +239,30 @@ func (c Color) View() View {
 	}}
 }
 
+// Opacity returns a copy of c with its opacity multiplied by alpha.
+func (c Color) Opacity(alpha float64) Color {
+	return Color{build: func(s *Scope) (*swiftuibind.Color, error) {
+		base, err := c.materialize(s)
+		if err != nil {
+			return nil, fmt.Errorf("swiftui: Color.Opacity: %w", err)
+		}
+		out := base.Opacity(alpha)
+		if out == nil {
+			return nil, s.valueError()
+		}
+		s.Track(out)
+		return out, nil
+	}}
+}
+
+// ColorHex returns an opaque sRGB [Color] from a 24-bit 0xRRGGBB value.
+func ColorHex(rgb uint32) Color {
+	r := float64((rgb>>16)&0xff) / 255
+	g := float64((rgb>>8)&0xff) / 255
+	b := float64(rgb&0xff) / 255
+	return ColorRGB(r, g, b)
+}
+
 // ColorRGB returns an opaque sRGB [Color] with components in [0, 1].
 func ColorRGB(r, g, b float64) Color {
 	return ColorRGBA(r, g, b, 1)

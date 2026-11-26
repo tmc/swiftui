@@ -41,7 +41,7 @@ func TestWithAnimationTransaction(t *testing.T) {
 			return fmt.Errorf("ordinary update transaction: outside=%t initial=%t %v", outside, renderAnimated, errors.Join(err, renderErr))
 		}
 		for _, animated := range []bool{true, false, true} {
-			animation := ui.NoAnimation()
+			animation := ui.AnimationNone
 			if animated {
 				animation = ui.LinearAnimation(0.25)
 			}
@@ -63,12 +63,15 @@ func TestWithAnimationTransaction(t *testing.T) {
 		}
 		background := make(chan error, 1)
 		go func() {
-			background <- host.WithAnimation(ui.NoAnimation(), func() {
+			background <- host.WithAnimation(ui.AnimationNone, func() {
 				updateErr = fmt.Errorf("unexpected background update")
 			})
 		}()
 		if err := <-background; !errors.Is(err, ui.ErrAppNotRunning) || updateErr != nil {
 			return fmt.Errorf("background animation without an App: %v %v", err, updateErr)
+		}
+		if err := ui.WithAnimation(ui.AnimationDefault, func() {}); !errors.Is(err, ui.ErrAppNotRunning) {
+			return fmt.Errorf("top-level WithAnimation without an App: %v", err)
 		}
 		if err := host.Close(); err != nil {
 			return err

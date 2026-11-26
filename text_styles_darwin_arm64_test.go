@@ -69,16 +69,25 @@ func TestNativeStylesAndCircle(t *testing.T) {
 			}
 		}
 		label := ui.Text("Background").FrameSize(84, 34)
-		for _, name := range []string{
-			"regularMaterial", "thinMaterial", "ultraThinMaterial", "thickMaterial", "bar",
-			"separator", "windowBackground", "controlBackground", "textBackground", "fallback",
+		for _, c := range []struct {
+			name  string
+			style ui.BackgroundStyle
+		}{
+			{"system", ui.BackgroundSystem},
+			{"regularMaterial", ui.BackgroundRegularMaterial},
+			{"thinMaterial", ui.BackgroundThinMaterial},
+			{"ultraThinMaterial", ui.BackgroundUltraThinMaterial},
+			{"thickMaterial", ui.BackgroundThickMaterial},
+			{"bar", ui.BackgroundBar},
+			{"separator", ui.BackgroundSeparator},
+			{"windowBackground", ui.BackgroundWindow},
+			{"controlBackground", ui.BackgroundControl},
+			{"textBackground", ui.BackgroundText},
+			{"fallback", ui.BackgroundStyle(99)},
 		} {
-			if err := render("background-"+name, label.BackgroundStyle(name)); err != nil {
+			if err := render("background-"+c.name, label.BackgroundStyle(c.style)); err != nil {
 				return err
 			}
-		}
-		if err := render("background-c-string", label.BackgroundStyle("separator\x00ignored")); err != nil {
-			return err
 		}
 		if digests["weight-regular"] != digests["weight-fallback"] || digests["weight-thin"] == digests["weight-black"] {
 			return fmt.Errorf("font weights failed default or visual distinction")
@@ -86,9 +95,9 @@ func TestNativeStylesAndCircle(t *testing.T) {
 		if digests["button-automatic"] != digests["button-fallback"] || digests["button-prominent"] == digests["button-plain"] {
 			return fmt.Errorf("button styles failed default or visual distinction")
 		}
-		if digests["background-separator"] != digests["background-c-string"] ||
+		if digests["background-system"] != digests["background-fallback"] ||
 			digests["background-separator"] == digests["background-textBackground"] {
-			return fmt.Errorf("native AppKit background colors did not resolve as expected")
+			return fmt.Errorf("native AppKit background styles did not resolve as expected")
 		}
 		if err := render("circle", ui.Circle().ForegroundColor(ui.ColorRed).FrameSize(30, 30)); err != nil {
 			return err

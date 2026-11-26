@@ -15,6 +15,16 @@ type RGBA struct {
 	Red, Green, Blue, Alpha float64
 }
 
+// Color returns a SwiftUI [Color] with c's sRGB components and opacity.
+func (c RGBA) Color() Color {
+	return ColorRGBA(c.Red, c.Green, c.Blue, c.Alpha)
+}
+
+// View returns a [View] that renders c as a solid color fill.
+func (c RGBA) View() View {
+	return c.Color().View()
+}
+
 // ColorPicker returns a native SwiftUI color picker that reads and updates
 // selection. It allows opacity editing when supportsOpacity is true.
 func ColorPicker(title string, selection Binding[RGBA], supportsOpacity bool) View {

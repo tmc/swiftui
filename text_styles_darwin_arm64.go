@@ -4,7 +4,6 @@ package swiftui
 
 import (
 	"fmt"
-	"strings"
 	"unsafe"
 
 	"github.com/ebitengine/purego/objc"
@@ -133,22 +132,35 @@ func buttonStyleSymbol(style ButtonStyleKind) string {
 	}
 }
 
-// BackgroundStyle applies a native SwiftUI background. Accepted names are
-// regularMaterial, thinMaterial, ultraThinMaterial, thickMaterial, bar,
-// separator, windowBackground, controlBackground and textBackground.
-// An unknown name uses the system background.
-func (v View) BackgroundStyle(name string) View {
-	name, _, _ = strings.Cut(name, "\x00")
+// BackgroundStyle selects a native SwiftUI material or AppKit system background.
+type BackgroundStyle uint8
+
+const (
+	BackgroundSystem BackgroundStyle = iota
+	BackgroundRegularMaterial
+	BackgroundThinMaterial
+	BackgroundUltraThinMaterial
+	BackgroundThickMaterial
+	BackgroundBar
+	BackgroundSeparator
+	BackgroundWindow
+	BackgroundControl
+	BackgroundText
+)
+
+// BackgroundStyle applies a native SwiftUI material or AppKit system
+// background. An unknown style uses [BackgroundSystem].
+func (v View) BackgroundStyle(style BackgroundStyle) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err
 		}
-		style, err := backgroundStyle(s, name)
+		shapeStyle, err := backgroundStyle(s, style)
 		if err != nil {
 			return nil, err
 		}
-		out, err := s.lib.BackgroundIgnoresSafeAreaEdgesGenericParamEdgeSet(inner, style, swiftuibind.EdgeSetAll)
+		out, err := s.lib.BackgroundIgnoresSafeAreaEdgesGenericParamEdgeSet(inner, shapeStyle, swiftuibind.EdgeSetAll)
 		if err != nil {
 			return nil, fmt.Errorf("swiftui: background style: %w", err)
 		}
@@ -157,22 +169,28 @@ func (v View) BackgroundStyle(name string) View {
 	}}
 }
 
-func backgroundStyle(s *Scope, name string) (swiftuibind.ShapeStyle, error) {
+func backgroundStyle(s *Scope, style BackgroundStyle) (swiftuibind.ShapeStyle, error) {
 	materials := s.lib.Material()
 	var material *swiftuibind.Material
-	switch name {
-	case "regularMaterial":
+	switch style {
+	case BackgroundRegularMaterial:
 		material = materials.Regular()
-	case "thinMaterial":
+	case BackgroundThinMaterial:
 		material = materials.Thin()
-	case "ultraThinMaterial":
+	case BackgroundUltraThinMaterial:
 		material = materials.UltraThin()
-	case "thickMaterial":
+	case BackgroundThickMaterial:
 		material = materials.Thick()
-	case "bar":
+	case BackgroundBar:
 		material = materials.Bar()
-	case "separator", "windowBackground", "controlBackground", "textBackground":
-		return appKitBackgroundColor(s, name+"Color")
+	case BackgroundSeparator:
+		return appKitBackgroundColor(s, "separatorColor")
+	case BackgroundWindow:
+		return appKitBackgroundColor(s, "windowBackgroundColor")
+	case BackgroundControl:
+		return appKitBackgroundColor(s, "controlBackgroundColor")
+	case BackgroundText:
+		return appKitBackgroundColor(s, "textBackgroundColor")
 	default:
 		lib := s.lib.SwiftLibrary()
 		typ, err := lib.TypeByAccessor("$s7SwiftUI15BackgroundStyleVMa")

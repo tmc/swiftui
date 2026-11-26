@@ -36,11 +36,17 @@ func TestNativeAnimationPresets(t *testing.T) {
 			name      string
 			animation ui.Animation
 		}{
-			{"ease in-out", ui.EaseInOut()},
-			{"ease in", ui.EaseIn()},
-			{"ease out", ui.EaseOut()},
-			{"spring", ui.SpringAnimation()},
-			{"bouncy", ui.BouncyAnimation()},
+			{"default", ui.AnimationDefault},
+			{"ease in-out", ui.AnimationEaseInOut},
+			{"ease in", ui.AnimationEaseIn},
+			{"ease out", ui.AnimationEaseOut},
+			{"spring", ui.AnimationSpring},
+			{"bouncy", ui.AnimationBouncy},
+			{"linear ctor", ui.LinearAnimation(0.25)},
+			{"ease in-out ctor", ui.EaseInOutAnimation(0.25)},
+			{"ease in ctor", ui.EaseInAnimation(0.25)},
+			{"ease out ctor", ui.EaseOutAnimation(0.25)},
+			{"spring ctor", ui.SpringAnimation(0.35, 0.25)},
 		} {
 			var active bool
 			var readErr error
