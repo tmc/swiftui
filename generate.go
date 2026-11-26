@@ -11,3 +11,4 @@ package swiftui
 //go:generate bash internal/gen/generate-training-bindings.sh
 //go:generate bash internal/gen/generate-webpage-bindings.sh
 //go:generate bash internal/gen/generate-workoutkit-bindings.sh
+//go:generate bash internal/gen/generate-wave-d.sh
