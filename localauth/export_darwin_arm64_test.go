@@ -1,11 +1,12 @@
 //go:build darwin && arm64
 
-package swiftui
+package localauth
 
 import (
 	"fmt"
 
 	"github.com/ebitengine/purego/objc"
+	"github.com/tmc/swiftui"
 )
 
 func invalidatedLocalAuthAction(replies chan<- error) *localAuthAction {
@@ -27,7 +28,7 @@ func invalidatedLocalAuthAction(replies chan<- error) *localAuthAction {
 	}
 }
 
-func MakeInvalidatedLocalAuthButton(replies chan<- error) View {
+func MakeInvalidatedLocalAuthButton(replies chan<- error) swiftui.View {
 	return localAuthView(invalidatedLocalAuthAction(replies))
 }
 

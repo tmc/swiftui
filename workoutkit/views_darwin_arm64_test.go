@@ -1,20 +1,51 @@
 //go:build darwin && arm64
 
-package swiftui_test
+package workoutkit_test
 
 import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"os"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/ebitengine/purego"
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftruntime"
-	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui"
 	"github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/viewcore"
+	"github.com/tmc/swiftui/workoutkit"
 )
+
+var mainWork = make(chan func())
+
+func TestMain(m *testing.M) {
+	runtime.LockOSThread()
+	done := make(chan int, 1)
+	go func() { done <- m.Run() }()
+	for {
+		select {
+		case fn := <-mainWork:
+			fn()
+		case code := <-done:
+			os.Exit(code)
+		}
+	}
+}
+
+func runOnMain(t *testing.T, fn func() error) {
+	t.Helper()
+	errCh := make(chan error, 1)
+	mainWork <- func() {
+		errCh <- fn()
+	}
+	if err := <-errCh; err != nil {
+		t.Fatal(err)
+	}
+}
 
 // Produced by WorkoutPlan(.custom(CustomWorkout(activity: .running,
 // location: .outdoor, displayName: "SwiftGen native workout", blocks: [])),
@@ -32,22 +63,22 @@ func TestWorkoutPreviewNative(t *testing.T) {
 			return err
 		}
 		defer lib.Close()
-		plan, err := ui.DecodeWorkoutPlan(data)
+		plan, err := workoutkit.DecodePlan(data)
 		if err != nil {
 			return err
 		}
 		defer plan.Close()
-		s := ui.NewScope(lib)
+		s := viewcore.NewScope(lib)
 		defer s.Close()
 		for _, tc := range []struct {
-			plan *ui.WorkoutPlan
+			plan *workoutkit.Plan
 			want string
 		}{
 			{plan, "Color"}, // Native macOS 26 WorkoutKit overlay result.
 			{nil, "EmptyView"},
 		} {
-			view := ui.WorkoutPreview(tc.plan)
-			result, err := ui.MaterializeView(view, s)
+			view := workoutkit.Preview(tc.plan)
+			result, err := viewcore.MaterializeView(s, view)
 			if err != nil {
 				return err
 			}
@@ -64,14 +95,14 @@ func TestWorkoutPreviewNative(t *testing.T) {
 			}
 			s.Track(erased)
 		}
-		stack := ui.VStack(ui.Text("Workout"), ui.WorkoutPreview(plan))
-		if _, err := ui.MaterializeView(stack, s); err != nil {
+		stack := swiftui.VStack(swiftui.Text("Workout"), workoutkit.Preview(plan))
+		if _, err := viewcore.MaterializeView(s, stack); err != nil {
 			return fmt.Errorf("compose generated workout preview: %w", err)
 		}
 		if err := plan.Close(); err != nil {
 			return err
 		}
-		if _, err := ui.MaterializeView(ui.WorkoutPreview(plan), s); !errors.Is(err, swiftgo.ErrClosed) {
+		if _, err := viewcore.MaterializeView(s, workoutkit.Preview(plan)); !errors.Is(err, swiftgo.ErrClosed) {
 			return fmt.Errorf("closed plan: got %v, want %v", err, swiftgo.ErrClosed)
 		}
 		return checkWorkoutImages()
@@ -80,7 +111,7 @@ func TestWorkoutPreviewNative(t *testing.T) {
 
 func TestWorkoutPlanRejectsInvalidData(t *testing.T) {
 	for _, input := range [][]byte{nil, {1, 2, 3}, make([]byte, 80)} {
-		p, err := ui.DecodeWorkoutPlan(input)
+		p, err := workoutkit.DecodePlan(input)
 		if p != nil {
 			_ = p.Close()
 		}

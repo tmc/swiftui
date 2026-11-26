@@ -1,17 +1,52 @@
 //go:build darwin && arm64
 
-package swiftui_test
+package spritekit_test
 
 import (
 	"fmt"
+	"os"
 	"runtime"
 	"testing"
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui"
 	"github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/spritekit"
 )
+
+var mainWork = make(chan func())
+
+func TestMain(m *testing.M) {
+	runtime.LockOSThread()
+	done := make(chan int, 1)
+	go func() { done <- m.Run() }()
+	for {
+		select {
+		case fn := <-mainWork:
+			fn()
+		case code := <-done:
+			os.Exit(code)
+		}
+	}
+}
+
+func runOnMain(t *testing.T, fn func() error) {
+	t.Helper()
+	errCh := make(chan error, 1)
+	mainWork <- func() {
+		errCh <- fn()
+	}
+	if err := <-errCh; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func send(id objc.ID, sel string, args ...any) objc.ID {
+	return objc.Send[objc.ID](id, objc.RegisterName(sel), args...)
+}
+
+func class(name string) objc.ID { return objc.ID(objc.GetClass(name)) }
 
 func TestSpriteViewNative(t *testing.T) {
 	runOnMain(t, func() error {
@@ -26,7 +61,7 @@ func TestSpriteViewNative(t *testing.T) {
 		send(class("NSApplication"), "sharedApplication")
 		pool := send(class("NSAutoreleasePool"), "new")
 		defer send(pool, "drain")
-		if v, err := ui.NewSpriteView(0); v != nil || err == nil {
+		if v, err := spritekit.NewView(0); v != nil || err == nil {
 			return fmt.Errorf("nil scene returned %v, %v", v, err)
 		}
 		objcLib, err := purego.Dlopen("/usr/lib/libobjc.A.dylib", purego.RTLD_LAZY|purego.RTLD_LOCAL)
@@ -51,19 +86,19 @@ func TestSpriteViewNative(t *testing.T) {
 		}
 		for _, tc := range []struct {
 			name string
-			make func(scene objc.ID) (*ui.SpriteView, error)
+			make func(scene objc.ID) (*spritekit.SpriteView, error)
 		}{
-			{"scene", ui.NewSpriteView},
-			{"transition", func(scene objc.ID) (*ui.SpriteView, error) {
+			{"scene", spritekit.NewView},
+			{"transition", func(scene objc.ID) (*spritekit.SpriteView, error) {
 				transition := send(class("SKTransition"), "fadeWithDuration:", 0.25)
 				if transition == 0 {
 					return nil, fmt.Errorf("SKTransition.fade returned nil")
 				}
 				storeWeak(&weak[1], transition)
-				return ui.NewSpriteViewWithTransition(scene, transition)
+				return spritekit.NewViewWithTransition(scene, transition)
 			}},
-			{"options", func(scene objc.ID) (*ui.SpriteView, error) {
-				return ui.NewSpriteViewWithOptions(scene, true, 24)
+			{"options", func(scene objc.ID) (*spritekit.SpriteView, error) {
+				return spritekit.NewViewWithOptions(scene, true, 24)
 			}},
 		} {
 			casePool := send(class("NSAutoreleasePool"), "new")
@@ -80,14 +115,14 @@ func TestSpriteViewNative(t *testing.T) {
 					return err
 				}
 				defer v.Close()
-				host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
-					return ui.VStack(ui.Text("SpriteKit"), v)
+				host, err := swiftui.NewHost(func() swiftui.Viewable {
+					return swiftui.VStack(swiftui.Text("SpriteKit"), v.View())
 				})
 				if err != nil {
 					return err
 				}
 				defer host.Close()
-				root, err := hostingView(host)
+				root, err := host.NSView()
 				if err != nil {
 					return err
 				}

@@ -1,6 +1,6 @@
 //go:build darwin && arm64
 
-package swiftui_test
+package avkit_test
 
 // avkitBlueMP4 is generated, silent 80x40 H.264 video at 6 fps for 3 seconds.
 // Source: ffmpeg -f lavfi -i color=c=blue:s=80x40:r=6:d=3 -an -c:v

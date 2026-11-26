@@ -1,6 +1,6 @@
 //go:build darwin && arm64
 
-package swiftui_test
+package avkit_test
 
 import (
 	"encoding/base64"
@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
 
@@ -17,9 +18,64 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftgo/swiftclosure"
-	pure "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/avkit"
 	"github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/viewcore"
 )
+
+var mainWork = make(chan func())
+
+func TestMain(m *testing.M) {
+	runtime.LockOSThread()
+	done := make(chan int, 1)
+	go func() { done <- m.Run() }()
+	for {
+		select {
+		case fn := <-mainWork:
+			fn()
+		case code := <-done:
+			os.Exit(code)
+		}
+	}
+}
+
+func runOnMain(t *testing.T, fn func() error) {
+	t.Helper()
+	errCh := make(chan error, 1)
+	mainWork <- func() {
+		errCh <- fn()
+	}
+	if err := <-errCh; err != nil {
+		t.Fatal(err)
+	}
+}
+
+type nsRect struct{ X, Y, W, H float64 }
+
+func send(id objc.ID, sel string, args ...any) objc.ID {
+	return objc.Send[objc.ID](id, objc.RegisterName(sel), args...)
+}
+
+func class(name string) objc.ID { return objc.ID(objc.GetClass(name)) }
+
+func findViews(root objc.ID, name string) []objc.ID {
+	var out []objc.ID
+	if objc.Send[bool](root, objc.RegisterName("isKindOfClass:"), class(name)) {
+		out = append(out, root)
+	}
+	subs := send(root, "subviews")
+	n := objc.Send[uint](subs, objc.RegisterName("count"))
+	for i := range n {
+		out = append(out, findViews(send(subs, "objectAtIndex:", i), name)...)
+	}
+	return out
+}
+
+func pumpAppKit() {
+	deadline := send(class("NSDate"), "dateWithTimeIntervalSinceNow:", 0.1)
+	send(send(class("NSRunLoop"), "currentRunLoop"), "runUntilDate:", deadline)
+}
 
 type avkitTime struct {
 	Value     int64
@@ -30,7 +86,7 @@ type avkitTime struct {
 
 func TestVideoPlayerEmpty(t *testing.T) {
 	runOnMain(t, func() error {
-		player, err := pure.NewVideoPlayer(0)
+		player, err := avkit.NewVideoPlayer(0)
 		if err != nil {
 			return err
 		}
@@ -40,15 +96,15 @@ func TestVideoPlayerEmpty(t *testing.T) {
 			return err
 		}
 		defer lib.Close()
-		s := pure.NewScope(lib)
+		s := viewcore.NewScope(lib)
 		defer s.Close()
-		if _, err := pure.MaterializeView(pure.ZStack(player).FrameSize(320, 200), s); err != nil {
+		if _, err := viewcore.MaterializeView(s, swiftui.ZStack(player.View()).FrameSize(320, 200)); err != nil {
 			return err
 		}
 		if err := player.Close(); err != nil {
 			return err
 		}
-		if _, err := pure.MaterializeView(pure.ZStack(player).FrameSize(320, 200), s); !errors.Is(err, swiftgo.ErrClosed) {
+		if _, err := viewcore.MaterializeView(s, swiftui.ZStack(player.View()).FrameSize(320, 200)); !errors.Is(err, swiftgo.ErrClosed) {
 			return fmt.Errorf("materializing closed player returned %v", err)
 		}
 		return nil
@@ -115,7 +171,7 @@ func testVideoNative(path string) error {
 	}
 	live, closeWeak := weakAVObject(player)
 	defer closeWeak()
-	err = exerciseVideoView(bindings, player)
+	err = exerciseVideoView(player)
 	send(pool, "drain")
 	if err != nil {
 		return err
@@ -126,9 +182,9 @@ func testVideoNative(path string) error {
 	return nil
 }
 
-func exerciseVideoView(lib *swiftuibind.Library, player objc.ID) (err error) {
+func exerciseVideoView(player objc.ID) (err error) {
 	var marker objc.ID
-	overlay, err := pure.NewNativeView(pure.NativeViewCallbacks[objc.ID]{
+	overlay, err := swiftui.NewNativeView(swiftui.NativeViewCallbacks[objc.ID]{
 		Make: func() (objc.ID, error) {
 			marker = send(class("NSView"), "new")
 			return marker, nil
@@ -140,24 +196,24 @@ func exerciseVideoView(lib *swiftuibind.Library, player objc.ID) (err error) {
 		return err
 	}
 	defer func() { err = errors.Join(err, overlay.Close()) }()
-	video, err := pure.NewVideoPlayerWithOverlay(player, pure.ZStack(overlay).FrameSize(40, 20))
+	video, err := avkit.NewVideoPlayerWithOverlay(player, swiftui.ZStack(overlay).FrameSize(40, 20))
 	send(player, "release") // all subsequent calls borrow the wrapper's retained player
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, video.Close()) }()
-	show := pure.NewState(true)
-	host, err := pure.NewHostWithLib(lib, func() pure.Viewable {
+	show := swiftui.NewState(true)
+	host, err := swiftui.NewHost(func() swiftui.Viewable {
 		if show.Get() {
-			return pure.ZStack(video).FrameSize(320, 200)
+			return swiftui.ZStack(video.View()).FrameSize(320, 200)
 		}
-		return pure.Empty().FrameSize(320, 200)
+		return swiftui.Empty().FrameSize(320, 200)
 	})
 	if err != nil {
 		return err
 	}
 	defer func() { err = errors.Join(err, host.Close()) }()
-	root, err := hostingView(host)
+	root, err := host.NSView()
 	if err != nil {
 		return err
 	}

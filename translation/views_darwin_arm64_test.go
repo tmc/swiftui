@@ -1,14 +1,45 @@
 //go:build darwin && arm64
 
-package swiftui_test
+package translation_test
 
 import (
 	"fmt"
+	"os"
+	"runtime"
 	"testing"
 
-	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui"
 	"github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/viewcore"
+	"github.com/tmc/swiftui/translation"
 )
+
+var mainWork = make(chan func())
+
+func TestMain(m *testing.M) {
+	runtime.LockOSThread()
+	done := make(chan int, 1)
+	go func() { done <- m.Run() }()
+	for {
+		select {
+		case fn := <-mainWork:
+			fn()
+		case code := <-done:
+			os.Exit(code)
+		}
+	}
+}
+
+func runOnMain(t *testing.T, fn func() error) {
+	t.Helper()
+	errCh := make(chan error, 1)
+	mainWork <- func() {
+		errCh <- fn()
+	}
+	if err := <-errCh; err != nil {
+		t.Fatal(err)
+	}
+}
 
 func TestTranslationPresentation(t *testing.T) {
 	runOnMain(t, func() error {
@@ -19,10 +50,10 @@ func TestTranslationPresentation(t *testing.T) {
 		defer lib.Close()
 		texts := []string{"", "short", "\xff\xff", "手元で検証するための長い文字列\x00ignored"}
 		for _, text := range texts {
-			s := ui.NewScope(lib)
+			s := viewcore.NewScope(lib)
 			// Build the legacy constant-true value without mounting it.
 			// A mounted presentation may fetch languages or show a prompt.
-			_, err := ui.MaterializeView(ui.TranslationPresentation(ui.Text("Translation anchor"), text), s)
+			_, err := viewcore.MaterializeView(s, translation.Presentation(swiftui.Text("Translation anchor"), text))
 			closeErr := s.Close()
 			if err != nil {
 				return fmt.Errorf("materialize %q: %w", text, err)
@@ -31,11 +62,11 @@ func TestTranslationPresentation(t *testing.T) {
 				return closeErr
 			}
 		}
-		content := ui.Text("Translation anchor")
-		fitting := func(view ui.View) (ui.Size, error) {
-			host, err := ui.NewHostWithLib(lib, func() ui.Viewable { return view })
+		content := swiftui.Text("Translation anchor")
+		fitting := func(view swiftui.View) (swiftui.Size, error) {
+			host, err := swiftui.NewHost(func() swiftui.Viewable { return view })
 			if err != nil {
-				return ui.Size{}, err
+				return swiftui.Size{}, err
 			}
 			defer host.Close()
 			return host.FittingSize()
@@ -44,7 +75,7 @@ func TestTranslationPresentation(t *testing.T) {
 		if err != nil {
 			return err
 		}
-		got, err := fitting(ui.DormantTranslationPresentationForTest(content, texts[3]))
+		got, err := fitting(translation.DormantPresentationForTest(content, texts[3]))
 		if err != nil {
 			return err
 		}

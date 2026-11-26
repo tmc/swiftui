@@ -1,9 +1,12 @@
 //go:build darwin && arm64
 
-package swiftui_test
+package scenekit_test
 
 import (
 	"fmt"
+	"os"
+	"runtime"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -11,9 +14,56 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui"
 	"github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/scenekit"
 )
+
+var mainWork = make(chan func())
+
+func TestMain(m *testing.M) {
+	runtime.LockOSThread()
+	done := make(chan int, 1)
+	go func() { done <- m.Run() }()
+	for {
+		select {
+		case fn := <-mainWork:
+			fn()
+		case code := <-done:
+			os.Exit(code)
+		}
+	}
+}
+
+func runOnMain(t *testing.T, fn func() error) {
+	t.Helper()
+	errCh := make(chan error, 1)
+	mainWork <- func() {
+		errCh <- fn()
+	}
+	if err := <-errCh; err != nil {
+		t.Fatal(err)
+	}
+}
+
+func send(id objc.ID, sel string, args ...any) objc.ID {
+	return objc.Send[objc.ID](id, objc.RegisterName(sel), args...)
+}
+
+func class(name string) objc.ID { return objc.ID(objc.GetClass(name)) }
+
+func findViews(root objc.ID, name string) []objc.ID {
+	var out []objc.ID
+	if objc.Send[bool](root, objc.RegisterName("isKindOfClass:"), class(name)) {
+		out = append(out, root)
+	}
+	subs := send(root, "subviews")
+	n := objc.Send[uint](subs, objc.RegisterName("count"))
+	for i := range n {
+		out = append(out, findViews(send(subs, "objectAtIndex:", i), name)...)
+	}
+	return out
+}
 
 var trackedSceneDeallocs atomic.Int32
 var trackedSceneClass = sync.OnceValues(func() (objc.Class, error) {
@@ -42,11 +92,11 @@ func TestSwiftUISceneViewOptionsAndOwnership(t *testing.T) {
 			return err
 		}
 		send(class("NSApplication"), "sharedApplication")
-		if v, err := ui.NewSceneView(0); v != nil || err == nil {
+		if v, err := scenekit.NewView(0); v != nil || err == nil {
 			return fmt.Errorf("nil SceneKit scene accepted: %v, %v", v, err)
 		}
-		for _, options := range []int32{0, 31} {
-			if err := checkSceneView(lib, options); err != nil {
+		for _, options := range []scenekit.SceneViewOption{0, 31} {
+			if err := checkSceneView(options); err != nil {
 				return fmt.Errorf("SceneView options %d: %w", options, err)
 			}
 		}
@@ -54,7 +104,7 @@ func TestSwiftUISceneViewOptionsAndOwnership(t *testing.T) {
 	})
 }
 
-func checkSceneView(lib *swiftuibind.Library, options int32) error {
+func checkSceneView(options scenekit.SceneViewOption) error {
 	sceneClass, err := trackedSceneClass()
 	if err != nil {
 		return err
@@ -70,11 +120,11 @@ func checkSceneView(lib *swiftuibind.Library, options int32) error {
 	if scene == 0 {
 		return fmt.Errorf("could not create tracked SCNScene")
 	}
-	var v *ui.SceneView
+	var v *scenekit.SceneView
 	if options == 0 {
-		v, err = ui.NewSceneView(scene)
+		v, err = scenekit.NewView(scene)
 	} else {
-		v, err = ui.NewSceneViewWithOptions(scene, options)
+		v, err = scenekit.NewViewWithOptions(scene, options)
 	}
 	send(scene, "release")
 	if err != nil {
@@ -83,17 +133,17 @@ func checkSceneView(lib *swiftuibind.Library, options int32) error {
 	defer v.Close()
 
 	show := true
-	host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
+	host, err := swiftui.NewHost(func() swiftui.Viewable {
 		if show {
-			return ui.VStack(ui.Text("SceneKit"), v)
+			return swiftui.VStack(swiftui.Text("SceneKit"), v.View())
 		}
-		return ui.Text("Unmounted")
+		return swiftui.Text("Unmounted")
 	})
 	if err != nil {
 		return err
 	}
 	defer host.Close()
-	root, err := hostingView(host)
+	root, err := host.NSView()
 	if err != nil {
 		return err
 	}
@@ -119,7 +169,7 @@ func checkSceneView(lib *swiftuibind.Library, options int32) error {
 	if err := host.Render(); err != nil {
 		return err
 	}
-	if !contains(findViews(root, "SCNView"), native) || send(native, "scene") != scene {
+	if !slices.Contains(findViews(root, "SCNView"), native) || send(native, "scene") != scene {
 		return fmt.Errorf("SwiftUI render changed native scene identity")
 	}
 	if err := v.Close(); err != nil {

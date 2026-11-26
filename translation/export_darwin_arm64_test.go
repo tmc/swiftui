@@ -1,10 +1,14 @@
 //go:build darwin && arm64
 
-package swiftui
+package translation
 
-import "testing"
+import (
+	"testing"
 
-var DormantTranslationPresentationForTest = func(view Viewable, text string) View {
+	"github.com/tmc/swiftui"
+)
+
+var DormantPresentationForTest = func(view swiftui.Viewable, text string) swiftui.View {
 	return translationPresentation(view, text, false)
 }
 
@@ -13,8 +17,8 @@ func TestTranslationCString(t *testing.T) {
 		input, want string
 	}{
 		{"before\x00after", "before"},
-		{"\xff\xff", "��"},
-		{"\xe2\x82", "�"},
+		{"\xff\xff", "\uFFFD\uFFFD"},
+		{"\xe2\x82", "\uFFFD"},
 	} {
 		value, err := translationCString(test.input)
 		if err != nil {
