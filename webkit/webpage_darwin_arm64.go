@@ -160,8 +160,9 @@ func (p *WebPage) ready() error {
 	return nil
 }
 
-// View returns a composable SwiftUI WebView backed by this page. A fresh
-// materialization after Close reports swiftgo.ErrClosed.
+// View returns a composable SwiftUI WebView backed by this page. Use a page
+// in one mounted hierarchy at a time. A fresh materialization after Close
+// reports swiftgo.ErrClosed.
 func (p *WebPage) View() swiftui.View {
 	return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
 		if err := p.ready(); err != nil {

@@ -4,7 +4,7 @@ set -euo pipefail
 export GOWORK=off CGO_ENABLED=0
 swiftgen_commit=ab845a2b69096aca06a2ccbd4b90112cb1b61dfd
 module=$(cd -- "$(dirname -- "$0")/../.." && pwd)
-swiftgen_dir=${SWIFTGEN_DIR:-"$module/../../swiftgen"}
+swiftgen_dir=${SWIFTGEN_DIR:-"$module/../swiftgen"}
 cd "$module"
 sdk=$(xcrun --sdk macosx --show-sdk-version)
 if [[ $sdk != 26.5 ]]; then
@@ -61,3 +61,20 @@ sed 's/\*CoordinateSpace)/\*CoordinateSpace2)/' "$source/geometry_proxy.gen.go" 
     sed -n '/^\/\/ BorrowedValueBuilder /,/^type builderFallback/{ /^type builderFallback/d; p; }' "$source/helpers.gen.go"
 } > internal/swiftuibind/geometry_builder.gen.go
 "$(go env GOROOT)/bin/gofmt" -w internal/swiftuibind/geometry_builder.gen.go
+
+"$temp/swiftgen" gen -framework _WebKit_SwiftUI -macos 26.0 -all-types \
+    -protocol SwiftUICore.View -pkg webpagebind -out-dir "$temp/webkit"
+source=$temp/webkit/webpagebind
+# Keep the existing recipe for the WebPage and URLRequest owners. The overlay
+# generator supplies the extensions and their argument types.
+for file in visibility web_view_back_forward_navigation_gestures_behavior \
+    web_view_element_fullscreen_behavior web_view_link_preview_behavior web_view_magnification_gestures_behavior; do
+    cp "$source/$file.gen.go" internal/webpagebind/
+done
+cp "$source/functions.gen.go" internal/webpagebind/modifiers.gen.go
+{
+    sed '/^func readDirectArg/,$d; /"runtime"/d; /"github.com\/tmc\/swiftgo\/swiftclosure"/d; /"github.com\/tmc\/swiftgo\/swiftstring"/d' "$source/helpers.gen.go"
+    extract_declarations "$source/protocols.gen.go" SwiftValue View TextSelectability
+    extract_declarations "$source/helpers.gen.go" checkAdopt validSwiftType witnessTable typeAndWitness callBoundIndirectSelf
+} > internal/webpagebind/modifier_abi.gen.go
+"$(go env GOROOT)/bin/gofmt" -w internal/webpagebind/modifier_abi.gen.go
