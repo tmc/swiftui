@@ -137,6 +137,9 @@ var (
 	activeStatus      atomic.Pointer[statusItem]
 	statusTargets     = make(map[objc.ID]*statusItem)
 	statusTargetClass = sync.OnceValues(registerStatusTarget)
+	// popoverBehavior defaults to NSPopoverBehaviorTransient (1).
+	// Tests may override it to avoid auto-dismissal from unrelated desktop focus changes.
+	popoverBehavior int64 = 1
 )
 
 func registerStatusTarget() (objc.Class, error) {
@@ -144,7 +147,7 @@ func registerStatusTarget() (objc.Class, error) {
 	return objc.RegisterClass("TMCPureSwiftUIStatusTarget", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
 		{Cmd: sel("pureToggleStatusPopover:"), Fn: func(target objc.ID, _ objc.SEL, _ objc.ID) {
 			if item := statusTargets[target]; item != nil {
-				shown := appkitbind.PopoverIsShown(item.popover)
+				shown := appkitbind.PopoverIsShown(item.popover) || item.opening
 				item.post(func() { item.setPopoverShown(!shown) })
 			}
 		}},
@@ -253,8 +256,7 @@ func (s *statusItem) buildPopover(lib *swiftuibind.Library, config MenuBarConfig
 	if s.popover == 0 {
 		return fmt.Errorf("swiftui: create AppKit status popover")
 	}
-	const transient = 1 // NSPopoverBehaviorTransient
-	appkitbind.SetPopoverBehavior(s.popover, transient)
+	appkitbind.SetPopoverBehavior(s.popover, popoverBehavior)
 	appkitbind.SetPopoverContentViewController(s.popover, controller)
 	appkitbind.SetPopoverContentSize(s.popover, appkitbind.CGSize{Width: width, Height: height})
 	return nil
@@ -265,13 +267,32 @@ func (s *statusItem) start(open bool) {
 	if !open || s.popover == 0 {
 		return
 	}
+	s.armOpening()
+	s.post(s.openWhenActive)
+}
+
+func (s *statusItem) armOpening() {
+	if s.opening {
+		return
+	}
 	s.opening = true
+	s.anchorDeadline = time.Now().Add(2 * time.Second)
 	sel := objc.RegisterName
 	notificationCenter().Send(
 		sel("addObserver:selector:name:object:"), s.target, sel("pureStatusAppActive:"),
 		windowString("NSApplicationDidBecomeActiveNotification"), s.app,
 	)
-	s.post(s.openWhenActive)
+}
+
+func (s *statusItem) startAnchorTimer() {
+	if s.anchorTimer != 0 {
+		return
+	}
+	sel := objc.RegisterName
+	s.anchorTimer = objc.ID(objc.GetClass("NSTimer")).Send(
+		sel("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"),
+		0.016, s.target, sel("pureStatusAnchorTimer:"), objc.ID(0), true,
+	)
 }
 
 func notificationCenter() objc.ID {
@@ -287,18 +308,21 @@ func (s *statusItem) openWhenActive() {
 		// AppKit can reject a popover anchored to a status item until
 		// the accessory app finishes becoming active.
 		s.app.Send(sel("activateIgnoringOtherApps:"), true)
+		s.startAnchorTimer()
 		return
 	}
 	s.checkAnchor()
 }
 
 func (s *statusItem) checkAnchor() {
-	if !s.anchorDeadline.IsZero() && time.Now().After(s.anchorDeadline) {
-		s.stopOpening()
+	if !s.opening {
 		return
 	}
 	sel := objc.RegisterName
-	if !appkitbind.ApplicationIsActive(s.app) {
+	expired := !s.anchorDeadline.IsZero() && time.Now().After(s.anchorDeadline)
+	if !appkitbind.ApplicationIsActive(s.app) && !expired {
+		s.app.Send(sel("activateIgnoringOtherApps:"), true)
+		s.startAnchorTimer()
 		return
 	}
 	if bounds, visible := statusAnchor(s.button); visible {
@@ -306,16 +330,14 @@ func (s *statusItem) checkAnchor() {
 		s.showPopover(bounds)
 		return
 	}
-	if s.anchorTimer == 0 {
-		// A status item's window can exist before AppKit lays out the
-		// button. NSPopover refuses a positioning rectangle outside its
-		// visible rect. Wait for that rect before making the show call.
-		s.anchorDeadline = time.Now().Add(time.Second)
-		s.anchorTimer = objc.ID(objc.GetClass("NSTimer")).Send(
-			sel("scheduledTimerWithTimeInterval:target:selector:userInfo:repeats:"),
-			0.016, s.target, sel("pureStatusAnchorTimer:"), objc.ID(0), true,
-		)
+	if expired {
+		s.stopOpening()
+		return
 	}
+	// A status item's window can exist before AppKit lays out the
+	// button. NSPopover refuses a positioning rectangle outside its
+	// visible rect. Wait for that rect before making the show call.
+	s.startAnchorTimer()
 }
 
 func (s *statusItem) stopOpening() {
@@ -323,6 +345,7 @@ func (s *statusItem) stopOpening() {
 		return
 	}
 	s.opening = false
+	s.anchorDeadline = time.Time{}
 	sel := objc.RegisterName
 	s.anchorTimer.Send(sel("invalidate"))
 	s.anchorTimer = 0
@@ -353,22 +376,25 @@ func (s *statusItem) setPopoverShown(show bool) {
 	if s.popover == 0 {
 		return
 	}
-	sel := objc.RegisterName
-	if show == appkitbind.PopoverIsShown(s.popover) {
-		return
-	}
 	if !show {
-		appkitbind.PerformClosePopover(s.popover, 0)
+		s.stopOpening()
+		if appkitbind.PopoverIsShown(s.popover) {
+			appkitbind.PerformClosePopover(s.popover, 0)
+		}
 		return
 	}
-	bounds, visible := statusAnchor(s.button)
-	if !visible {
+	if appkitbind.PopoverIsShown(s.popover) {
 		return
 	}
-	if !appkitbind.ApplicationIsActive(s.app) {
-		s.app.Send(sel("activateIgnoringOtherApps:"), true)
+	if appkitbind.ApplicationIsActive(s.app) {
+		if bounds, visible := statusAnchor(s.button); visible {
+			s.stopOpening()
+			s.showPopover(bounds)
+			return
+		}
 	}
-	s.showPopover(bounds)
+	s.armOpening()
+	s.openWhenActive()
 }
 
 func (s *statusItem) showPopover(bounds windowFrame) {

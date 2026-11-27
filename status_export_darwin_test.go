@@ -44,7 +44,11 @@ func ExerciseMenuBarPopover() error {
 				return fmt.Errorf("status-only activation policy = %d, want accessory", policy)
 			}
 			if !objc.Send[bool](item.popover, sel("isShown")) || item.popover.Send(sel("contentViewController")) == 0 || item.host == nil {
-				return fmt.Errorf("populated SwiftUI popover never opened on launch")
+				bounds, visible := statusAnchor(item.button)
+				return fmt.Errorf("populated SwiftUI popover never opened on launch (shown=%v active=%v opening=%v anchorVisible=%v bounds=%+v)",
+					objc.Send[bool](item.popover, sel("isShown")),
+					objc.Send[bool](item.app, sel("isActive")),
+					item.opening, visible, bounds)
 			}
 			size := objc.Send[swiftuibind.CGSize](item.popover, sel("contentSize"))
 			if size.Width != 280 || !(size.Height > 1 && size.Height < 250) {
@@ -73,7 +77,7 @@ func ExerciseMenuBarPopover() error {
 				return fmt.Errorf("native status title has no monospaced font attribute")
 			}
 			if !objc.Send[bool](item.popover, sel("isShown")) {
-				return fmt.Errorf("popover dismissed during label updates before the native action")
+				return fmt.Errorf("popover dismissed during label updates before the native action (active=%v)", objc.Send[bool](item.app, sel("isActive")))
 			}
 			return sendStatusButtonAction(item)
 		},
@@ -86,7 +90,9 @@ func ExerciseMenuBarPopover() error {
 		},
 		func() error {
 			if !objc.Send[bool](item.popover, objc.RegisterName("isShown")) {
-				return fmt.Errorf("native status action did not reopen popover")
+				bounds, visible := statusAnchor(item.button)
+				return fmt.Errorf("native status action did not reopen popover (active=%v anchorVisible=%v bounds=%+v)",
+					objc.Send[bool](item.app, objc.RegisterName("isActive")), visible, bounds)
 			}
 			UpdateMenuBarStatus("clear image", "", MenuBarLabelStyle{})
 			return nil
@@ -140,7 +146,11 @@ func ExerciseCombinedMenuBar() error {
 		},
 		func() error {
 			if !objc.Send[bool](activeStatus.Load().popover, objc.RegisterName("isShown")) {
-				return fmt.Errorf("status item ceased opening its popover after window close")
+				item := activeStatus.Load()
+				bounds, visible := statusAnchor(item.button)
+				return fmt.Errorf("status item ceased opening its popover after window close (active=%v opening=%v anchorVisible=%v bounds=%+v)",
+					objc.Send[bool](item.app, objc.RegisterName("isActive")),
+					item.opening, visible, bounds)
 			}
 			return nil
 		},
@@ -189,6 +199,11 @@ var statusTestCallback = sync.OnceValue(func() uintptr {
 // statusTestRun gives AppKit time to handle queued native updates between
 // assertions. The final phase quits through the real application menu.
 func statusTestRun(runApp func() error, steps ...func() error) error {
+	const applicationDefined = 0 // NSPopoverBehaviorApplicationDefined
+	oldBehavior := popoverBehavior
+	popoverBehavior = applicationDefined
+	defer func() { popoverBehavior = oldBehavior }()
+
 	queue, err := purego.Dlsym(purego.RTLD_DEFAULT, "_dispatch_main_q")
 	if err != nil {
 		return err
@@ -210,6 +225,10 @@ func statusTestRun(runApp func() error, steps ...func() error) error {
 		if s == nil {
 			outcome = fmt.Errorf("status state missing")
 			stopApplicationLoop()
+			return
+		}
+		if s.opening {
+			after(when(0, int64(25*time.Millisecond)), queue, id, statusTestCallback())
 			return
 		}
 		item = s
@@ -263,6 +282,10 @@ func ProbeIntrinsicStatusSize() error {
 		return err
 	}
 	sel := objc.RegisterName
+	const transient = 1 // NSPopoverBehaviorTransient
+	if got := objc.Send[int64](s.popover, sel("behavior")); got != transient {
+		return fmt.Errorf("default popover behavior = %d, want transient (%d)", got, transient)
+	}
 	size := objc.Send[swiftuibind.CGSize](s.popover, sel("contentSize"))
 	fitting, err := s.host.FittingSize()
 	if err != nil {
