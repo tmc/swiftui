@@ -22,7 +22,7 @@ const webPageViewImage = "/System/Library/Frameworks/_WebKit_SwiftUI.framework/_
 // WebPage owns a Swift WebKit page and exposes a composable [swiftui.View]
 // via [WebPage.View]. All page operations and view materialization require
 // the macOS main thread. WebPage requires macOS 26 or later. Construct it
-// with [NewWebPage] or [NewWebPageFromBorrowed].
+// with [NewWebPage], [NewWebPageURL], or [NewWebPageFromBorrowed].
 type WebPage struct {
 	kit        *webpagebind.Library
 	foundation *webpagefoundation.Library
@@ -43,6 +43,20 @@ func NewWebPage() (*WebPage, error) {
 		}
 		return page, nil
 	})
+}
+
+// NewWebPageURL creates a WebKit page with its default configuration and loads
+// address. An address Foundation cannot parse leaves the page unloaded.
+func NewWebPageURL(address string) (*WebPage, error) {
+	p, err := NewWebPage()
+	if err != nil {
+		return nil, err
+	}
+	if err := p.LoadURL(address); err != nil {
+		_ = p.Close()
+		return nil, err
+	}
+	return p, nil
 }
 
 // NewWebPageFromBorrowed retains a copy of the native WebKit.WebPage

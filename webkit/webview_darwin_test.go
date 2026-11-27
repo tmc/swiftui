@@ -93,8 +93,16 @@ func TestWebViewNavigationAndLifetime(t *testing.T) {
 		if invalid, err := webkit.NewWebView("relative", webkit.WebViewOptions{}); invalid != nil || err == nil {
 			return fmt.Errorf("relative URL unexpectedly accepted: %v, %v", invalid, err)
 		}
+		if invalid, err := webkit.NewWebView("", webkit.WebViewOptions{LinkPreviews: webkit.Behavior(99)}); invalid != nil || err == nil {
+			return fmt.Errorf("invalid behavior unexpectedly accepted: %v, %v", invalid, err)
+		}
 		w, err := webkit.NewWebView(server.URL+"/second", webkit.WebViewOptions{
-			BackForwardGestures: true, MagnificationGestures: true, ClearUnderPageBackground: true,
+			BackForwardGestures:      true,
+			MagnificationGestures:    true,
+			ClearUnderPageBackground: true,
+			LinkPreviews:             webkit.BehaviorDisabled,
+			ElementFullscreen:        webkit.BehaviorEnabled,
+			TextSelection:            webkit.BehaviorDisabled,
 		})
 		if err != nil {
 			return err
@@ -132,6 +140,19 @@ func TestWebViewNavigationAndLifetime(t *testing.T) {
 		if !objc.Send[bool](view, objc.RegisterName("allowsBackForwardNavigationGestures")) ||
 			!objc.Send[bool](view, objc.RegisterName("allowsMagnification")) {
 			return fmt.Errorf("native WebKit options were not applied")
+		}
+		if objc.Send[bool](view, objc.RegisterName("allowsLinkPreview")) {
+			return fmt.Errorf("native WebKit allowsLinkPreview = true, want false")
+		}
+		prefs := send(send(view, "configuration"), "preferences")
+		if prefs == 0 {
+			return fmt.Errorf("native WebKit preferences missing")
+		}
+		if !objc.Send[bool](prefs, objc.RegisterName("isElementFullscreenEnabled")) {
+			return fmt.Errorf("native WebKit isElementFullscreenEnabled = false, want true")
+		}
+		if objc.Send[bool](prefs, objc.RegisterName("isTextInteractionEnabled")) {
+			return fmt.Errorf("native WebKit isTextInteractionEnabled = true, want false")
 		}
 		if color := send(view, "underPageBackgroundColor"); color == 0 ||
 			objc.Send[float64](color, objc.RegisterName("alphaComponent")) != 0 {

@@ -24,6 +24,9 @@ func TestWebPageMainThread(t *testing.T) {
 	if p, err := webkit.NewWebPage(); p != nil || !errors.Is(err, ui.ErrMainThread) {
 		t.Fatalf("NewWebPage on worker = %v, %v", p, err)
 	}
+	if p, err := webkit.NewWebPageURL("https://example.com"); p != nil || !errors.Is(err, ui.ErrMainThread) {
+		t.Fatalf("NewWebPageURL on worker = %v, %v", p, err)
+	}
 	if p, err := webkit.NewWebPageFromBorrowed(nil); p != nil || !errors.Is(err, ui.ErrMainThread) {
 		t.Fatalf("NewWebPageFromBorrowed on worker = %v, %v", p, err)
 	}
@@ -219,5 +222,42 @@ func TestWebPageNavigation(t *testing.T) {
 			return fmt.Errorf("invalid URL changed navigation")
 		}
 		return nil
+	})
+}
+
+func TestWebPageURL(t *testing.T) {
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var documents atomic.Int32
+	server := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store")
+		if r.URL.Path == "/start" {
+			documents.Add(1)
+			w.Header().Set("Content-Type", "text/html")
+			fmt.Fprint(w, "<!doctype html><title>Start</title><p>Loaded</p>")
+			return
+		}
+		http.NotFound(w, r)
+	})}
+	defer server.Close()
+	go server.Serve(ln)
+
+	runOnMain(t, func() error {
+		p, err := webkit.NewWebPageURL("http://" + ln.Addr().String() + "/start")
+		if err != nil {
+			return err
+		}
+		defer p.Close()
+		deadline := time.Now().Add(8 * time.Second)
+		for time.Now().Before(deadline) {
+			if documents.Load() > 0 {
+				return nil
+			}
+			until := send(class("NSDate"), "dateWithTimeIntervalSinceNow:", 0.01)
+			send(send(class("NSRunLoop"), "currentRunLoop"), "runUntilDate:", until)
+		}
+		return fmt.Errorf("NewWebPageURL did not request /start")
 	})
 }

@@ -24,6 +24,15 @@ type WebViewOptions struct {
 	// ClearUnderPageBackground sets WebKit's under-page color to clear.
 	// A page's own CSS background still applies.
 	ClearUnderPageBackground bool
+	// LinkPreviews controls whether link previews are allowed.
+	// BehaviorAutomatic leaves WebKit's default unchanged.
+	LinkPreviews Behavior
+	// ElementFullscreen controls whether web elements can enter fullscreen.
+	// BehaviorAutomatic leaves WebKit's default unchanged.
+	ElementFullscreen Behavior
+	// TextSelection controls whether users can select text in the web view.
+	// BehaviorAutomatic leaves WebKit's default unchanged.
+	TextSelection Behavior
 }
 
 // WebView is a view description with its own native WKWebView. Use it in one
@@ -44,6 +53,11 @@ var openWebKit = sync.OnceValues(func() (uintptr, error) {
 func NewWebView(address string, opts WebViewOptions) (*WebView, error) {
 	if !mainthread.OnMain() {
 		return nil, fmt.Errorf("webkit: WebView: %w", swiftui.ErrMainThread)
+	}
+	for _, b := range []Behavior{opts.LinkPreviews, opts.ElementFullscreen, opts.TextSelection} {
+		if b > BehaviorDisabled {
+			return nil, fmt.Errorf("webkit: invalid behavior %d", b)
+		}
 	}
 	if address != "" {
 		parsed, err := parseWebAddress(address)
@@ -156,6 +170,14 @@ func (w *WebView) mount(opts WebViewOptions) (objc.ID, error) {
 		return 0, fmt.Errorf("webkit: could not create WKWebViewConfiguration")
 	}
 	defer config.Send(objc.RegisterName("release"))
+	if prefs := config.Send(objc.RegisterName("preferences")); prefs != 0 {
+		if opts.ElementFullscreen != BehaviorAutomatic {
+			prefs.Send(objc.RegisterName("setElementFullscreenEnabled:"), opts.ElementFullscreen == BehaviorEnabled)
+		}
+		if opts.TextSelection != BehaviorAutomatic {
+			prefs.Send(objc.RegisterName("setTextInteractionEnabled:"), opts.TextSelection == BehaviorEnabled)
+		}
+	}
 	type rect struct{ X, Y, Width, Height float64 }
 	view := objc.ID(objc.GetClass("WKWebView")).Send(objc.RegisterName("alloc")).Send(
 		objc.RegisterName("initWithFrame:configuration:"), rect{}, config)
@@ -164,6 +186,9 @@ func (w *WebView) mount(opts WebViewOptions) (objc.ID, error) {
 	}
 	view.Send(objc.RegisterName("setAllowsBackForwardNavigationGestures:"), opts.BackForwardGestures)
 	view.Send(objc.RegisterName("setAllowsMagnification:"), opts.MagnificationGestures)
+	if opts.LinkPreviews != BehaviorAutomatic {
+		view.Send(objc.RegisterName("setAllowsLinkPreview:"), opts.LinkPreviews == BehaviorEnabled)
+	}
 	if opts.ClearUnderPageBackground {
 		clear := objc.ID(objc.GetClass("NSColor")).Send(objc.RegisterName("clearColor"))
 		view.Send(objc.RegisterName("setUnderPageBackgroundColor:"), clear)
