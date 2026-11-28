@@ -193,10 +193,10 @@ func (t GraphicsContextShadingType) Palette(array []*GraphicsContextShading) (*G
 		return nil, err
 	}
 	if arrCopyErr0 != nil {
-		_ = arrArg0.Release()
+		_ = arrArg0.Close()
 		return nil, arrCopyErr0
 	}
-	defer arrArg0.Release()
+	defer arrArg0.Close()
 	args := []swiftcall.Arg{
 		swiftcall.Int(arrArg0.Word()),
 	}

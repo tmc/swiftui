@@ -102,7 +102,7 @@ func lendValueBuilder[T SwiftValue](builder ValueBuilder[T]) (*swiftclosure.Esca
 
 func decodeStringResult(r1, r2 uintptr, release bool) (string, error) {
 	sret := swiftstring.String{CountAndFlags: uint64(r1), Object: r2}
-	text, err := sret.GoString()
+	text, err := sret.UTF8()
 	if release {
 		if relErr := sret.Release(); err == nil && relErr != nil {
 			return "", relErr

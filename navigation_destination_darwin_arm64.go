@@ -85,7 +85,7 @@ func (v View) NavigationDestination(build func(string) Viewable) View {
 			if build == nil {
 				return fixed.copy(dst)
 			}
-			route, err := (*swiftstring.String)(src).GoString()
+			route, err := (*swiftstring.String)(src).UTF8()
 			if err != nil {
 				return err
 			}

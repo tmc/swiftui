@@ -3310,7 +3310,7 @@ func (v *EnvironmentValues) SetBackgroundMaterial(newValue *Material) {
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -3474,7 +3474,7 @@ func (v *EnvironmentValues) SetSymbolRenderingMode(newValue *SymbolRenderingMode
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -3565,7 +3565,7 @@ func (v *EnvironmentValues) SetSymbolVariableValueMode(newValue *SymbolVariableV
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -3656,7 +3656,7 @@ func (v *EnvironmentValues) SetSymbolColorRenderingMode(newValue *SymbolColorRen
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -4264,7 +4264,7 @@ func (v *EnvironmentValues) SetLineHeight(newValue *AttributedStringLineHeight) 
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -4355,7 +4355,7 @@ func (v *EnvironmentValues) SetBackgroundStyle(newValue *AnyShapeStyle) {
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -4733,7 +4733,7 @@ func (v *EnvironmentValues) SetAllowedDynamicRange(newValue *ImageDynamicRange) 
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -5024,7 +5024,7 @@ func (v *EnvironmentValues) SetFont(newValue *Font) {
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -5216,7 +5216,7 @@ func (v *EnvironmentValues) SetLegibilityWeight(newValue *LegibilityWeight) {
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -5599,7 +5599,7 @@ func (v *EnvironmentValues) SetHorizontalSizeClass(newValue *UserInterfaceSizeCl
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -5690,7 +5690,7 @@ func (v *EnvironmentValues) SetVerticalSizeClass(newValue *UserInterfaceSizeClas
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)

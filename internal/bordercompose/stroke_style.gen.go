@@ -142,7 +142,7 @@ func (t StrokeStyleType) swiftgenCallNew(width float64, cap int32, join int32, l
 	}
 	defer func() {
 		if !called {
-			_ = arrArg4.Release()
+			_ = arrArg4.Close()
 		}
 	}()
 	args := []swiftcall.Arg{

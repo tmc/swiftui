@@ -1477,11 +1477,8 @@ func (t EdgeType) swiftgenCallAllCases() ([]Edge, error) {
 		return nil, err
 	}
 	enumArray := enumArrayBuilder.Wrap(res.R1)
-	defer enumArray.Release()
-	count, err := enumArray.Count()
-	if err != nil {
-		return nil, err
-	}
+	defer enumArray.Close()
+	count := enumArray.Len()
 	values := make([]Edge, 0, count)
 	for _, element := range enumArray.All() {
 		tag, err := enumElemType.EnumTag(element)
@@ -1699,11 +1696,8 @@ func (t AxisType) swiftgenCallAllCases() ([]Axis, error) {
 		return nil, err
 	}
 	enumArray := enumArrayBuilder.Wrap(res.R1)
-	defer enumArray.Release()
-	count, err := enumArray.Count()
-	if err != nil {
-		return nil, err
-	}
+	defer enumArray.Close()
+	count := enumArray.Len()
 	values := make([]Axis, 0, count)
 	for _, element := range enumArray.All() {
 		tag, err := enumElemType.EnumTag(element)
@@ -1830,11 +1824,8 @@ func (t VisibilityType) swiftgenCallAllCases() ([]Visibility, error) {
 		return nil, err
 	}
 	enumArray := enumArrayBuilder.Wrap(res.R1)
-	defer enumArray.Release()
-	count, err := enumArray.Count()
-	if err != nil {
-		return nil, err
-	}
+	defer enumArray.Close()
+	count := enumArray.Len()
 	values := make([]Visibility, 0, count)
 	for _, element := range enumArray.All() {
 		tag, err := enumElemType.EnumTag(element)
@@ -1930,11 +1921,8 @@ func (t ContentModeType) swiftgenCallAllCases() ([]ContentMode, error) {
 		return nil, err
 	}
 	enumArray := enumArrayBuilder.Wrap(res.R1)
-	defer enumArray.Release()
-	count, err := enumArray.Count()
-	if err != nil {
-		return nil, err
-	}
+	defer enumArray.Close()
+	count := enumArray.Len()
 	values := make([]ContentMode, 0, count)
 	for _, element := range enumArray.All() {
 		tag, err := enumElemType.EnumTag(element)
@@ -2101,11 +2089,8 @@ func (t ControlSizeType) swiftgenCallAllCases() ([]ControlSize, error) {
 		return nil, err
 	}
 	enumArray := enumArrayBuilder.Wrap(res.R1)
-	defer enumArray.Release()
-	count, err := enumArray.Count()
-	if err != nil {
-		return nil, err
-	}
+	defer enumArray.Close()
+	count := enumArray.Len()
 	values := make([]ControlSize, 0, count)
 	for _, element := range enumArray.All() {
 		tag, err := enumElemType.EnumTag(element)
@@ -2208,11 +2193,8 @@ func (t ColorSchemeType) swiftgenCallAllCases() ([]ColorScheme, error) {
 		return nil, err
 	}
 	enumArray := enumArrayBuilder.Wrap(res.R1)
-	defer enumArray.Release()
-	count, err := enumArray.Count()
-	if err != nil {
-		return nil, err
-	}
+	defer enumArray.Close()
+	count := enumArray.Len()
 	values := make([]ColorScheme, 0, count)
 	for _, element := range enumArray.All() {
 		tag, err := enumElemType.EnumTag(element)
@@ -2352,11 +2334,8 @@ func (t LayoutDirectionType) swiftgenCallAllCases() ([]LayoutDirection, error) {
 		return nil, err
 	}
 	enumArray := enumArrayBuilder.Wrap(res.R1)
-	defer enumArray.Release()
-	count, err := enumArray.Count()
-	if err != nil {
-		return nil, err
-	}
+	defer enumArray.Close()
+	count := enumArray.Len()
 	values := make([]LayoutDirection, 0, count)
 	for _, element := range enumArray.All() {
 		tag, err := enumElemType.EnumTag(element)
@@ -2655,11 +2634,8 @@ func (t ImageOrientationType) swiftgenCallAllCases() ([]ImageOrientation, error)
 		return nil, err
 	}
 	enumArray := enumArrayBuilder.Wrap(res.R1)
-	defer enumArray.Release()
-	count, err := enumArray.Count()
-	if err != nil {
-		return nil, err
-	}
+	defer enumArray.Close()
+	count := enumArray.Len()
 	values := make([]ImageOrientation, 0, count)
 	for _, element := range enumArray.All() {
 		tag, err := enumElemType.EnumTag(element)
@@ -3040,11 +3016,8 @@ func (t EdgeCornerType) swiftgenCallAllCases() ([]EdgeCorner, error) {
 		return nil, err
 	}
 	enumArray := enumArrayBuilder.Wrap(res.R1)
-	defer enumArray.Release()
-	count, err := enumArray.Count()
-	if err != nil {
-		return nil, err
-	}
+	defer enumArray.Close()
+	count := enumArray.Len()
 	values := make([]EdgeCorner, 0, count)
 	for _, element := range enumArray.All() {
 		tag, err := enumElemType.EnumTag(element)

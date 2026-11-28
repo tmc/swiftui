@@ -343,7 +343,7 @@ func (v *DatePickerStyleConfiguration) SetMinimumDate(newValue *Date) {
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -434,7 +434,7 @@ func (v *DatePickerStyleConfiguration) SetMaximumDate(newValue *Date) {
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)

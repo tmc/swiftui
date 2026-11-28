@@ -366,7 +366,7 @@ func (t AxisMarksType) NewPresetPositionValuesContentAxisMarkPresetAxisMarkPosit
 	}
 	defer func() {
 		if !called {
-			_ = genArray2.Release()
+			_ = genArray2.Close()
 		}
 	}()
 	builderArgType3, err := t.lib.lib.TypeByAccessor("$s6Charts9AxisValueVMa")
@@ -700,7 +700,7 @@ func (t AxisMarksType) NewPresetPositionValuesContent2[Content AxisMark, Value P
 	}
 	defer func() {
 		if !called {
-			_ = genArray2.Release()
+			_ = genArray2.Close()
 		}
 	}()
 	carg3, carg3FallbackType, err := lendEscapingValueBuilder(content)

@@ -3807,7 +3807,7 @@ func (l *Library) OnDrop[SwiftgenSelf View](receiver SwiftgenSelf, supportedType
 		}
 		return nil, err
 	}
-	defer arrArg0.Release()
+	defer arrArg0.Close()
 	if delegate == nil {
 		return nil, swiftgo.ErrClosed
 	}
@@ -8435,10 +8435,10 @@ func (l *Library) AccessibilityInputLabels[SwiftgenSelf View](receiver SwiftgenS
 		return nil, err
 	}
 	if arrCopyErr0 != nil {
-		_ = arrArg0.Release()
+		_ = arrArg0.Close()
 		return nil, arrCopyErr0
 	}
-	defer arrArg0.Release()
+	defer arrArg0.Close()
 	args := []swiftcall.Arg{
 		swiftcall.Int(arrArg0.Word()),
 	}
@@ -17690,10 +17690,10 @@ func (l *Library) AccessibilityInputLabelsIsEnabled[SwiftgenSelf View](receiver 
 		return nil, err
 	}
 	if arrCopyErr0 != nil {
-		_ = arrArg0.Release()
+		_ = arrArg0.Close()
 		return nil, arrCopyErr0
 	}
-	defer arrArg0.Release()
+	defer arrArg0.Close()
 	args := []swiftcall.Arg{
 		swiftcall.Int(arrArg0.Word()),
 		swiftcall.Bool(isEnabled),
@@ -17800,10 +17800,10 @@ func (l *Library) AccessibilityInputLabelsIsEnabledArrayBool[SwiftgenSelf View](
 		return nil, err
 	}
 	if arrCopyErr0 != nil {
-		_ = arrArg0.Release()
+		_ = arrArg0.Close()
 		return nil, arrCopyErr0
 	}
-	defer arrArg0.Release()
+	defer arrArg0.Close()
 	args := []swiftcall.Arg{
 		swiftcall.Int(arrArg0.Word()),
 		swiftcall.Bool(isEnabled),
@@ -17909,10 +17909,10 @@ func (l *Library) AccessibilityInputLabelsArray[SwiftgenSelf View](receiver Swif
 		return nil, err
 	}
 	if arrCopyErr0 != nil {
-		_ = arrArg0.Release()
+		_ = arrArg0.Close()
 		return nil, arrCopyErr0
 	}
-	defer arrArg0.Release()
+	defer arrArg0.Close()
 	args := []swiftcall.Arg{
 		swiftcall.Int(arrArg0.Word()),
 	}
@@ -18017,10 +18017,10 @@ func (l *Library) AccessibilityInputLabels2[SwiftgenSelf View](receiver Swiftgen
 		return nil, err
 	}
 	if arrCopyErr0 != nil {
-		_ = arrArg0.Release()
+		_ = arrArg0.Close()
 		return nil, arrCopyErr0
 	}
-	defer arrArg0.Release()
+	defer arrArg0.Close()
 	args := []swiftcall.Arg{
 		swiftcall.Int(arrArg0.Word()),
 	}
@@ -32702,7 +32702,7 @@ func (l *Library) NewCGPointFrom(decoder Decoder) (CGPoint, error) {
 		if !called {
 			_ = exMV0.Destroy()
 		} else {
-			exMV0.Disown()
+			exMV0.Discard()
 		}
 	}()
 	args := []swiftcall.Arg{
@@ -32811,7 +32811,7 @@ func (l *Library) NewCGRectFrom(decoder Decoder) (CGRect, error) {
 		if !called {
 			_ = exMV0.Destroy()
 		} else {
-			exMV0.Disown()
+			exMV0.Discard()
 		}
 	}()
 	args := []swiftcall.Arg{
@@ -32862,7 +32862,7 @@ func (l *Library) NewCGAffineTransformFrom(decoder Decoder) (CGAffineTransform, 
 		if !called {
 			_ = exMV0.Destroy()
 		} else {
-			exMV0.Disown()
+			exMV0.Discard()
 		}
 	}()
 	args := []swiftcall.Arg{
@@ -33010,7 +33010,7 @@ func (l *Library) NewCGSizeFrom(decoder Decoder) (CGSize, error) {
 		if !called {
 			_ = exMV0.Destroy()
 		} else {
-			exMV0.Disown()
+			exMV0.Discard()
 		}
 	}()
 	args := []swiftcall.Arg{
@@ -41901,7 +41901,7 @@ func (l *Library) NewUnitPointFrom(decoder Decoder) (UnitPoint, error) {
 		if !called {
 			_ = exMV0.Destroy()
 		} else {
-			exMV0.Disown()
+			exMV0.Discard()
 		}
 	}()
 	args := []swiftcall.Arg{
@@ -45967,7 +45967,7 @@ func (l *Library) NewAngleFrom(decoder Decoder) (Angle, error) {
 		if !called {
 			_ = exMV0.Destroy()
 		} else {
-			exMV0.Disown()
+			exMV0.Discard()
 		}
 	}()
 	args := []swiftcall.Arg{

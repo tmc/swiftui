@@ -66,7 +66,7 @@ func scalarBindingCodec[T any]() (bindingCodec[T], error) {
 			return nil
 		}
 		out.read = func(p unsafe.Pointer) (T, error) {
-			str, err := (*swiftstring.String)(p).GoString()
+			str, err := (*swiftstring.String)(p).UTF8()
 			v := value()
 			v.SetString(str)
 			return v.Interface().(T), err

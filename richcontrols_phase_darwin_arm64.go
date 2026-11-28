@@ -236,7 +236,7 @@ func AsyncImageContentMode(address string, mode ContentMode) View {
 				rt.Release(context)
 				return err
 			}
-			optional.Disown()
+			optional.Discard()
 			txnVal.Discard()
 			call.Detach()
 			return nil

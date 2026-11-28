@@ -72,7 +72,7 @@ func gauge(value, lower, upper float64, label string) View {
 			return nil, err
 		}
 		defer bounds.Close()
-		numberType := number.Value.Type()
+		numberType := number.Type()
 		floating, err := s.lib.Protocol("$sSBMp")
 		if err != nil {
 			return nil, err
@@ -144,7 +144,7 @@ func AsyncImage(address string) View {
 				swiftcall.Float64(1),
 			})
 			if err == nil {
-				optional.Disown()
+				optional.Discard()
 			}
 			return err
 		})

@@ -159,7 +159,7 @@ func (t VideoPlayerEmptyViewType) NewPlayer(player *AVPlayer) (*VideoPlayerEmpty
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)

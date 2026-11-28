@@ -68,7 +68,7 @@ func (l *Library) callValueResult(accessor string, directBytes uintptr, execute 
 
 func decodeStringResult(r1, r2 uintptr, release bool) (string, error) {
 	sret := swiftstring.String{CountAndFlags: uint64(r1), Object: r2}
-	text, err := sret.GoString()
+	text, err := sret.UTF8()
 	if release {
 		if relErr := sret.Release(); err == nil && relErr != nil {
 			return "", relErr
@@ -82,7 +82,7 @@ func decodeOptionalStringResult(r1, r2 uintptr, release bool) (string, bool, err
 	if sret.CountAndFlags == 0 && sret.Object == 0 {
 		return "", false, nil
 	}
-	text, err := sret.GoString()
+	text, err := sret.UTF8()
 	if release {
 		if relErr := sret.Release(); err == nil && relErr != nil {
 			return "", false, relErr

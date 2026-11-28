@@ -150,7 +150,7 @@ func (t AxisGridLineType) swiftgenCallNewCenteredStroke(centered *bool, stroke *
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -227,7 +227,7 @@ func (t AxisGridLineType) swiftgenCallNew() (*AxisGridLine, error) {
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -303,7 +303,7 @@ func (t AxisGridLineType) swiftgenCallNewCentered(centered *bool) (*AxisGridLine
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)

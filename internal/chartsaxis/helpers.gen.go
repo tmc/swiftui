@@ -322,30 +322,30 @@ type SwiftArray[T SwiftValue] struct {
 	Elements    []T
 }
 
-func buildSwiftArray[T SwiftValue](lib *swiftgo.Library, array SwiftArray[T]) (swiftarray.Value, error) {
+func buildSwiftArray[T SwiftValue](lib *swiftgo.Library, array SwiftArray[T]) (*swiftarray.Value, error) {
 	typ := array.ElementType
 	if !typ.Valid() {
-		return swiftarray.Value{}, fmt.Errorf("invalid Swift array element metadata")
+		return nil, fmt.Errorf("invalid Swift array element metadata")
 	}
 	rt, err := lib.Runtime()
 	if err != nil {
-		return swiftarray.Value{}, err
+		return nil, err
 	}
 	mangled := typ.MangledName()
 	resolved, err := rt.TypeByMangledName(mangled)
 	if err != nil {
-		return swiftarray.Value{}, err
+		return nil, err
 	}
 	if resolved.Pointer() != typ.Pointer() {
-		return swiftarray.Value{}, fmt.Errorf("Swift array element metadata differs from runtime lookup")
+		return nil, fmt.Errorf("Swift array element metadata differs from runtime lookup")
 	}
 	builder, err := lib.ArrayBuilder(mangled)
 	if err != nil {
-		return swiftarray.Value{}, err
+		return nil, err
 	}
 	layout := typ.Layout()
 	if len(array.Elements) != 0 && (!layout.BitwiseTakable || layout.Size == 0 || layout.Stride != builder.Stride()) {
-		return swiftarray.Value{}, fmt.Errorf("Swift array element %s cannot be moved into array storage", typ.Name())
+		return nil, fmt.Errorf("Swift array element %s cannot be moved into array storage", typ.Name())
 	}
 
 	// Build requires every slot to be initialized. Prepare fallible element
@@ -358,37 +358,37 @@ func buildSwiftArray[T SwiftValue](lib *swiftgo.Library, array SwiftArray[T]) (s
 	}()
 	for i, element := range array.Elements {
 		if any(element) == nil {
-			return swiftarray.Value{}, fmt.Errorf("Swift array element %d: %w", i, swiftgo.ErrClosed)
+			return nil, fmt.Errorf("Swift array element %d: %w", i, swiftgo.ErrClosed)
 		}
 		value := element.SwiftValue()
 		actual := value.Type()
 		if !actual.Valid() {
-			return swiftarray.Value{}, fmt.Errorf("Swift array element %d: %w", i, swiftgo.ErrClosed)
+			return nil, fmt.Errorf("Swift array element %d: %w", i, swiftgo.ErrClosed)
 		}
 		if actual.Pointer() != typ.Pointer() {
-			return swiftarray.Value{}, fmt.Errorf("Swift array element %d has different metadata", i)
+			return nil, fmt.Errorf("Swift array element %d has different metadata", i)
 		}
 		copy, err := swiftruntime.NewManagedValue(typ)
 		if err != nil {
-			return swiftarray.Value{}, fmt.Errorf("Swift array element %d: %w", i, err)
+			return nil, fmt.Errorf("Swift array element %d: %w", i, err)
 		}
 		copies = append(copies, copy)
 		if err := value.Borrow(copy.InitializeCopy); err != nil {
-			return swiftarray.Value{}, fmt.Errorf("Swift array element %d: %w", i, err)
+			return nil, fmt.Errorf("Swift array element %d: %w", i, err)
 		}
 	}
 	return builder.Build(len(copies), func(dst unsafe.Pointer) {
 		for i, value := range copies {
 			target := unsafe.Add(dst, uintptr(i)*layout.Stride)
 			copy(unsafe.Slice((*byte)(target), layout.Size), unsafe.Slice((*byte)(value.Pointer()), layout.Size))
-			value.Disown()
+			value.Discard()
 		}
 	})
 }
 
 func decodeStringResult(r1, r2 uintptr, release bool) (string, error) {
 	sret := swiftstring.String{CountAndFlags: uint64(r1), Object: r2}
-	text, err := sret.GoString()
+	text, err := sret.UTF8()
 	if release {
 		if relErr := sret.Release(); err == nil && relErr != nil {
 			return "", relErr

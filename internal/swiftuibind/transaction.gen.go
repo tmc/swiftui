@@ -343,7 +343,7 @@ func (t TransactionType) swiftgenCallNewAnimation(animation *Animation) (*Transa
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)
@@ -423,7 +423,7 @@ func (v *Transaction) SetAnimation(newValue *Animation) {
 		if !called {
 			_ = optarg0.Destroy()
 		} else {
-			optarg0.Disown()
+			optarg0.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg0)

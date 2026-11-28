@@ -24,7 +24,7 @@ func TestTranslationCString(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := value.GoString()
+		got, err := value.UTF8()
 		value.Release()
 		if err != nil || got != test.want {
 			t.Errorf("Swift String(cString: %q) = %q, %v; want %q", test.input, got, err, test.want)

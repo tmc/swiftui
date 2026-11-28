@@ -270,10 +270,10 @@ func (t LocaleType) swiftgenCallAvailableIdentifiers() ([]string, error) {
 		return nil, err
 	}
 	arrVal := arrB.Wrap(res.R1)
-	defer arrVal.Release()
+	defer arrVal.Close()
 	arrOut := make([]string, 0, arrVal.Len())
 	for sText, err := range arrVal.Each[string](func(p unsafe.Pointer) (string, error) {
-		return (*(*swiftstring.String)(p)).GoString()
+		return (*(*swiftstring.String)(p)).UTF8()
 	}) {
 		if err != nil {
 			return nil, err
@@ -317,10 +317,10 @@ func (t LocaleType) swiftgenCallCommonISOCurrencyCodes() ([]string, error) {
 		return nil, err
 	}
 	arrVal := arrB.Wrap(res.R1)
-	defer arrVal.Release()
+	defer arrVal.Close()
 	arrOut := make([]string, 0, arrVal.Len())
 	for sText, err := range arrVal.Each[string](func(p unsafe.Pointer) (string, error) {
-		return (*(*swiftstring.String)(p)).GoString()
+		return (*(*swiftstring.String)(p)).UTF8()
 	}) {
 		if err != nil {
 			return nil, err
@@ -364,10 +364,10 @@ func (t LocaleType) swiftgenCallIsoLanguageCodes() ([]string, error) {
 		return nil, err
 	}
 	arrVal := arrB.Wrap(res.R1)
-	defer arrVal.Release()
+	defer arrVal.Close()
 	arrOut := make([]string, 0, arrVal.Len())
 	for sText, err := range arrVal.Each[string](func(p unsafe.Pointer) (string, error) {
-		return (*(*swiftstring.String)(p)).GoString()
+		return (*(*swiftstring.String)(p)).UTF8()
 	}) {
 		if err != nil {
 			return nil, err
@@ -411,10 +411,10 @@ func (t LocaleType) swiftgenCallIsoRegionCodes() ([]string, error) {
 		return nil, err
 	}
 	arrVal := arrB.Wrap(res.R1)
-	defer arrVal.Release()
+	defer arrVal.Close()
 	arrOut := make([]string, 0, arrVal.Len())
 	for sText, err := range arrVal.Each[string](func(p unsafe.Pointer) (string, error) {
-		return (*(*swiftstring.String)(p)).GoString()
+		return (*(*swiftstring.String)(p)).UTF8()
 	}) {
 		if err != nil {
 			return nil, err
@@ -458,10 +458,10 @@ func (t LocaleType) swiftgenCallIsoCurrencyCodes() ([]string, error) {
 		return nil, err
 	}
 	arrVal := arrB.Wrap(res.R1)
-	defer arrVal.Release()
+	defer arrVal.Close()
 	arrOut := make([]string, 0, arrVal.Len())
 	for sText, err := range arrVal.Each[string](func(p unsafe.Pointer) (string, error) {
-		return (*(*swiftstring.String)(p)).GoString()
+		return (*(*swiftstring.String)(p)).UTF8()
 	}) {
 		if err != nil {
 			return nil, err

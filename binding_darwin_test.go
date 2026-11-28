@@ -42,7 +42,7 @@ func TestSwiftBindingRoundTrip(t *testing.T) {
 			return err
 		}
 		if err := bindingRoundTrip(lib, choice("first"), choice(strings.Repeat("native edit 🦊 ", 8)), choice("Go state"), func(p unsafe.Pointer) (choice, error) {
-			s, err := (*swiftstring.String)(p).GoString()
+			s, err := (*swiftstring.String)(p).UTF8()
 			return choice(s), err
 		}); err != nil {
 			return err

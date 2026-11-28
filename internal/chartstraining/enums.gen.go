@@ -154,11 +154,8 @@ func (t VisibilityType) swiftgenCallAllCases() ([]Visibility, error) {
 		return nil, err
 	}
 	enumArray := enumArrayBuilder.Wrap(res.R1)
-	defer enumArray.Release()
-	count, err := enumArray.Count()
-	if err != nil {
-		return nil, err
-	}
+	defer enumArray.Close()
+	count := enumArray.Len()
 	values := make([]Visibility, 0, count)
 	for _, element := range enumArray.All() {
 		tag, err := enumElemType.EnumTag(element)

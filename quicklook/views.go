@@ -185,7 +185,7 @@ func quickLookBinding(s *viewcore.Scope, lib *swiftgo.Library, rt *swiftruntime.
 		}
 		text := swiftstring.String{CountAndFlags: uint64(res.R1), Object: res.R2}
 		defer text.Release()
-		path, err := text.GoString()
+		path, err := text.UTF8()
 		if err != nil {
 			return err
 		}

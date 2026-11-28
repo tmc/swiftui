@@ -127,7 +127,7 @@ func (t FontTextStyleType) swiftgenCallAllCases() ([]*FontTextStyle, error) {
 		return nil, err
 	}
 	arrVal := arrB.Wrap(res.R1)
-	defer arrVal.Release()
+	defer arrVal.Close()
 	arrElemType, err := t.lib.lib.TypeByAccessor("$s7SwiftUI4FontV9TextStyleOMa")
 	if err != nil {
 		return nil, err

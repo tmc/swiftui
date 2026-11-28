@@ -669,7 +669,7 @@ func (t ImageType) swiftgenCallNewBundle(name string, bundle *Bundle) (*Image, e
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -756,7 +756,7 @@ func (t ImageType) swiftgenCallNewStringBundle(name string) (*Image, error) {
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -851,7 +851,7 @@ func (t ImageType) swiftgenCallNewBundleLabel(name string, bundle *Bundle, label
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -964,7 +964,7 @@ func (t ImageType) swiftgenCallNewLabel(name string, label *Text) (*Image, error
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -1083,7 +1083,7 @@ func (t ImageType) swiftgenCallNewDecorativeBundle(name string, bundle *Bundle) 
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -1170,7 +1170,7 @@ func (t ImageType) swiftgenCallNewDecorative(name string) (*Image, error) {
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -1548,7 +1548,7 @@ func (t ImageType) swiftgenCallNewVariableValueBundle(name string, variableValue
 		if !called {
 			_ = optarg2.Destroy()
 		} else {
-			optarg2.Disown()
+			optarg2.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg2)
@@ -1642,7 +1642,7 @@ func (t ImageType) swiftgenCallNewVariableValue(name string, variableValue *floa
 		if !called {
 			_ = optarg2.Destroy()
 		} else {
-			optarg2.Disown()
+			optarg2.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg2)
@@ -1743,7 +1743,7 @@ func (t ImageType) swiftgenCallNewDecorativeVariableValueBundle(name string, var
 		if !called {
 			_ = optarg2.Destroy()
 		} else {
-			optarg2.Disown()
+			optarg2.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg2)
@@ -1837,7 +1837,7 @@ func (t ImageType) swiftgenCallNewDecorativeVariableValue(name string, variableV
 		if !called {
 			_ = optarg2.Destroy()
 		} else {
-			optarg2.Disown()
+			optarg2.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg2)

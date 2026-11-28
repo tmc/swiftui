@@ -1280,7 +1280,7 @@ func (t TextType) swiftgenCallNewTimerIntervalPauseTimeCountsDownShowsHours(time
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -1383,7 +1383,7 @@ func (t TextType) swiftgenCallNewTimerInterval(timerInterval *ClosedRangeDate) (
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -1492,7 +1492,7 @@ func (t TextType) swiftgenCallNewTimerIntervalPauseTimeCountsDown(timerInterval 
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)

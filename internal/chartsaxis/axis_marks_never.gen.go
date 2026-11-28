@@ -254,7 +254,7 @@ func (t AxisMarksNeverType) NewFormatPresetPositionValuesStroke[Format FormatSty
 		if !called {
 			_ = optarg4.Destroy()
 		} else {
-			optarg4.Disown()
+			optarg4.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg4)

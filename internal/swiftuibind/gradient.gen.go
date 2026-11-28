@@ -156,12 +156,12 @@ func (t GradientType) swiftgenCallNewStops(stops []*GradientStop) (*Gradient, er
 		return nil, err
 	}
 	if arrCopyErr0 != nil {
-		_ = arrArg0.Release()
+		_ = arrArg0.Close()
 		return nil, arrCopyErr0
 	}
 	defer func() {
 		if !called {
-			_ = arrArg0.Release()
+			_ = arrArg0.Close()
 		}
 	}()
 	args := []swiftcall.Arg{
@@ -254,12 +254,12 @@ func (t GradientType) swiftgenCallNewColors(colors []*Color) (*Gradient, error) 
 		return nil, err
 	}
 	if arrCopyErr0 != nil {
-		_ = arrArg0.Release()
+		_ = arrArg0.Close()
 		return nil, arrCopyErr0
 	}
 	defer func() {
 		if !called {
-			_ = arrArg0.Release()
+			_ = arrArg0.Close()
 		}
 	}()
 	args := []swiftcall.Arg{

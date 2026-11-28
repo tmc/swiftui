@@ -96,8 +96,8 @@ func buildProgressView(s *Scope, value, total float64) (swiftuibind.View, error)
 		runtime.KeepAlive(optional)
 		runtime.KeepAlive(number)
 		if err == nil {
-			optional.Disown()
-			number.Disown()
+			optional.Discard()
+			number.Discard()
 		}
 		return err
 	})

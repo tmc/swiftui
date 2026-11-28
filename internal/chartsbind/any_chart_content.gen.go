@@ -138,7 +138,7 @@ func (t AnyChartContentType) swiftgenCallNew(content ChartContent) (*AnyChartCon
 		if !called {
 			_ = exMV0.Destroy()
 		} else {
-			exMV0.Disown()
+			exMV0.Discard()
 		}
 	}()
 	args := []swiftcall.Arg{

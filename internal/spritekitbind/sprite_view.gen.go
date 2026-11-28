@@ -167,7 +167,7 @@ func (t SpriteViewType) swiftgenCallNewSceneTransitionIsPausedPreferredFramesPer
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -265,7 +265,7 @@ func (t SpriteViewType) swiftgenCallNewScene(scene *SKScene) (*SpriteView, error
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -369,7 +369,7 @@ func (t SpriteViewType) swiftgenCallNewSceneTransitionIsPaused(scene *SKScene, t
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)

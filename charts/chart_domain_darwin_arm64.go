@@ -95,7 +95,7 @@ func chartCategoryDomain(lib *swiftgo.Library, categories []string) (*swiftgo.Va
 		return nil, err
 	}
 	moved = true
-	defer array.Release()
+	defer array.Close()
 
 	return copyChartArray(lib, typ, array.Word())
 }

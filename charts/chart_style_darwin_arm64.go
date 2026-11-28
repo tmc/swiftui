@@ -161,12 +161,12 @@ func chartValueArray(lib *swiftgo.Library, mangled string, values []*swiftgo.Val
 		for i, element := range elements {
 			target := unsafe.Add(dst, uintptr(i)*layout.Stride)
 			copy(unsafe.Slice((*byte)(target), layout.Size), unsafe.Slice((*byte)(element.Pointer()), layout.Size))
-			element.Disown()
+			element.Discard()
 		}
 	})
 	if err != nil {
 		return nil, err
 	}
-	defer array.Release()
+	defer array.Close()
 	return copyChartArray(lib, arrayType, array.Word())
 }

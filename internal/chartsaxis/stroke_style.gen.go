@@ -144,7 +144,7 @@ func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDashDa
 	}
 	defer func() {
 		if !called {
-			_ = arrArg4.Release()
+			_ = arrArg4.Close()
 		}
 	}()
 	args := []swiftcall.Arg{
@@ -221,7 +221,7 @@ func (t StrokeStyleType) swiftgenCallNewLineWidthLineCapLineJoinMiterLimitDash(l
 	}
 	defer func() {
 		if !called {
-			_ = arrArg4.Release()
+			_ = arrArg4.Close()
 		}
 	}()
 	args := []swiftcall.Arg{

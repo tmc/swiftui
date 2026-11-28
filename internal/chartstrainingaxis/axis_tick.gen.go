@@ -173,7 +173,7 @@ func (t AxisTickType) swiftgenCallNewCenteredLengthStroke(centered *bool, length
 		if !called {
 			_ = optarg2.Destroy()
 		} else {
-			optarg2.Disown()
+			optarg2.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg2)
@@ -273,7 +273,7 @@ func (t AxisTickType) swiftgenCallNewCenteredLength(centered *bool, length *Axis
 		if !called {
 			_ = optarg2.Destroy()
 		} else {
-			optarg2.Disown()
+			optarg2.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg2)
@@ -358,7 +358,7 @@ func (t AxisTickType) swiftgenCallNewCenteredLengthStrokeOptionalBoolFloat64Stro
 		if !called {
 			_ = optarg2.Destroy()
 		} else {
-			optarg2.Disown()
+			optarg2.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg2)
@@ -437,7 +437,7 @@ func (t AxisTickType) swiftgenCallNewLength(length float64) (*AxisTick, error) {
 		if !called {
 			_ = optarg2.Destroy()
 		} else {
-			optarg2.Disown()
+			optarg2.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg2)
@@ -515,7 +515,7 @@ func (t AxisTickType) swiftgenCallNewCenteredLengthOptionalBoolFloat64StrokeStyl
 		if !called {
 			_ = optarg2.Destroy()
 		} else {
-			optarg2.Disown()
+			optarg2.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg2)

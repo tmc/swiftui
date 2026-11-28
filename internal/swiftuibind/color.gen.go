@@ -2174,7 +2174,7 @@ func (t ColorType) swiftgenCallNewBundle(name string, bundle *Bundle) (*Color, e
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
@@ -2261,7 +2261,7 @@ func (t ColorType) swiftgenCallNewStringBundle(name string) (*Color, error) {
 		if !called {
 			_ = optarg1.Destroy()
 		} else {
-			optarg1.Disown()
+			optarg1.Discard()
 		}
 	}()
 	defer runtime.KeepAlive(optarg1)
