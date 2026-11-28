@@ -3,12 +3,9 @@ set -euo pipefail
 
 export GOWORK=off CGO_ENABLED=0
 swiftgen_commit=0df669859545d0be2198e20c259c4b1c0e1f76ab
-module=$(cd -- "$(dirname -- "$0")/../.." && pwd)
-swiftgen_dir=${SWIFTGEN_DIR:-"$module/../swiftgen"}
-if [[ ! -d $swiftgen_dir && -d /Users/tmc/go/src/github.com/tmc/swiftgen ]]; then
-    swiftgen_dir=/Users/tmc/go/src/github.com/tmc/swiftgen
-fi
-cd "$module"
+module_dir=$(cd -- "$(dirname -- "$0")/../.." && pwd)
+swiftgen_dir=${SWIFTGEN_DIR:-"$module_dir/../swiftgen"}
+cd "$module_dir"
 sdk=$(xcrun --sdk macosx --show-sdk-version)
 if [[ $sdk != 26.5 ]]; then
     printf 'macOS SDK is %s, want 26.5\n' "$sdk" >&2

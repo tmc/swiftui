@@ -7,7 +7,7 @@ export GOWORK=off CGO_ENABLED=0
 gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 module_dir=$(cd -- "$gen_dir/../.." && pwd)
 cd "$module_dir"
-swiftgen_dir=${SWIFTGEN_DIR:-../../swiftgen}
+swiftgen_dir=${SWIFTGEN_DIR:-"$module_dir/../swiftgen"}
 if ! git -C "$swiftgen_dir" cat-file -e "$swiftgen_commit^{commit}"; then
     printf 'SwiftGen checkout does not contain %s\n' "$swiftgen_commit" >&2
     exit 1

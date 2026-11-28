@@ -41,30 +41,32 @@ func ExampleVStack() {
 }
 
 func ExampleApp() {
-	count := swiftui.NewState(0)
+	swiftui.Main(func() {
+		count := swiftui.NewState(0)
 
-	app := swiftui.App{
-		StandardMenus: true,
-		Windows: []swiftui.WindowConfig{
-			{
-				ID:       "main",
-				Title:    "Counter",
-				Width:    320,
-				Height:   200,
-				Centered: true,
-				Render: func() swiftui.Viewable {
-					return swiftui.VStack(
-						swiftui.Textf("Count: %d", count.Get()),
-						swiftui.Button("Increment", func() {
-							count.Update(func(n int) int { return n + 1 })
-						}),
-					).Spacing(12).Padding(20)
+		app := swiftui.App{
+			StandardMenus: true,
+			Windows: []swiftui.WindowConfig{
+				{
+					ID:       "main",
+					Title:    "Counter",
+					Width:    320,
+					Height:   200,
+					Centered: true,
+					Render: func() swiftui.Viewable {
+						return swiftui.VStack(
+							swiftui.Textf("Count: %d", count.Get()),
+							swiftui.Button("Increment", func() {
+								count.Update(func(n int) int { return n + 1 })
+							}),
+						).Spacing(12).Padding(20)
+					},
 				},
 			},
-		},
-	}
+		}
 
-	if err := swiftui.Run(app); err != nil {
-		log.Fatal(err)
-	}
+		if err := swiftui.Run(app); err != nil {
+			log.Fatal(err)
+		}
+	})
 }

@@ -10,10 +10,19 @@ and no embedded bridge dylibs are required.
 ## Requirements
 
 - Go 1.27 or later
-- macOS 26 or later on Apple silicon (`darwin/arm64`)
+- macOS 15 or later on Apple silicon (`darwin/arm64`); macOS 26+ features
+  (Liquid Glass, `charts3d`, `webkit.WebPage` and `webkit` modifiers) are
+  runtime-gated via `swiftui.Available` / `View.WhenAvailable` /
+  `swiftui.ErrUnavailable`
 - `CGO_ENABLED=0`
 
 SwiftUI and Apple system frameworks are loaded directly from macOS at runtime.
+
+## Install
+
+```sh
+go get github.com/tmc/swiftui
+```
 
 ## Quick start
 
@@ -80,9 +89,22 @@ A menu-bar (status-bar) app sets `App.MenuBar` instead of or alongside
 `Windows`; `swiftui.RunMenuBar` and `swiftui.RunWithMenuBar` cover the common
 cases.
 
+## Views and modifiers
+
+Beyond core stacks, controls, lists, forms, and reactive `State` / `Binding`
+values, the root `swiftui` package includes:
+
+- **Layout & navigation:** `NavigationSplitView` / `NavigationSplitView3`,
+  `GeometryReader`, `ScrollView`, `TabView`, `DisclosureGroup`, `GroupBox`
+- **Visuals & effects:** `LinearGradient`, `RadialGradient`, `Canvas`, and
+  macOS 26+ Liquid Glass (`GlassEffect`, `GlassEffectContainer`,
+  `GlassButtonStyle`) gated with `Available` / `WhenAvailable`
+- **Clipboard, sharing & events:** `CopyButton`, `PasteButton`, `ShareLink`,
+  `OnContinuousHover`, `OnOpenURL`
+
 ## Framework overlay subpackages
 
-In addition to the root `swiftui` package, ten bridge-free framework overlay
+In addition to the root `swiftui` package, eleven bridge-free framework overlay
 subpackages provide SwiftUI views and modifiers backed directly by macOS
 frameworks:
 
@@ -91,12 +113,13 @@ frameworks:
 | `github.com/tmc/swiftui/arkit` | ARKit |
 | `github.com/tmc/swiftui/avkit` | AVKit |
 | `github.com/tmc/swiftui/charts` | Swift Charts |
-| `github.com/tmc/swiftui/charts3d` | Swift Charts 3D |
+| `github.com/tmc/swiftui/charts3d` | Swift Charts 3D (macOS 26+) |
 | `github.com/tmc/swiftui/localauth` | LocalAuthentication |
 | `github.com/tmc/swiftui/quicklook` | Quick Look |
 | `github.com/tmc/swiftui/scenekit` | SceneKit |
 | `github.com/tmc/swiftui/spritekit` | SpriteKit |
 | `github.com/tmc/swiftui/translation` | Translation |
+| `github.com/tmc/swiftui/webkit` | WebKit (`WebView` on macOS 15+, `WebPage` and modifiers on macOS 26+) |
 | `github.com/tmc/swiftui/workoutkit` | WorkoutKit |
 
 ## Examples

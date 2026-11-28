@@ -1,5 +1,3 @@
-//go:build darwin && arm64
-
 // Package workoutkit provides pure-Go SwiftUI bindings for Apple's
 // WorkoutKit framework on macOS (darwin/arm64, CGO_ENABLED=0).
 //

@@ -1,16 +1,24 @@
-//go:build darwin && arm64
-
-// Package swiftui provides a declarative, pure-Go SwiftUI DSL for macOS on
-// Apple silicon (CGO_ENABLED=0, darwin/arm64), built on generated SwiftUI
-// bindings and [github.com/tmc/swiftgo].
+// Package swiftui provides a declarative, pure-Go SwiftUI DSL for macOS 15
+// and later on Apple silicon (CGO_ENABLED=0, darwin/arm64), built on generated
+// SwiftUI bindings and [github.com/tmc/swiftgo].
+//
+// Features introduced in macOS 26 — including Liquid Glass
+// ([View.GlassEffect], [GlassEffectContainer]), 3D charts
+// ([github.com/tmc/swiftui/charts3d]), and SwiftUI WebPage views and modifiers
+// ([github.com/tmc/swiftui/webkit]) — are runtime-gated via [Available],
+// [View.WhenAvailable], and [ErrUnavailable].
 //
 // Views are immutable, lazy Go values ([View]) that hold no live Swift memory
 // until materialized inside a per-render [Scope]. Modifiers chain
 // left-to-right on [View] and preserve concrete Swift runtime type metadata
 // across stacks ([VStack], [HStack], [ZStack]), containers ([ScrollView],
-// [Group]), controls ([Text], [Button], [ImageSystem], [Label],
-// [ProgressView], [Divider], [Spacer]), and modifier chains; type erasure to
-// AnyView happens only at a [GoView] body boundary.
+// [Group], [NavigationSplitView], [NavigationSplitView3], [GeometryReader]),
+// controls ([Text], [Button], [ImageSystem], [Label], [ProgressView],
+// [Divider], [Spacer]), gradients ([LinearGradient], [RadialGradient]),
+// pasteboard and sharing controls ([CopyButton], [PasteButton], [ShareLink]),
+// pointer and URL events ([View.OnContinuousHover], [View.OnOpenURL]), and
+// modifier chains; type erasure to AnyView happens only at a [GoView] body
+// boundary.
 //
 // Call [Main] from the program's main goroutine and pass an [App] describing
 // windows ([WindowConfig]), menu-bar items, and settings to [Run]. Under the

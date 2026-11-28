@@ -6,7 +6,7 @@ export GOWORK=off CGO_ENABLED=0
 gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 module_dir=$(cd -- "$gen_dir/../.." && pwd)
 cd "$module_dir"
-swiftgen_dir=${SWIFTGEN_DIR:-../../swiftgen}
+swiftgen_dir=${SWIFTGEN_DIR:-"$module_dir/../swiftgen"}
 sdk=$(xcrun --sdk macosx --show-sdk-version)
 if [[ $sdk != 26.5 ]]; then
     printf 'macOS SDK is %s, want 26.5\n' "$sdk" >&2

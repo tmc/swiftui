@@ -1,5 +1,3 @@
-//go:build darwin && arm64
-
 // Package charts3d provides pure-Go 3D chart builders and modifiers backed by
 // Apple's Swift Charts framework on macOS 26 and later (darwin/arm64, CGO_ENABLED=0).
 //

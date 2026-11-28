@@ -3,7 +3,7 @@
 Build and run on macOS (`darwin/arm64`) with Go 1.27+:
 
 ```sh
-CGO_ENABLED=0 go build -o /tmp/benchview ./examples/benchview
+CGO_ENABLED=0 go -C examples/benchview build -o /tmp/benchview .
 go test -bench=. -count=10 | /tmp/benchview baseline.txt
 ```
 
@@ -17,5 +17,5 @@ dashed zero reference line.
 Run tests with:
 
 ```sh
-CGO_ENABLED=0 go test -count=1 ./examples/benchview
+CGO_ENABLED=0 go -C examples/benchview test -count=1 .
 ```

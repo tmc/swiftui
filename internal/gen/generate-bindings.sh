@@ -8,7 +8,7 @@ export GOWORK=off CGO_ENABLED=0
 gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 module_dir=$(cd -- "$gen_dir/../.." && pwd)
 cd "$module_dir"
-swiftgen_dir=${SWIFTGEN_DIR:-../swiftgen}
+swiftgen_dir=${SWIFTGEN_DIR:-"$module_dir/../swiftgen"}
 
 actual=$(git -C "$swiftgen_dir" rev-parse HEAD)
 if [[ $actual != "$swiftgen_commit" && $actual != "$charts_swiftgen_commit" ]]; then

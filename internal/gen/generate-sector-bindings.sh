@@ -6,7 +6,7 @@ export GOWORK=off CGO_ENABLED=0
 gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 module_dir=$(cd -- "$gen_dir/../.." && pwd)
 cd "$module_dir"
-swiftgen_dir=${SWIFTGEN_DIR:-../../swiftgen}
+swiftgen_dir=${SWIFTGEN_DIR:-"$module_dir/../swiftgen"}
 git -C "$swiftgen_dir" cat-file -e "$swiftgen_commit^{commit}"
 test "$(xcrun --sdk macosx --show-sdk-version)" = 26.5
 runtime=$(go list -m -f '{{.Dir}}' github.com/tmc/swiftgo)

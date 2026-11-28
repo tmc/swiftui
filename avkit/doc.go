@@ -1,5 +1,3 @@
-//go:build darwin && arm64
-
 // Package avkit provides pure-Go SwiftUI [VideoPlayer] bindings backed by
 // Apple's AVKit framework on macOS (darwin/arm64, CGO_ENABLED=0).
 //

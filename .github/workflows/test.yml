@@ -53,16 +53,28 @@ jobs:
           (cd examples/benchview && CGO_ENABLED=0 go vet ./...)
           (cd cmd/swiftgovet && CGO_ENABLED=0 go vet ./...)
 
+      - name: Swiftgovet
+        run: |
+          set -euo pipefail
+          tmpbin="$(mktemp -d)/swiftgovet"
+          trap 'rm -rf -- "$(dirname -- "$tmpbin")"' EXIT
+          (cd cmd/swiftgovet && CGO_ENABLED=0 go build -o "$tmpbin" .)
+          CGO_ENABLED=0 go vet -vettool="$tmpbin" ./...
+          (cd examples/benchview && CGO_ENABLED=0 go vet -vettool="$tmpbin" ./...)
+
       - name: Vet (cross-platform)
         run: |
-          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go vet ./...
-          GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go vet ./...
+          public_pkgs=". ./charts ./charts3d ./webkit ./arkit ./avkit ./localauth ./quicklook ./scenekit ./spritekit ./translation ./workoutkit"
+          GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go vet $public_pkgs ./...
+          GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go vet $public_pkgs ./...
+          (cd examples/benchview && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go vet ./...)
+          (cd cmd/swiftgovet && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go vet ./...)
 
       - name: Test
         run: |
-          go test -count=1 ./...
-          (cd examples/benchview && go test -count=1 ./...)
-          (cd cmd/swiftgovet && go test -count=1 ./...)
+          CGO_ENABLED=0 go test -count=1 ./...
+          (cd examples/benchview && CGO_ENABLED=0 go test -count=1 ./...)
+          (cd cmd/swiftgovet && CGO_ENABLED=0 go test -count=1 ./...)
 
       - name: Test (race)
         run: |
