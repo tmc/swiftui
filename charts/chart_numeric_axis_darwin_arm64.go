@@ -36,14 +36,14 @@ func YFormattedGridStride(step int, format func(float64) string) swiftui.Modifie
 func chartNumericAxis(v swiftui.View, format func(float64) string, step int, y bool) swiftui.View {
 	return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
 		if format == nil {
-			return nil, fmt.Errorf("swiftui: numeric chart axis: nil formatter")
+			return nil, fmt.Errorf("charts: numeric chart axis: nil formatter")
 		}
 		if y && step <= 0 {
-			return nil, fmt.Errorf("swiftui: numeric chart axis stride must be positive")
+			return nil, fmt.Errorf("charts: numeric chart axis stride must be positive")
 		}
 		c := chartsaxis.Default()
 		if err := c.Err(); err != nil {
-			return nil, fmt.Errorf("swiftui: open Charts axis bindings: %w", err)
+			return nil, fmt.Errorf("charts: open Charts axis bindings: %w", err)
 		}
 		lib := c.SwiftLibrary()
 		rt, err := lib.Runtime()
@@ -80,7 +80,7 @@ func chartNumericAxis(v swiftui.View, format func(float64) string, step int, y b
 		defer position.Close()
 		defer values.Close()
 		if preset == nil || position == nil || values == nil {
-			return nil, fmt.Errorf("swiftui: numeric chart axis defaults: %w", chartAxisError(c))
+			return nil, fmt.Errorf("charts: numeric chart axis defaults: %w", chartAxisError(c))
 		}
 		fallback, err := chartNumericAxisMark(c, "", y)
 		if err != nil {
@@ -102,7 +102,7 @@ func chartNumericAxis(v swiftui.View, format func(float64) string, step int, y b
 				},
 			})
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: build numeric chart axis: %w", err)
+			return nil, fmt.Errorf("charts: build numeric chart axis: %w", err)
 		}
 		defer marks.Close()
 		apply := c.ChartXAxis[viewcore.SwiftValue, *chartAxisMarks]
@@ -111,7 +111,7 @@ func chartNumericAxis(v swiftui.View, format func(float64) string, step int, y b
 		}
 		out, err := apply(viewcore.SwiftValue{Value: root}, chartsaxis.ValueBuilder[*chartAxisMarks]{Fallback: marks})
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: set numeric chart axis: %w", err)
+			return nil, fmt.Errorf("charts: set numeric chart axis: %w", err)
 		}
 		defer out.Close()
 		value, err := viewcore.CopySwiftValue(s.SwiftLibrary(), out.SwiftValue())
@@ -153,12 +153,12 @@ func chartNumericAxisValue(axis *chartsaxis.AxisValue, double, integer swiftrunt
 func chartNumericAxisMark(c *chartsaxis.Library, text string, dashed bool) (viewcore.SwiftValue, error) {
 	raw := c.Text().NewVerbatim(text)
 	if raw == nil {
-		return viewcore.SwiftValue{}, fmt.Errorf("swiftui: numeric chart axis text: %w", chartAxisError(c))
+		return viewcore.SwiftValue{}, fmt.Errorf("charts: numeric chart axis text: %w", chartAxisError(c))
 	}
 	defer raw.Close()
 	mono := raw.MonospacedDigit()
 	if mono == nil {
-		return viewcore.SwiftValue{}, fmt.Errorf("swiftui: numeric chart axis monospaced text: %w", chartAxisError(c))
+		return viewcore.SwiftValue{}, fmt.Errorf("charts: numeric chart axis monospaced text: %w", chartAxisError(c))
 	}
 	defer mono.Close()
 	collision := c.AxisValueLabelCollisionResolution().Automatic()
@@ -179,17 +179,17 @@ func chartNumericAxisMark(c *chartsaxis.Library, text string, dashed bool) (view
 	}
 	defer grid.Close()
 	if collision == nil || orientation == nil || grid == nil {
-		return viewcore.SwiftValue{}, fmt.Errorf("swiftui: numeric chart axis mark defaults: %w", chartAxisError(c))
+		return viewcore.SwiftValue{}, fmt.Errorf("charts: numeric chart axis mark defaults: %w", chartAxisError(c))
 	}
 	label, err := c.AxisValueLabel().NewCenteredAnchorMultiLabelAlignmentCollisionResolutionOffsetsMarksOrientationHorizontalSpacingVerticalSpacingContent(
 		nil, nil, nil, collision, nil, orientation, nil, nil, chartsaxis.ValueBuilder[*chartsaxis.Text]{Fallback: mono})
 	if err != nil {
-		return viewcore.SwiftValue{}, fmt.Errorf("swiftui: numeric chart axis label: %w", err)
+		return viewcore.SwiftValue{}, fmt.Errorf("charts: numeric chart axis label: %w", err)
 	}
 	defer label.Close()
 	pair, err := c.BuildAxisMarkPair(grid, label)
 	if err != nil {
-		return viewcore.SwiftValue{}, fmt.Errorf("swiftui: numeric chart grid and label: %w", err)
+		return viewcore.SwiftValue{}, fmt.Errorf("charts: numeric chart grid and label: %w", err)
 	}
 	return viewcore.SwiftValue{Value: pair.SwiftValue()}, nil
 }

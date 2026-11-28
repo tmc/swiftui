@@ -10,91 +10,91 @@ import (
 	"github.com/tmc/swiftui/internal/chartsaxis"
 )
 
-// ChartXCategoryValues draws native ticks and labels at exactly values.
+// XCategoryValues draws native ticks and labels at exactly values.
 func XCategoryValues(values []string) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartExplicitAxis(v, chartExplicitX, "SS", values)
 	}
 }
 
-// ChartYIntegerValues draws native ticks, labels and dashed grid at values.
+// YIntegerValues draws native ticks, labels and dashed grid at values.
 func YIntegerValues(values []int) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartExplicitAxis(v, chartExplicitY, "Si", values)
 	}
 }
 
-// ChartXNumberValues draws native ticks and labels at numeric coordinates.
+// XNumberValues draws native ticks and labels at numeric coordinates.
 func XNumberValues(values []float64) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartExplicitAxis(v, chartExplicitNumericX, "Sd", values)
 	}
 }
 
-// ChartYNumberValues draws native ticks and labels at numeric coordinates.
+// YNumberValues draws native ticks and labels at numeric coordinates.
 func YNumberValues(values []float64) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartExplicitAxis(v, chartExplicitNumericY, "Sd", values)
 	}
 }
 
-// ChartXCategoryLabels draws native labels without tick strokes at values.
+// XCategoryLabels draws native labels without tick strokes at values.
 func XCategoryLabels(values []string) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartExplicitAxis(v, chartExplicitXLabels, "SS", values)
 	}
 }
 
-// ChartXCategoryTicksAt draws default ticks and labels at explicit categories.
+// XCategoryTicksAt draws default ticks and labels at explicit categories.
 func XCategoryTicksAt(values []string) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartExplicitAxis(v, chartExplicitNumericX, "SS", values)
 	}
 }
 
-// ChartYGridAxis draws dashed grid lines and labels at automatic Y positions.
+// YGridAxis draws dashed grid lines and labels at automatic Y positions.
 func YGridAxis(count int) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartTrainingAxis(v, chartAutomaticGridLabels, count)
 	}
 }
 
-// ChartYGridStrideLabels draws dashed grid lines and labels at rounded Y strides.
+// YGridStrideLabels draws dashed grid lines and labels at rounded Y strides.
 func YGridStrideLabels(step int) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartTrainingAxis(v, chartRoundedGridLabels, step)
 	}
 }
 
-// ChartXCategoryAxisLabels draws native categorical X labels without tick strokes.
+// XCategoryAxisLabels draws native categorical X labels without tick strokes.
 func XCategoryAxisLabels() swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartTrainingAxis(v, chartAutomaticXLabels, 1)
 	}
 }
 
-// ChartYCategoryAxisLabels draws native categorical labels without ticks or grid.
+// YCategoryAxisLabels draws native categorical labels without ticks or grid.
 func YCategoryAxisLabels() swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartTrainingAxis(v, chartAutomaticYLabels, 1)
 	}
 }
 
-// ChartYNumberGridValues uses explicitly positioned numeric labels, ticks and grid lines.
+// YNumberGridValues uses explicitly positioned numeric labels, ticks and grid lines.
 func YNumberGridValues(values []float64) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartExplicitAxis(v, chartExplicitNumericGridY, "Sd", values)
 	}
 }
 
-// ChartYNumberGridLabels draws dashed lines and labels at explicit numeric positions.
+// YNumberGridLabels draws dashed lines and labels at explicit numeric positions.
 func YNumberGridLabels(values []float64) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartExplicitAxis(v, chartExplicitNumericGridLabelsY, "Sd", values)
 	}
 }
 
-// ChartYUnroundedGridStrideLabels draws the numeric major grid and labels at unrounded strides.
+// YUnroundedGridStrideLabels draws the numeric major grid and labels at unrounded strides.
 func YUnroundedGridStrideLabels(step int) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartTrainingAxis(v, chartUnroundedGridLabels, step)

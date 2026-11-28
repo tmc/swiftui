@@ -35,7 +35,7 @@ func CategoryBarChart(xLabel, yLabel string, bars []CategoryBar, rules ...Catego
 		}
 		c := chartsbind.Default()
 		if err := c.Err(); err != nil {
-			return nil, fmt.Errorf("swiftui: open Charts: %w", err)
+			return nil, fmt.Errorf("charts: open Charts: %w", err)
 		}
 		marks := make([]chartsbind.ChartContent, 0, len(bars)+len(rules))
 		if len(bars) != 0 {
@@ -45,24 +45,24 @@ func CategoryBarChart(xLabel, yLabel string, bars []CategoryBar, rules ...Catego
 				_ = dimension.Close()
 				_ = stacking.Close()
 				if err := c.Err(); err != nil {
-					return nil, fmt.Errorf("swiftui: bar chart defaults: %w", err)
+					return nil, fmt.Errorf("charts: bar chart defaults: %w", err)
 				}
-				return nil, fmt.Errorf("swiftui: bar chart defaults: %w", swiftgo.ErrClosed)
+				return nil, fmt.Errorf("charts: bar chart defaults: %w", swiftgo.ErrClosed)
 			}
 			s.Track(dimension)
 			s.Track(stacking)
 			for _, bar := range bars {
 				x, err := chartCoordinate(s, c, xLabel, bar.Category)
 				if err != nil {
-					return nil, fmt.Errorf("swiftui: bar chart category: %w", err)
+					return nil, fmt.Errorf("charts: bar chart category: %w", err)
 				}
 				y, err := chartCoordinate(s, c, yLabel, bar.Value)
 				if err != nil {
-					return nil, fmt.Errorf("swiftui: bar chart value: %w", err)
+					return nil, fmt.Errorf("charts: bar chart value: %w", err)
 				}
 				mark, err := c.BarMark().NewXY(x, y, dimension, dimension, stacking)
 				if err != nil {
-					return nil, fmt.Errorf("swiftui: create bar mark: %w", err)
+					return nil, fmt.Errorf("charts: create bar mark: %w", err)
 				}
 				s.Track(mark)
 				marks = append(marks, mark)
@@ -71,11 +71,11 @@ func CategoryBarChart(xLabel, yLabel string, bars []CategoryBar, rules ...Catego
 		for _, rule := range rules {
 			x, err := chartCoordinate(s, c, rule.Label, rule.Category)
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: rule category: %w", err)
+				return nil, fmt.Errorf("charts: rule category: %w", err)
 			}
 			mark, err := c.RuleMark().NewXYStartYEnd(x, nil, nil)
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: create category rule: %w", err)
+				return nil, fmt.Errorf("charts: create category rule: %w", err)
 			}
 			s.Track(mark)
 			marks = append(marks, mark)

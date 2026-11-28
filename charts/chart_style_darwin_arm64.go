@@ -29,7 +29,7 @@ func GroupedCategoryIntervalChartWithColors(xLabel, yLabel, seriesLabel string, 
 	return ChartView{GroupedCategoryIntervalChartWithStyle(xLabel, yLabel, seriesLabel, series, ChartSeriesStyle{Colors: colors}).View()}
 }
 
-// ChartSeriesColors sets the ordered foreground style scale for chart series.
+// SeriesColors sets the ordered foreground style scale for chart series.
 // It copies colors. An empty slice leaves the view unchanged.
 func SeriesColors(colors []ChartSeriesColor) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
@@ -40,7 +40,7 @@ func SeriesColors(colors []ChartSeriesColor) swiftui.Modifier {
 	}
 }
 
-// ChartCategoricalSeriesColors applies an explicit categorical foreground scale.
+// CategoricalSeriesColors applies an explicit categorical foreground scale.
 func CategoricalSeriesColors(colors []ChartSeriesColor) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return withChartSeriesColorsType(v, colors, true)
@@ -60,17 +60,17 @@ func withChartSeriesColorsType(chart swiftui.View, colors []ChartSeriesColor, ca
 	return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
 		c := chartsdomain.Default()
 		if err := c.Err(); err != nil {
-			return nil, fmt.Errorf("swiftui: open Charts scale bindings: %w", err)
+			return nil, fmt.Errorf("charts: open Charts scale bindings: %w", err)
 		}
 		lib := c.SwiftLibrary()
 		domain, err := chartCategoryDomain(lib, names)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: chart series names: %w", err)
+			return nil, fmt.Errorf("charts: chart series names: %w", err)
 		}
 		defer domain.Close()
 		palette, err := chartSeriesPalette(s, lib, colors)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: chart series colors: %w", err)
+			return nil, fmt.Errorf("charts: chart series colors: %w", err)
 		}
 		defer palette.Close()
 		root, err := erasedChartView(s, lib, chart)
@@ -82,7 +82,7 @@ func withChartSeriesColorsType(chart swiftui.View, colors []ChartSeriesColor, ca
 		if category {
 			scale := c.ScaleType().Category()
 			if scale == nil {
-				return nil, fmt.Errorf("swiftui: categorical foreground scale: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
+				return nil, fmt.Errorf("charts: categorical foreground scale: %w", errors.Join(c.Err(), swiftgo.ErrClosed))
 			}
 			defer scale.Close()
 			out, err = c.ChartForegroundStyleScale(viewcore.SwiftValue{Value: root}, viewcore.SwiftValue{Value: domain}, viewcore.SwiftValue{Value: palette}, scale)
@@ -90,12 +90,12 @@ func withChartSeriesColorsType(chart swiftui.View, colors []ChartSeriesColor, ca
 			out, err = c.ChartForegroundStyleScaleDefault(viewcore.SwiftValue{Value: root}, viewcore.SwiftValue{Value: domain}, viewcore.SwiftValue{Value: palette})
 		}
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: set chart foreground style scale: %w", err)
+			return nil, fmt.Errorf("charts: set chart foreground style scale: %w", err)
 		}
 		defer out.Close()
 		result, err := viewcore.CopySwiftValue(s.SwiftLibrary(), out.SwiftValue())
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: styled chart view: %w", err)
+			return nil, fmt.Errorf("charts: styled chart view: %w", err)
 		}
 		s.Track(result)
 		return viewcore.SwiftValue{Value: result}, nil

@@ -37,7 +37,7 @@ func CategoryEnvelopeChart(rows []ChartEnvelope, reference ChartVerticalReferenc
 			if !finiteChartCoordinate(row.Minimum) || !finiteChartCoordinate(row.Lower) ||
 				!finiteChartCoordinate(row.Upper) || !finiteChartCoordinate(row.Maximum) ||
 				row.Minimum > row.Lower || row.Lower > row.Upper || row.Upper > row.Maximum {
-				return nil, fmt.Errorf("swiftui: invalid chart envelope for %q", row.Category)
+				return nil, fmt.Errorf("charts: invalid chart envelope for %q", row.Category)
 			}
 			mark, err := envelopeMark(s, c, row)
 			if err != nil {
@@ -121,7 +121,7 @@ func envelopeMark(s *viewcore.Scope, c *chartsbind.Library, row ChartEnvelope) (
 	return faded, nil
 }
 
-// ChartEnvelopeAxes sets the explicit categorical Y domain and label-only Y
+// EnvelopeAxes sets the explicit categorical Y domain and label-only Y
 // axis, with 50-second X ticks displayed in milliseconds.
 func EnvelopeAxes(categories []string) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
@@ -199,7 +199,7 @@ func envelopeAxis(v swiftui.View, x bool) swiftui.View {
 					return viewcore.SwiftValue{}, err
 				}
 				if !ok {
-					return viewcore.SwiftValue{}, fmt.Errorf("swiftui: expected a numeric latency axis tick")
+					return viewcore.SwiftValue{}, fmt.Errorf("charts: expected a numeric latency axis tick")
 				}
 				return envelopeNumericLabel(c, fmt.Sprintf("%.0f ms", n*1000))
 			}

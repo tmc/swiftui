@@ -50,7 +50,7 @@ func CategoryScatterChart(xLabel, yLabel, seriesLabel string, points []CategoryS
 		marks := make([]chartsbind.ChartContent, 0, len(points)+1)
 		for _, row := range points {
 			if !finiteChartCoordinate(row.Value) {
-				return nil, fmt.Errorf("swiftui: nonfinite category scatter point")
+				return nil, fmt.Errorf("charts: nonfinite category scatter point")
 			}
 			x, err := chartCoordinate(s, c, xLabel, row.Category)
 			if err != nil {

@@ -40,7 +40,7 @@ func (style chartAxisStyle) xAxis() bool {
 	return style == chartDateTicks || style == chartCategoryTicks || style == chartExplicitX || style == chartExplicitNumericX || style == chartExplicitXLabels || style == chartAutomaticXLabels
 }
 
-// ChartXHourMinuteAxis uses native calendar minute ticks and Foundation
+// XHourMinuteAxis uses native calendar minute ticks and Foundation
 // hour-minute labels. Stride is expressed in calendar minutes.
 func XHourMinuteAxis(stride int) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
@@ -48,21 +48,21 @@ func XHourMinuteAxis(stride int) swiftui.Modifier {
 	}
 }
 
-// ChartYDashedGridAxis uses native automatic positions with dashed grid lines.
+// YDashedGridAxis uses native automatic positions with dashed grid lines.
 func YDashedGridAxis(desiredCount int) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartTrainingAxis(v, chartAutomaticGrid, desiredCount)
 	}
 }
 
-// ChartXCategoryTicks uses native automatic categorical X ticks and labels.
+// XCategoryTicks uses native automatic categorical X ticks and labels.
 func XCategoryTicks() swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartTrainingAxis(v, chartCategoryTicks, 1)
 	}
 }
 
-// ChartYDashedGridStride uses dashed grid lines at rounded Y strides.
+// YDashedGridStride uses dashed grid lines at rounded Y strides.
 func YDashedGridStride(step int) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartTrainingAxis(v, chartRoundedGrid, step)
@@ -75,7 +75,7 @@ type chartAxisMarks = chartsaxis.AxisMarks[viewcore.SwiftValue]
 func chartTrainingAxis(v swiftui.View, style chartAxisStyle, count int) swiftui.View {
 	return chartStyledAxis(v, style, func(_ *viewcore.Scope, c *chartsaxis.Library, preset *chartsaxis.AxisMarkPreset, position *chartsaxis.AxisMarkPosition, builder chartAxisBuilder) (*chartAxisMarks, error) {
 		if count <= 0 {
-			return nil, fmt.Errorf("swiftui: chart axis count must be positive")
+			return nil, fmt.Errorf("charts: chart axis count must be positive")
 		}
 		values, err := trainingAxisValues(c, style, count)
 		if err != nil {
@@ -98,7 +98,7 @@ func chartStyledAxis(v swiftui.View, style chartAxisStyle, makeMarks func(*viewc
 		defer preset.Close()
 		defer position.Close()
 		if preset == nil || position == nil {
-			return nil, fmt.Errorf("swiftui: chart axis defaults: %w", chartAxisError(c))
+			return nil, fmt.Errorf("charts: chart axis defaults: %w", chartAxisError(c))
 		}
 		pack, err := trainingAxisMark(c, style)
 		if err != nil {
@@ -107,7 +107,7 @@ func chartStyledAxis(v swiftui.View, style chartAxisStyle, makeMarks func(*viewc
 		defer pack.Value.Close()
 		marks, err := makeMarks(s, c, preset, position, chartAxisBuilder{Fallback: pack})
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: build chart axis: %w", err)
+			return nil, fmt.Errorf("charts: build chart axis: %w", err)
 		}
 		defer marks.Close()
 		root, err := erasedChartView(s, lib, v)
@@ -122,7 +122,7 @@ func chartStyledAxis(v swiftui.View, style chartAxisStyle, makeMarks func(*viewc
 		}
 		out, err := apply(viewcore.SwiftValue{Value: root}, builder)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: set styled chart axis: %w", err)
+			return nil, fmt.Errorf("charts: set styled chart axis: %w", err)
 		}
 		defer out.Close()
 		return copySectorView(s, out.SwiftValue())
@@ -192,13 +192,13 @@ func trainingAxisMark(c *chartsaxis.Library, style chartAxisStyle) (viewcore.Swi
 		stroke := c.StrokeStyle().NewLineWidthLineCapLineJoinMiterLimitDashDashPhase(1, 0, 0, 10, []float64{3, 5}, 0)
 		defer stroke.Close()
 		if stroke == nil {
-			return viewcore.SwiftValue{}, fmt.Errorf("swiftui: chart axis grid stroke: %w", chartAxisError(c))
+			return viewcore.SwiftValue{}, fmt.Errorf("charts: chart axis grid stroke: %w", chartAxisError(c))
 		}
 		center := false
 		grid := c.AxisGridLine().NewCenteredStroke(&center, stroke)
 		defer grid.Close()
 		if grid == nil {
-			return viewcore.SwiftValue{}, fmt.Errorf("swiftui: chart axis grid: %w", chartAxisError(c))
+			return viewcore.SwiftValue{}, fmt.Errorf("charts: chart axis grid: %w", chartAxisError(c))
 		}
 		if style == chartAutomaticGridLabels || style == chartRoundedGridLabels || style == chartUnroundedGridLabels || style == chartExplicitNumericGridLabelsY {
 			return packChartAxis(c, grid, viewcore.SwiftValue{Value: rawLabel})
@@ -270,12 +270,12 @@ func trainingAxisTick(c *chartstrainingaxis.Library, style chartAxisStyle) (*cha
 	stroke := c.StrokeStyle().NewLineWidthLineCapLineJoinMiterLimitDashDashPhase(1, 0, 0, 10, nil, 0)
 	defer stroke.Close()
 	if stroke == nil {
-		return nil, fmt.Errorf("swiftui: chart axis tick stroke: %w", chartTrainingAxisError(c))
+		return nil, fmt.Errorf("charts: chart axis tick stroke: %w", chartTrainingAxisError(c))
 	}
 	center := false
 	tick := c.AxisTick().NewCenteredLengthStroke(&center, length, stroke)
 	if tick == nil {
-		return nil, fmt.Errorf("swiftui: chart axis tick: %w", chartTrainingAxisError(c))
+		return nil, fmt.Errorf("charts: chart axis tick: %w", chartTrainingAxisError(c))
 	}
 	return tick, nil
 }
@@ -293,7 +293,7 @@ func trainingAxisLabel(c *chartstrainingaxis.Library, x bool) (*swiftgo.Value, e
 	defer collision.Close()
 	defer orientation.Close()
 	if collision == nil || orientation == nil {
-		return nil, fmt.Errorf("swiftui: chart axis label defaults: %w", chartTrainingAxisError(c))
+		return nil, fmt.Errorf("charts: chart axis label defaults: %w", chartTrainingAxisError(c))
 	}
 	var label *chartstrainingaxis.AxisValueLabelNever
 	var err error
@@ -316,7 +316,7 @@ func trainingAxisLabel(c *chartstrainingaxis.Library, x bool) (*swiftgo.Value, e
 		return nil, err
 	}
 	if label == nil {
-		return nil, fmt.Errorf("swiftui: chart axis label: %w", chartTrainingAxisError(c))
+		return nil, fmt.Errorf("charts: chart axis label: %w", chartTrainingAxisError(c))
 	}
 	return label.SwiftValue(), nil
 }
@@ -333,7 +333,7 @@ func trainingAxisHourMinute(axis *chartstrainingaxis.Library) (*swiftgo.Value, e
 	defer ampm.Close()
 	defer minute.Close()
 	if base == nil || ampm == nil || minute == nil {
-		return nil, fmt.Errorf("swiftui: chart axis format defaults: %w", chartTimeFormatError(c))
+		return nil, fmt.Errorf("charts: chart axis format defaults: %w", chartTimeFormatError(c))
 	}
 	hour, err := c.DateFormatStyleSymbolHour().TwoDigits(ampm)
 	if err != nil {
@@ -343,12 +343,12 @@ func trainingAxisHourMinute(axis *chartstrainingaxis.Library) (*swiftgo.Value, e
 	withHour := base.Hour(hour)
 	defer withHour.Close()
 	if withHour == nil {
-		return nil, fmt.Errorf("swiftui: chart axis hour: %w", chartTimeFormatError(c))
+		return nil, fmt.Errorf("charts: chart axis hour: %w", chartTimeFormatError(c))
 	}
 	withMinute := withHour.Minute(minute)
 	defer withMinute.Close()
 	if withMinute == nil {
-		return nil, fmt.Errorf("swiftui: chart axis minute: %w", chartTimeFormatError(c))
+		return nil, fmt.Errorf("charts: chart axis minute: %w", chartTimeFormatError(c))
 	}
 	return viewcore.CopySwiftValue(axis.SwiftLibrary(), withMinute.SwiftValue())
 }

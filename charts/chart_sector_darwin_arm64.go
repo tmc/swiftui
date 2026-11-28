@@ -58,7 +58,7 @@ func SectorChart(valueLabel, seriesLabel string, sectors []ChartSector, options 
 	chart := viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
 		if !finiteChartCoordinate(options.InnerRadius) || options.InnerRadius < 0 || options.InnerRadius > 1 ||
 			!finiteChartCoordinate(options.AngularInset) || !finiteChartCoordinate(options.CornerRadius) {
-			return nil, fmt.Errorf("swiftui: invalid sector chart dimensions")
+			return nil, fmt.Errorf("charts: invalid sector chart dimensions")
 		}
 		chart := chartsbind.Default()
 		if err := chart.Err(); err != nil {
@@ -91,7 +91,7 @@ func SectorChart(valueLabel, seriesLabel string, sectors []ChartSector, options 
 		for i, item := range sectors {
 			mark, err := sectorMark(s, chart, sector, valueLabel, seriesLabel, item, options, inner, outer, viewcore.SwiftValue{Value: typedExemplar})
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: sector %d: %w", i, err)
+				return nil, fmt.Errorf("charts: sector %d: %w", i, err)
 			}
 			marks = append(marks, mark)
 		}

@@ -67,7 +67,7 @@ func GroupedCategoryIntervalChartWithOptions(xLabel, yLabel, seriesLabel string,
 	return ChartView{chart}
 }
 
-// ChartSeriesSymbols applies the ordered native symbol scale.
+// SeriesSymbols applies the ordered native symbol scale.
 func SeriesSymbols(symbols []ChartSeriesSymbol) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		if len(symbols) == 0 {
@@ -86,17 +86,17 @@ func withChartSeriesSymbols(chart swiftui.View, symbols []ChartSeriesSymbol) swi
 	return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
 		c := chartsdomain.Default()
 		if err := c.Err(); err != nil {
-			return nil, fmt.Errorf("swiftui: open Charts symbol bindings: %w", err)
+			return nil, fmt.Errorf("charts: open Charts symbol bindings: %w", err)
 		}
 		lib := c.SwiftLibrary()
 		domain, err := chartCategoryDomain(lib, names)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: chart symbol series: %w", err)
+			return nil, fmt.Errorf("charts: chart symbol series: %w", err)
 		}
 		defer domain.Close()
 		palette, err := chartSeriesSymbols(c, symbols)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: chart series symbols: %w", err)
+			return nil, fmt.Errorf("charts: chart series symbols: %w", err)
 		}
 		defer palette.Close()
 		root, err := erasedChartView(s, lib, chart)
@@ -106,12 +106,12 @@ func withChartSeriesSymbols(chart swiftui.View, symbols []ChartSeriesSymbol) swi
 		defer root.Close()
 		out, err := c.ChartSymbolScale(viewcore.SwiftValue{Value: root}, viewcore.SwiftValue{Value: domain}, viewcore.SwiftValue{Value: palette})
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: set chart symbol scale: %w", err)
+			return nil, fmt.Errorf("charts: set chart symbol scale: %w", err)
 		}
 		defer out.Close()
 		result, err := viewcore.CopySwiftValue(s.SwiftLibrary(), out.SwiftValue())
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: chart symbol view: %w", err)
+			return nil, fmt.Errorf("charts: chart symbol view: %w", err)
 		}
 		s.Track(result)
 		return viewcore.SwiftValue{Value: result}, nil

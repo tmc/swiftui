@@ -67,14 +67,14 @@ func PlotStyle(build func(plot swiftui.View) swiftui.View) swiftui.Modifier {
 	}
 }
 
-// ChartTrailingLegend places the legend at the trailing edge, aligned to the top.
+// TrailingLegend places the legend at the trailing edge, aligned to the top.
 func TrailingLegend(spacing float64) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartLegend(v, spacing, chartssector.AnnotationPositionType.Trailing, chartssector.AlignmentType.Top)
 	}
 }
 
-// ChartTopLegend places the legend above the plot, aligned to the leading edge.
+// TopLegend places the legend above the plot, aligned to the leading edge.
 func TopLegend(spacing float64) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartLegend(v, spacing, chartssector.AnnotationPositionType.Top, chartssector.AlignmentType.Leading)
@@ -103,7 +103,7 @@ func chartLegend(v swiftui.View, spacing float64, position func(chartssector.Ann
 		defer root.Close()
 		out, err := c.ChartLegend(viewcore.SwiftValue{Value: root}, pos, align, &spacing)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: chart legend: %w", err)
+			return nil, fmt.Errorf("charts: chart legend: %w", err)
 		}
 		defer out.Close()
 		return copySectorView(s, out.SwiftValue())

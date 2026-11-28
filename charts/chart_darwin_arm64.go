@@ -17,33 +17,33 @@ import (
 func PointChart(xLabel string, x float64, yLabel string, y float64) ChartView {
 	return ChartView{viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
 		if math.IsNaN(x) || math.IsInf(x, 0) || math.IsNaN(y) || math.IsInf(y, 0) {
-			return nil, fmt.Errorf("swiftui: point chart: coordinates must be finite")
+			return nil, fmt.Errorf("charts: point chart: coordinates must be finite")
 		}
 		charts := chartsbind.Default()
 		if err := charts.Err(); err != nil {
-			return nil, fmt.Errorf("swiftui: open Charts: %w", err)
+			return nil, fmt.Errorf("charts: open Charts: %w", err)
 		}
 		a, err := chartCoordinate(s, charts, xLabel, x)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: point chart x: %w", err)
+			return nil, fmt.Errorf("charts: point chart x: %w", err)
 		}
 		b, err := chartCoordinate(s, charts, yLabel, y)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: point chart y: %w", err)
+			return nil, fmt.Errorf("charts: point chart y: %w", err)
 		}
 		mark, err := charts.PointMark().NewXY(a, b)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: point chart mark: %w", err)
+			return nil, fmt.Errorf("charts: point chart mark: %w", err)
 		}
 		s.Track(mark)
 		chart, err := charts.Chart().NewContent(chartsbind.ValueBuilder[*chartsbind.PointMark]{Fallback: mark})
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: point chart: %w", err)
+			return nil, fmt.Errorf("charts: point chart: %w", err)
 		}
 		s.Track(chart)
 		out, err := viewcore.CopySwiftValue(s.SwiftLibrary(), chart.SwiftValue())
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: point chart view: %w", err)
+			return nil, fmt.Errorf("charts: point chart view: %w", err)
 		}
 		s.Track(out)
 		return viewcore.SwiftValue{Value: out}, nil

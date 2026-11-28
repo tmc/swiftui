@@ -65,7 +65,7 @@ func CategoryBarLineChart(xLabel, yLabel string, rows []CategoryBarLineRow, styl
 		marks := make([]chartsbind.ChartContent, 0, len(rows)*3+1)
 		for _, row := range rows {
 			if !finiteChartCoordinate(row.Bar) || !finiteChartCoordinate(row.LineValue) {
-				return nil, fmt.Errorf("swiftui: nonfinite bar or line value")
+				return nil, fmt.Errorf("charts: nonfinite bar or line value")
 			}
 			x, err := chartCoordinate(s, c, xLabel, row.Category)
 			if err != nil {
@@ -193,7 +193,7 @@ func styleCategoryPoint(s *viewcore.Scope, c *chartsbind.Library, a *chartstrain
 
 func makeChartGate(s *viewcore.Scope, c *chartsbind.Library, a *chartstraining.Library, spec ChartGate) (chartsbind.ChartContent, error) {
 	if !finiteChartCoordinate(spec.Value) {
-		return nil, fmt.Errorf("swiftui: nonfinite gate value")
+		return nil, fmt.Errorf("charts: nonfinite gate value")
 	}
 	y, err := chartCoordinate(s, c, spec.Label, spec.Value)
 	if err != nil {

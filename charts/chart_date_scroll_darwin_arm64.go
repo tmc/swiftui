@@ -14,13 +14,13 @@ import (
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-// ChartHorizontalDateScroll sets a native horizontally scrollable date chart's
+// HorizontalDateScroll sets a native horizontally scrollable date chart's
 // initial position and visible interval. The interval must be positive.
 func HorizontalDateScroll(start time.Time, interval time.Duration) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
 			if interval <= 0 {
-				return nil, fmt.Errorf("swiftui: chart visible interval must be positive")
+				return nil, fmt.Errorf("charts: chart visible interval must be positive")
 			}
 			c := chartstraining.Default()
 			if err := c.Err(); err != nil {
@@ -34,7 +34,7 @@ func HorizontalDateScroll(start time.Time, interval time.Duration) swiftui.Modif
 			defer base.Close()
 			scrollable, err := c.ChartScrollableAxes(viewcore.SwiftValue{Value: base}, chartstraining.AxisSetHorizontal)
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: enable horizontal date scroll: %w", err)
+				return nil, fmt.Errorf("charts: enable horizontal date scroll: %w", err)
 			}
 			defer scrollable.Close()
 			date, err := chartDate(start.UnixMilli())
@@ -49,7 +49,7 @@ func HorizontalDateScroll(start time.Time, interval time.Duration) swiftui.Modif
 			defer initial.Close()
 			positioned, err := c.ChartScrollPosition(scrollable, viewcore.SwiftValue{Value: initial})
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: set initial chart date: %w", err)
+				return nil, fmt.Errorf("charts: set initial chart date: %w", err)
 			}
 			defer positioned.Close()
 			seconds, err := viewcore.MaterializeComparable(s, interval.Seconds())
@@ -63,7 +63,7 @@ func HorizontalDateScroll(start time.Time, interval time.Duration) swiftui.Modif
 			defer length.Close()
 			out, err := c.ChartXVisibleDomain(positioned, viewcore.SwiftValue{Value: length})
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: set visible chart date interval: %w", err)
+				return nil, fmt.Errorf("charts: set visible chart date interval: %w", err)
 			}
 			defer out.Close()
 			return copySectorView(s, out.SwiftValue())
@@ -71,26 +71,26 @@ func HorizontalDateScroll(start time.Time, interval time.Duration) swiftui.Modif
 	}
 }
 
-// ChartXScalePadding applies a numeric X domain with native plot padding.
+// XScalePadding applies a numeric X domain with native plot padding.
 func XScalePadding(domain NumericDomain, lower, upper float64) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartScalePadding(v, true, domain.materialize, lower, upper, nil)
 	}
 }
 
-// ChartYScalePadding applies a numeric Y domain with native plot padding.
+// YScalePadding applies a numeric Y domain with native plot padding.
 func YScalePadding(domain NumericDomain, lower, upper float64) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartScalePadding(v, false, domain.materialize, lower, upper, nil)
 	}
 }
 
-// ChartYIntegerScalePadding applies an integral Y domain with native plot padding.
+// YIntegerScalePadding applies an integral Y domain with native plot padding.
 func YIntegerScalePadding(minimum, maximum int, lower, upper float64) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return chartScalePadding(v, false, func(lib *swiftgo.Library) (*swiftgo.Value, uintptr, error) {
 			if minimum > maximum {
-				return nil, 0, fmt.Errorf("swiftui: reversed integer chart domain [%d, %d]", minimum, maximum)
+				return nil, 0, fmt.Errorf("charts: reversed integer chart domain [%d, %d]", minimum, maximum)
 			}
 			return materializeChartScaleDomain(lib, "SNySiG", minimum, maximum)
 		}, lower, upper, nil)
@@ -100,7 +100,7 @@ func YIntegerScalePadding(minimum, maximum int, lower, upper float64) swiftui.Mo
 func chartScalePadding(v swiftui.View, x bool, domain chartScaleDomainFunc, lower, upper float64, scale func(*chartstraining.Library) (*chartstraining.ScaleType, error)) swiftui.View {
 	return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
 		if !finiteChartCoordinate(lower) || !finiteChartCoordinate(upper) {
-			return nil, fmt.Errorf("swiftui: chart padding must be finite")
+			return nil, fmt.Errorf("charts: chart padding must be finite")
 		}
 		c := chartstraining.Default()
 		if err := c.Err(); err != nil {
@@ -136,7 +136,7 @@ func chartScalePadding(v swiftui.View, x bool, domain chartScaleDomainFunc, lowe
 		}
 		out, err := apply(viewcore.SwiftValue{Value: base}, viewcore.SwiftValue{Value: values}, span, scaleType)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: set padded chart scale: %w", err)
+			return nil, fmt.Errorf("charts: set padded chart scale: %w", err)
 		}
 		defer out.Close()
 		return copySectorView(s, out.SwiftValue())

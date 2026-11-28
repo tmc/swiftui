@@ -17,7 +17,7 @@ import (
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-// ChartYDomain sets the order of categorical y values in a two-dimensional
+// YDomain sets the order of categorical y values in a two-dimensional
 // chart. It copies categories and forwards the sequence to native Charts,
 // including repeated labels. An empty slice sets an explicit empty domain.
 func YDomain(categories []string) swiftui.Modifier {
@@ -26,12 +26,12 @@ func YDomain(categories []string) swiftui.Modifier {
 		return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
 			c := chartsdomain.Default()
 			if err := c.Err(); err != nil {
-				return nil, fmt.Errorf("swiftui: open Charts domain bindings: %w", err)
+				return nil, fmt.Errorf("charts: open Charts domain bindings: %w", err)
 			}
 			lib := c.SwiftLibrary()
 			domain, err := chartCategoryDomain(lib, categories)
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: categorical y domain: %w", err)
+				return nil, fmt.Errorf("charts: categorical y domain: %w", err)
 			}
 			defer domain.Close()
 			root, err := erasedChartView(s, lib, v)
@@ -41,12 +41,12 @@ func YDomain(categories []string) swiftui.Modifier {
 			defer root.Close()
 			out, err := c.ChartYScaleDefault(viewcore.SwiftValue{Value: root}, viewcore.SwiftValue{Value: domain})
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: set categorical chart y domain: %w", err)
+				return nil, fmt.Errorf("charts: set categorical chart y domain: %w", err)
 			}
 			defer out.Close()
 			result, err := viewcore.CopySwiftValue(s.SwiftLibrary(), out.SwiftValue())
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: categorical chart view: %w", err)
+				return nil, fmt.Errorf("charts: categorical chart view: %w", err)
 			}
 			s.Track(result)
 			return viewcore.SwiftValue{Value: result}, nil

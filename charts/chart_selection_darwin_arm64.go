@@ -22,7 +22,7 @@ type ChartOptionalNumber struct {
 	Valid bool
 }
 
-// ChartXSelection binds the selected x coordinate through the native Charts
+// XSelection binds the selected x coordinate through the native Charts
 // modifier. Swift writes the current Double or no selection into binding.
 func XSelection(binding swiftui.Binding[ChartOptionalNumber]) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
@@ -78,7 +78,7 @@ func chartNumberBinding(s *viewcore.Scope, b swiftui.Binding[ChartOptionalNumber
 		return nil, err
 	}
 	if layout := double.Layout(); layout.Size != 8 || layout.Alignment != 8 || !layout.Trivial {
-		return nil, fmt.Errorf("swiftui: unexpected Double layout: %+v", layout)
+		return nil, fmt.Errorf("charts: unexpected Double layout: %+v", layout)
 	}
 	build := func() (*swiftgo.Value, error) {
 		value := b.Get()

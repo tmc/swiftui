@@ -13,7 +13,7 @@ import (
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-// ChartXCategories sets the explicit order and scale of a categorical X axis.
+// XCategories sets the explicit order and scale of a categorical X axis.
 func XCategories(categories []string) swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		categories = slices.Clone(categories)
@@ -33,7 +33,7 @@ func XCategories(categories []string) swiftui.Modifier {
 	}
 }
 
-// ChartLegendHidden suppresses the native legend.
+// LegendHidden suppresses the native legend.
 func LegendHidden() swiftui.Modifier {
 	return func(v swiftui.View) swiftui.View {
 		return withChartTrainingModifier(v, func(c *chartstraining.Library, root viewcore.SwiftValue) (*chartstraining.SwiftOpaqueValue, error) {

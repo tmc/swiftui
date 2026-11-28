@@ -111,7 +111,7 @@ func DateSeriesChart(xLabel, seriesLabel string, unit TimeUnit, input []DateChar
 		for i, mark := range marks {
 			result, err := makeDateChartMark(s, c, a, xLabel, seriesLabel, unit, mark)
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: date chart mark %d: %w", i, err)
+				return nil, fmt.Errorf("charts: date chart mark %d: %w", i, err)
 			}
 			out = append(out, result)
 		}

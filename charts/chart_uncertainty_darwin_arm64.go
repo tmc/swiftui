@@ -57,7 +57,7 @@ func CategoryUncertaintyChart(xLabel, yLabel, seriesLabel string, rows []Categor
 		for _, row := range rows {
 			if !finiteChartCoordinate(row.Lower) || !finiteChartCoordinate(row.Mean) ||
 				!finiteChartCoordinate(row.Upper) || row.Lower > row.Upper {
-				return nil, fmt.Errorf("swiftui: invalid chart uncertainty interval")
+				return nil, fmt.Errorf("charts: invalid chart uncertainty interval")
 			}
 			x, err := chartCoordinate(s, c, xLabel, row.Category)
 			if err != nil {

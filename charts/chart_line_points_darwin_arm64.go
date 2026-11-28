@@ -40,15 +40,15 @@ func StyledLinePointChart(xLabel, yLabel string, points []ChartPoint, style Line
 		marks := make([]chartsbind.ChartContent, 0, 2*len(points)+1)
 		for _, point := range points {
 			if !finiteChartCoordinate(point.Y) {
-				return nil, fmt.Errorf("swiftui: line chart coordinate must be finite")
+				return nil, fmt.Errorf("charts: line chart coordinate must be finite")
 			}
 			x, err := chartCoordinate(s, c, xLabel, point.X)
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: line chart X: %w", err)
+				return nil, fmt.Errorf("charts: line chart X: %w", err)
 			}
 			y, err := chartCoordinate(s, c, yLabel, point.Y)
 			if err != nil {
-				return nil, fmt.Errorf("swiftui: line chart Y: %w", err)
+				return nil, fmt.Errorf("charts: line chart Y: %w", err)
 			}
 			line, err := c.LineMark().NewXY(x, y)
 			if err != nil {
