@@ -23,7 +23,7 @@ type CategoryUncertainty struct {
 
 // CategoryUncertaintyChart draws native capped rules and grouped mean points.
 // marker replaces the mark's symbol drawing while retaining the legend scale.
-func CategoryUncertaintyChart(xLabel, yLabel, seriesLabel string, rows []CategoryUncertainty, capWidth, pointSize float64, marker swiftui.View) ChartView {
+func CategoryUncertaintyChart(xLabel, yLabel, seriesLabel string, rows []CategoryUncertainty, capWidth, pointSize float64, marker swiftui.Viewable) ChartView {
 	rows = slices.Clone(rows)
 	return ChartView{viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
 		c := chartsbind.Default()
@@ -46,7 +46,7 @@ func CategoryUncertaintyChart(xLabel, yLabel, seriesLabel string, rows []Categor
 			return nil, errors.Join(c.Err(), swiftgo.ErrClosed)
 		}
 		var body *swiftgo.Value
-		if !marker.IsEmpty() {
+		if viewcore.BuildOf(marker) != nil {
 			body, err = erasedChartView(s, c.SwiftLibrary(), marker)
 			if err != nil {
 				return nil, err

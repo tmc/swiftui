@@ -37,7 +37,7 @@ func chartCameraPresetValue(lib *swiftgo.Library, typeSymbol, getter string) (*s
 	})
 }
 
-func erasedChartView(s *viewcore.Scope, lib *swiftgo.Library, v swiftui.View) (*swiftgo.Value, error) {
+func erasedChartView(s *viewcore.Scope, lib *swiftgo.Library, v swiftui.Viewable) (*swiftgo.Value, error) {
 	root, err := viewcore.MaterializeView(s, v)
 	if err != nil {
 		return nil, err
