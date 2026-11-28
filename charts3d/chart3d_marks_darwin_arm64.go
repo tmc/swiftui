@@ -106,10 +106,10 @@ func (m Mark) materialize(s *viewcore.Scope, c *chartsbind.Library) (viewcore.Sw
 	extents := 0
 	for i, coordinate := range m.coordinates {
 		if coordinate.date != nil && (m.kind != pointMark3D || i != 0) {
-			return viewcore.SwiftValue{}, fmt.Errorf("Date coordinate requires the x axis of a Chart3D point")
+			return viewcore.SwiftValue{}, fmt.Errorf("charts3d: date coordinate requires the x axis of a Chart3D point")
 		}
 		if coordinate.integer != nil && (m.kind != pointMark3D || i != 0) {
-			return viewcore.SwiftValue{}, fmt.Errorf("Int coordinate requires the x axis of a Chart3D point")
+			return viewcore.SwiftValue{}, fmt.Errorf("charts3d: int coordinate requires the x axis of a Chart3D point")
 		}
 		if !finiteChartCoordinate(coordinate.Value) {
 			return viewcore.SwiftValue{}, fmt.Errorf("coordinate %d must be finite", i+1)

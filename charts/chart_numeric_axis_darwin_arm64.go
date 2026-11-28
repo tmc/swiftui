@@ -86,7 +86,7 @@ func chartNumericAxis(v swiftui.View, format func(float64) string, step int, y b
 		if err != nil {
 			return nil, err
 		}
-		defer fallback.Value.Close()
+		defer fallback.Close()
 		marks, err := c.AxisMarks().NewPresetPositionValuesContent(preset, position, values,
 			chartsaxis.BorrowedValueBuilder[*chartsaxis.AxisValue, viewcore.SwiftValue]{
 				Fallback: fallback,

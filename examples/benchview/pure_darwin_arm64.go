@@ -182,7 +182,7 @@ func (p *benchPresenter) options() ui.View {
 		ui.GroupBox("Layout", benchV(6, toggles[:4]...).Padding(10)),
 		ui.GroupBox("Metrics", benchV(6, toggles[4:]...).Padding(10)),
 		ui.GroupBox("Current", current.Padding(10)),
-	).Padding(14)).View.FrameSize(540, 560)
+	).Padding(14)).FrameSize(540, 560)
 }
 
 func benchButton(label string, action func(), color ui.Color) ui.View {
@@ -225,7 +225,7 @@ func (p *benchPresenter) render() ui.Viewable {
 	default:
 		body = append(body, previewPanel(v))
 	}
-	return ui.ScrollView(benchV(14, title, meta.Erased(), benchV(12, body...).Erased()).Padding(20)).View.
+	return ui.ScrollView(benchV(14, title, meta.Erased(), benchV(12, body...).Erased()).Padding(20)).
 		Popover(p.optionsOpen.Binding(), p.options())
 }
 

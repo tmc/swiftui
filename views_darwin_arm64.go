@@ -529,11 +529,6 @@ func materializeComparable(s *Scope, v any) (swiftValue, error) {
 	return swiftValue{sv.Value}, err
 }
 
-func boxSwiftInt(s *Scope, n int64) (swiftValue, error) {
-	sv, err := viewcore.BoxSwiftInt(s.coreScope(), n)
-	return swiftValue{sv.Value}, err
-}
-
 func boxSwiftString(s *Scope, str string) (swiftValue, error) {
 	sv, err := viewcore.BoxSwiftString(s.coreScope(), str)
 	return swiftValue{sv.Value}, err

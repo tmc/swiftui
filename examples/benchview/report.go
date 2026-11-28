@@ -759,10 +759,6 @@ func formatPercent(value float64) string {
 	return fmt.Sprintf("%.1f%%", value*100)
 }
 
-func formatSignedPercent(value float64) string {
-	return fmt.Sprintf("%+.1f%%", value*100)
-}
-
 func formatDeltaPercent(value float64) string {
 	return fmt.Sprintf("%+.2f%%", value)
 }

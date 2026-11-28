@@ -92,7 +92,7 @@ func (v SwiftValue) SwiftType() (swiftruntime.Type, error) {
 	if v.Value == nil {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}
-	typ := v.Value.Type()
+	typ := v.Type()
 	if !typ.Valid() {
 		return swiftruntime.Type{}, swiftgo.ErrClosed
 	}

@@ -426,9 +426,10 @@ func summaryCellViewBox(cell summaryCellView, width float64) ui.View {
 
 func previewPanel(view comparisonView) ui.View {
 	title := "Benchstat Preview"
-	if view.Options.Format == formatCSV {
+	switch view.Options.Format {
+	case formatCSV:
 		title = "CSV Preview"
-	} else if view.Options.Format == formatText {
+	case formatText:
 		title = "Text Preview"
 	}
 	preview := view.Preview

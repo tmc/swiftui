@@ -47,7 +47,7 @@ func main() {
 		}
 		width, height := 920.0, card.height+192
 		render := func() ui.Viewable { return card.view() }
-		if *highlights || !(*training || *mixed || *regional) {
+		if *highlights || (!*training && !*mixed && !*regional) {
 			width, height = windowWidth, windowHeight
 			shell := showcaseStockShell()
 			render = func() ui.Viewable { return shell }

@@ -16,8 +16,6 @@ type sectorShare struct {
 	Color [3]float64
 }
 
-func tokenWorkloads() []sectorShare { return tokenWorkloadsWithRetrievalBlue(.84) }
-
 func tokenWorkloadsWithRetrievalBlue(blue float64) []sectorShare {
 	return []sectorShare{
 		{Label: "training", Value: 46, Color: [3]float64{0.23, 0.46, 0.94}},

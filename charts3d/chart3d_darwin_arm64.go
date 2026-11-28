@@ -59,7 +59,7 @@ func materializeSurface3D(s *viewcore.Scope, charts *chartsbind.Library, xLabel,
 		defer cp.Close()
 		copies[i] = cp
 		if cp.Type().Layout().Size != 32 {
-			return viewcore.SwiftValue{}, fmt.Errorf("Text does not fit four Chart3D argument words")
+			return viewcore.SwiftValue{}, fmt.Errorf("charts3d: text does not fit four Chart3D argument words")
 		}
 		args[i], err = cp.As(func(p unsafe.Pointer) (swiftcall.Arg, error) {
 			w := *(*[4]uintptr)(p)

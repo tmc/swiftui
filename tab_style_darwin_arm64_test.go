@@ -38,7 +38,7 @@ func TestTabNativeStyles(t *testing.T) {
 		}
 		sr, sg, sb, sa := secondary.At(12, 12).RGBA()
 		tr, tg, tb, ta := tertiary.At(12, 12).RGBA()
-		if !(sr > sg && sr > sb && tr > tg && tr > tb && sa > ta && ta > 0) {
+		if sr <= sg || sr <= sb || tr <= tg || tr <= tb || sa <= ta || ta == 0 {
 			return fmt.Errorf("hierarchical red styles secondary=%d,%d,%d,%d tertiary=%d,%d,%d,%d", sr, sg, sb, sa, tr, tg, tb, ta)
 		}
 

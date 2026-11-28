@@ -21,11 +21,11 @@ import (
 
 var (
 	// ErrMainThread reports an operation outside the AppKit main thread.
-	ErrMainThread = errors.New("Quick Look must run on the macOS main thread")
+	ErrMainThread = errors.New("quicklook: must run on the macOS main thread")
 	// ErrClosed reports a zero or closed preview.
-	ErrClosed = errors.New("Quick Look preview is closed")
+	ErrClosed = errors.New("quicklook: preview is closed")
 	// ErrInUse reports that Close was called inside a WithNSView callback.
-	ErrInUse = errors.New("Quick Look preview is borrowed")
+	ErrInUse = errors.New("quicklook: preview is borrowed")
 )
 
 func requireMain() error {

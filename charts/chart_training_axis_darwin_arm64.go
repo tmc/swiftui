@@ -104,7 +104,7 @@ func chartStyledAxis(v swiftui.View, style chartAxisStyle, makeMarks func(*viewc
 		if err != nil {
 			return nil, err
 		}
-		defer pack.Value.Close()
+		defer pack.Close()
 		marks, err := makeMarks(s, c, preset, position, chartAxisBuilder{Fallback: pack})
 		if err != nil {
 			return nil, fmt.Errorf("charts: build chart axis: %w", err)

@@ -226,7 +226,7 @@ func (s *previewSession) newController(window objc.ID) (objc.ID, error) {
 
 func (s *previewSession) showPanel() error {
 	if s.closing {
-		return fmt.Errorf("Quick Look session is closing")
+		return fmt.Errorf("quicklook: session is closing")
 	}
 	if s.panel == 0 {
 		const width, height = 800, 540

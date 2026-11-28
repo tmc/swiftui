@@ -136,9 +136,10 @@ func answerButton(
 ) swiftui.View {
 	label := fmt.Sprintf("  %s  %s", string(rune('A'+idx)), q.options[idx])
 	if answered {
-		if idx == correct {
+		switch idx {
+		case correct:
 			label = "  \u2713  " + q.options[idx]
-		} else if idx == sel {
+		case sel:
 			label = "  \u2717  " + q.options[idx]
 		}
 	}
