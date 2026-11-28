@@ -21,8 +21,8 @@ const webPageViewImage = "/System/Library/Frameworks/_WebKit_SwiftUI.framework/_
 
 // WebPage owns a Swift WebKit page and exposes a composable [swiftui.View]
 // via [WebPage.View]. All page operations and view materialization require
-// the macOS main thread. WebPage requires macOS 26 or later. Construct it
-// with [NewWebPage], [NewWebPageURL], or [NewWebPageFromBorrowed].
+// the macOS main thread. Requires macOS 26. Construct it with [NewWebPage],
+// [NewWebPageURL], or [NewWebPageFromBorrowed].
 type WebPage struct {
 	kit        *webpagebind.Library
 	foundation *webpagefoundation.Library
@@ -30,16 +30,17 @@ type WebPage struct {
 }
 
 // NewWebPage creates a WebKit page with its default configuration.
+// Requires macOS 26.
 func NewWebPage() (*WebPage, error) {
 	return openWebPage(func(kit *webpagebind.Library) (*webpagebind.WebPage, error) {
 		cfg := kit.WebPageConfiguration().New()
 		if cfg == nil {
-			return nil, kit.Err()
+			return nil, nonNilErr(kit.Err(), swiftgo.ErrClosed)
 		}
 		defer cfg.Close()
 		page := kit.WebPage().NewConfiguration(cfg)
 		if page == nil {
-			return nil, kit.Err()
+			return nil, nonNilErr(kit.Err(), swiftgo.ErrClosed)
 		}
 		return page, nil
 	})
@@ -47,6 +48,7 @@ func NewWebPage() (*WebPage, error) {
 
 // NewWebPageURL creates a WebKit page with its default configuration and loads
 // address. An address Foundation cannot parse leaves the page unloaded.
+// Requires macOS 26.
 func NewWebPageURL(address string) (*WebPage, error) {
 	p, err := NewWebPage()
 	if err != nil {
@@ -61,6 +63,7 @@ func NewWebPageURL(address string) (*WebPage, error) {
 
 // NewWebPageFromBorrowed retains a copy of the native WebKit.WebPage
 // reference held by value. The caller retains ownership of value.
+// Requires macOS 26.
 func NewWebPageFromBorrowed(value *swiftgo.Value) (*WebPage, error) {
 	return openWebPage(func(kit *webpagebind.Library) (*webpagebind.WebPage, error) {
 		return copyWebPage(kit, value)
@@ -69,7 +72,10 @@ func NewWebPageFromBorrowed(value *swiftgo.Value) (*WebPage, error) {
 
 func openWebPage(makePage func(*webpagebind.Library) (*webpagebind.WebPage, error)) (*WebPage, error) {
 	if !mainthread.OnMain() {
-		return nil, swiftui.ErrMainThread
+		return nil, fmt.Errorf("webkit: WebPage: %w", swiftui.ErrMainThread)
+	}
+	if !swiftui.Available(swiftui.FeatureWebPage) {
+		return nil, fmt.Errorf("webkit: WebPage: %w", swiftui.ErrUnavailable)
 	}
 	kit, err := webpagebind.Open()
 	if err != nil {
@@ -78,7 +84,7 @@ func openWebPage(makePage func(*webpagebind.Library) (*webpagebind.WebPage, erro
 	rt, err := kit.SwiftLibrary().Runtime()
 	if err != nil {
 		kit.Close()
-		return nil, err
+		return nil, fmt.Errorf("webkit: WebPage runtime: %w", err)
 	}
 	foundation, err := webpagefoundation.Open(swiftgo.WithRuntime(rt))
 	if err != nil {
@@ -86,13 +92,13 @@ func openWebPage(makePage func(*webpagebind.Library) (*webpagebind.WebPage, erro
 		return nil, fmt.Errorf("webkit: open Foundation for WebPage: %w", err)
 	}
 	page, err := makePage(kit)
-	if page == nil {
+	if err != nil || page == nil {
+		if page != nil {
+			_ = page.Close()
+		}
 		foundation.Close()
 		kit.Close()
-		if err == nil {
-			err = swiftgo.ErrClosed
-		}
-		return nil, fmt.Errorf("webkit: initialize WebPage: %w", err)
+		return nil, fmt.Errorf("webkit: initialize WebPage: %w", nonNilErr(err, swiftgo.ErrClosed))
 	}
 	return &WebPage{kit: kit, foundation: foundation, page: page}, nil
 }
@@ -114,26 +120,22 @@ func (p *WebPage) LoadURL(address string) error {
 	defer url.Close()
 	source := p.foundation.URLRequest().NewURL(url)
 	if source == nil {
-		return fmt.Errorf("webkit: WebPage request: %w", p.foundation.Err())
+		return fmt.Errorf("webkit: WebPage request: %w", nonNilErr(p.foundation.Err(), swiftgo.ErrClosed))
 	}
 	defer source.Close()
 	raw, err := viewcore.CopySwiftValue(p.kit.SwiftLibrary(), source.SwiftValue())
 	if err != nil {
-		return err
+		return fmt.Errorf("webkit: WebPage request: %w", err)
 	}
 	request, err := p.kit.URLRequest().AdoptSwiftValue(raw)
 	if err != nil {
 		raw.Close()
-		return err
-	}
-	if err := source.Close(); err != nil {
-		request.Close()
-		return err
+		return fmt.Errorf("webkit: WebPage request: %w", err)
 	}
 	result, err := p.page.Load(request)
 	closeRequest := request.Close()
 	if err != nil {
-		return errors.Join(err, closeRequest)
+		return fmt.Errorf("webkit: WebPage load: %w", errors.Join(err, closeRequest))
 	}
 	return errors.Join(closeRequest, result.Close())
 }
@@ -145,7 +147,7 @@ func (p *WebPage) Reload() error {
 	}
 	result, err := p.page.Reload(false)
 	if err != nil {
-		return err
+		return fmt.Errorf("webkit: WebPage reload: %w", err)
 	}
 	return result.Close()
 }
@@ -154,7 +156,7 @@ func (p *WebPage) Reload() error {
 // keep their own native references. Close is idempotent on the main thread.
 func (p *WebPage) Close() error {
 	if !mainthread.OnMain() {
-		return swiftui.ErrMainThread
+		return fmt.Errorf("webkit: WebPage: %w", swiftui.ErrMainThread)
 	}
 	if p == nil || p.page == nil {
 		return nil
@@ -166,10 +168,10 @@ func (p *WebPage) Close() error {
 
 func (p *WebPage) ready() error {
 	if !mainthread.OnMain() {
-		return swiftui.ErrMainThread
+		return fmt.Errorf("webkit: WebPage: %w", swiftui.ErrMainThread)
 	}
 	if p == nil || p.page == nil || p.kit.Closed() {
-		return swiftgo.ErrClosed
+		return fmt.Errorf("webkit: WebPage: %w", swiftgo.ErrClosed)
 	}
 	return nil
 }
@@ -184,7 +186,7 @@ func (p *WebPage) View() swiftui.View {
 		}
 		rt, err := p.kit.SwiftLibrary().Runtime()
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("webkit: WebPage runtime: %w", err)
 		}
 		overlay, err := webpagebind.OpenPath(webPageViewImage, swiftgo.WithRuntime(rt))
 		if err != nil {
@@ -193,21 +195,28 @@ func (p *WebPage) View() swiftui.View {
 		defer overlay.Close()
 		page, err := copyWebPage(overlay, p.page.SwiftValue())
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("webkit: WebPage copy: %w", err)
 		}
 		defer page.Close()
 		view := overlay.WebView().NewPage(page)
 		if view == nil {
-			return nil, overlay.Err()
+			return nil, fmt.Errorf("webkit: WebPage view: %w", nonNilErr(overlay.Err(), swiftgo.ErrClosed))
 		}
 		defer view.Close()
 		result, err := viewcore.CopySwiftValue(s.SwiftLibrary(), view.SwiftValue())
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("webkit: WebPage view: %w", err)
 		}
 		s.Track(result)
 		return viewcore.SwiftValue{Value: result}, nil
 	})
+}
+
+func nonNilErr(err, fallback error) error {
+	if err != nil {
+		return err
+	}
+	return fallback
 }
 
 func copyWebPage(kit *webpagebind.Library, source *swiftgo.Value) (*webpagebind.WebPage, error) {

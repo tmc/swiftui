@@ -17,6 +17,8 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo"
 	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/internal/swiftuibind"
+	"github.com/tmc/swiftui/internal/viewcore"
 	"github.com/tmc/swiftui/webkit"
 )
 
@@ -93,16 +95,25 @@ func TestWebViewNavigationAndLifetime(t *testing.T) {
 		if invalid, err := webkit.NewWebView("relative", webkit.WebViewOptions{}); invalid != nil || err == nil {
 			return fmt.Errorf("relative URL unexpectedly accepted: %v, %v", invalid, err)
 		}
+		if invalid, err := webkit.NewWebView("", webkit.WebViewOptions{BackForwardGestures: webkit.Behavior(99)}); invalid != nil || err == nil {
+			return fmt.Errorf("invalid back/forward behavior unexpectedly accepted: %v, %v", invalid, err)
+		}
+		if invalid, err := webkit.NewWebView("", webkit.WebViewOptions{MagnificationGestures: webkit.Behavior(99)}); invalid != nil || err == nil {
+			return fmt.Errorf("invalid magnification behavior unexpectedly accepted: %v, %v", invalid, err)
+		}
 		if invalid, err := webkit.NewWebView("", webkit.WebViewOptions{LinkPreviews: webkit.Behavior(99)}); invalid != nil || err == nil {
 			return fmt.Errorf("invalid behavior unexpectedly accepted: %v, %v", invalid, err)
 		}
+		if invalid, err := webkit.NewWebView("", webkit.WebViewOptions{ContentBackground: webkit.Visibility(99)}); invalid != nil || err == nil {
+			return fmt.Errorf("invalid visibility unexpectedly accepted: %v, %v", invalid, err)
+		}
 		w, err := webkit.NewWebView(server.URL+"/second", webkit.WebViewOptions{
-			BackForwardGestures:      true,
-			MagnificationGestures:    true,
-			ClearUnderPageBackground: true,
-			LinkPreviews:             webkit.BehaviorDisabled,
-			ElementFullscreen:        webkit.BehaviorEnabled,
-			TextSelection:            webkit.BehaviorDisabled,
+			BackForwardGestures:   webkit.BehaviorEnabled,
+			MagnificationGestures: webkit.BehaviorEnabled,
+			ContentBackground:     webkit.VisibilityHidden,
+			LinkPreviews:          webkit.BehaviorDisabled,
+			ElementFullscreen:     webkit.BehaviorEnabled,
+			TextSelection:         webkit.BehaviorDisabled,
 		})
 		if err != nil {
 			return err
@@ -220,4 +231,43 @@ func TestWebViewNavigationAndLifetime(t *testing.T) {
 		}
 		return w.Close()
 	})
+}
+
+func TestWebViewMainThreadAndZeroValue(t *testing.T) {
+	var nilView *webkit.WebView
+	if err := nilView.Close(); !errors.Is(err, ui.ErrMainThread) {
+		t.Fatalf("nil WebView.Close off main = %v, want ErrMainThread", err)
+	}
+	zero := &webkit.WebView{}
+	if err := zero.Close(); !errors.Is(err, ui.ErrMainThread) {
+		t.Fatalf("zero WebView.Close off main = %v, want ErrMainThread", err)
+	}
+	if _, err := webkit.NewWebView("", webkit.WebViewOptions{}); !errors.Is(err, ui.ErrMainThread) {
+		t.Fatalf("NewWebView off main = %v, want ErrMainThread", err)
+	}
+
+	var lib *swiftuibind.Library
+	runOnMain(t, func() error {
+		var err error
+		lib, err = swiftuibind.Open()
+		if err != nil {
+			return err
+		}
+		if err := nilView.Close(); err != nil {
+			return fmt.Errorf("nil WebView.Close on main = %v, want nil", err)
+		}
+		if err := zero.Close(); err != nil {
+			return fmt.Errorf("zero WebView.Close on main = %v, want nil", err)
+		}
+		return nil
+	})
+	defer func() {
+		runOnMain(t, func() error { return lib.Close() })
+	}()
+
+	scope := viewcore.NewScope(lib)
+	defer scope.Close()
+	if _, err := viewcore.MaterializeView(scope, zero.View()); !errors.Is(err, ui.ErrMainThread) {
+		t.Fatalf("WebView.View materialize off main = %v, want ErrMainThread", err)
+	}
 }

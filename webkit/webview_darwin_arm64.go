@@ -18,12 +18,18 @@ import (
 )
 
 // WebViewOptions configures a native WKWebView before its first navigation.
+// The zero value leaves all WebKit defaults unchanged.
 type WebViewOptions struct {
-	BackForwardGestures   bool
-	MagnificationGestures bool
-	// ClearUnderPageBackground sets WebKit's under-page color to clear.
-	// A page's own CSS background still applies.
-	ClearUnderPageBackground bool
+	// BackForwardGestures controls whether users can swipe through navigation history.
+	// BehaviorAutomatic leaves WebKit's default unchanged.
+	BackForwardGestures Behavior
+	// MagnificationGestures controls whether users can zoom with gestures.
+	// BehaviorAutomatic leaves WebKit's default unchanged.
+	MagnificationGestures Behavior
+	// ContentBackground controls the visibility of WebKit's under-page background.
+	// VisibilityHidden sets WebKit's under-page color to clear; a page's own CSS
+	// background still applies. VisibilityAutomatic leaves WebKit's default unchanged.
+	ContentBackground Visibility
 	// LinkPreviews controls whether link previews are allowed.
 	// BehaviorAutomatic leaves WebKit's default unchanged.
 	LinkPreviews Behavior
@@ -54,10 +60,19 @@ func NewWebView(address string, opts WebViewOptions) (*WebView, error) {
 	if !mainthread.OnMain() {
 		return nil, fmt.Errorf("webkit: WebView: %w", swiftui.ErrMainThread)
 	}
-	for _, b := range []Behavior{opts.LinkPreviews, opts.ElementFullscreen, opts.TextSelection} {
+	for _, b := range []Behavior{
+		opts.BackForwardGestures,
+		opts.MagnificationGestures,
+		opts.LinkPreviews,
+		opts.ElementFullscreen,
+		opts.TextSelection,
+	} {
 		if b > BehaviorDisabled {
 			return nil, fmt.Errorf("webkit: invalid behavior %d", b)
 		}
+	}
+	if opts.ContentBackground > VisibilityHidden {
+		return nil, fmt.Errorf("webkit: invalid visibility %d", opts.ContentBackground)
 	}
 	if address != "" {
 		parsed, err := parseWebAddress(address)
@@ -89,8 +104,8 @@ func NewWebView(address string, opts WebViewOptions) (*WebView, error) {
 // View returns a composable SwiftUI view backed by this WebView.
 func (w *WebView) View() swiftui.View {
 	return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
-		if w == nil || w.adapter == nil || w.closed {
-			return nil, swiftgo.ErrClosed
+		if err := w.ready(); err != nil {
+			return nil, err
 		}
 		return viewcore.MaterializeView(s, w.adapter)
 	})
@@ -138,11 +153,11 @@ func (w *WebView) Err() error {
 // Close releases callbacks after SwiftUI unmounts the WebView. It is
 // idempotent. Closing a mounted WebView returns an error and may be retried.
 func (w *WebView) Close() error {
-	if w == nil || w.closed {
-		return nil
+	if !mainthread.OnMain() {
+		return fmt.Errorf("webkit: WebView: %w", swiftui.ErrMainThread)
 	}
-	if err := w.ready(); err != nil {
-		return err
+	if w == nil || w.adapter == nil || w.closed {
+		return nil
 	}
 	if err := w.adapter.Close(); err != nil {
 		return err
@@ -152,11 +167,11 @@ func (w *WebView) Close() error {
 }
 
 func (w *WebView) ready() error {
-	if w == nil || w.adapter == nil || w.closed {
-		return swiftgo.ErrClosed
-	}
 	if !mainthread.OnMain() {
 		return fmt.Errorf("webkit: WebView: %w", swiftui.ErrMainThread)
+	}
+	if w == nil || w.adapter == nil || w.closed {
+		return fmt.Errorf("webkit: WebView: %w", swiftgo.ErrClosed)
 	}
 	return nil
 }
@@ -184,12 +199,16 @@ func (w *WebView) mount(opts WebViewOptions) (objc.ID, error) {
 	if view == 0 {
 		return 0, fmt.Errorf("webkit: could not create WKWebView")
 	}
-	view.Send(objc.RegisterName("setAllowsBackForwardNavigationGestures:"), opts.BackForwardGestures)
-	view.Send(objc.RegisterName("setAllowsMagnification:"), opts.MagnificationGestures)
+	if opts.BackForwardGestures != BehaviorAutomatic {
+		view.Send(objc.RegisterName("setAllowsBackForwardNavigationGestures:"), opts.BackForwardGestures == BehaviorEnabled)
+	}
+	if opts.MagnificationGestures != BehaviorAutomatic {
+		view.Send(objc.RegisterName("setAllowsMagnification:"), opts.MagnificationGestures == BehaviorEnabled)
+	}
 	if opts.LinkPreviews != BehaviorAutomatic {
 		view.Send(objc.RegisterName("setAllowsLinkPreview:"), opts.LinkPreviews == BehaviorEnabled)
 	}
-	if opts.ClearUnderPageBackground {
+	if opts.ContentBackground == VisibilityHidden {
 		clear := objc.ID(objc.GetClass("NSColor")).Send(objc.RegisterName("clearColor"))
 		view.Send(objc.RegisterName("setUnderPageBackgroundColor:"), clear)
 	}

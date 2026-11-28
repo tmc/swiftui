@@ -1,3 +1,5 @@
+//go:build darwin && arm64
+
 package webpagebind
 
 import "github.com/tmc/swiftgo/swiftruntime"

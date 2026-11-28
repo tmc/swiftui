@@ -1,3 +1,5 @@
+//go:build darwin && arm64
+
 package webkit_test
 
 import (
@@ -13,12 +15,13 @@ func TestWebPageModifiers(t *testing.T) {
 		name string
 		mod  ui.Modifier
 	}{
-		{"back and forward navigation", webkit.BackForwardNavigationGestures(webkit.BehaviorEnabled)},
+		{"back and forward navigation", webkit.BackForwardGestures(webkit.BehaviorEnabled)},
 		{"magnification", webkit.MagnificationGestures(webkit.BehaviorDisabled)},
 		{"link previews", webkit.LinkPreviews(webkit.BehaviorAutomatic)},
-		{"text selection enabled", webkit.TextSelection(true)},
-		{"text selection disabled", webkit.TextSelection(false)},
-		{"fullscreen", webkit.ElementFullscreenBehavior(webkit.BehaviorEnabled)},
+		{"text selection automatic", webkit.TextSelection(webkit.BehaviorAutomatic)},
+		{"text selection enabled", webkit.TextSelection(webkit.BehaviorEnabled)},
+		{"text selection disabled", webkit.TextSelection(webkit.BehaviorDisabled)},
+		{"fullscreen", webkit.ElementFullscreen(webkit.BehaviorEnabled)},
 		{"background", webkit.ContentBackground(webkit.VisibilityHidden)},
 	}
 	check := func(t *testing.T, mods ...ui.Modifier) {
@@ -50,4 +53,36 @@ func TestWebPageModifiers(t *testing.T) {
 		all = append(all, tc.mod)
 	}
 	t.Run("combined", func(t *testing.T) { check(t, all...) })
+
+	t.Run("invalid values", func(t *testing.T) {
+		invalid := []struct {
+			name string
+			mod  ui.Modifier
+		}{
+			{"invalid back/forward", webkit.BackForwardGestures(webkit.Behavior(99))},
+			{"invalid text selection", webkit.TextSelection(webkit.Behavior(99))},
+			{"invalid content background", webkit.ContentBackground(webkit.Visibility(99))},
+		}
+		for _, tc := range invalid {
+			t.Run(tc.name, func(t *testing.T) {
+				runOnMain(t, func() error {
+					page, err := webkit.NewWebPage()
+					if err != nil {
+						return err
+					}
+					defer page.Close()
+					view := page.View().Apply(tc.mod)
+					host, err := ui.NewHost(func() ui.Viewable { return view })
+					if err != nil {
+						return nil
+					}
+					defer host.Close()
+					if _, err := host.FittingSize(); err != nil {
+						return nil
+					}
+					return fmt.Errorf("%s unexpectedly succeeded", tc.name)
+				})
+			})
+		}
+	})
 }
