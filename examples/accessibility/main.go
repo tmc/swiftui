@@ -27,7 +27,7 @@ func main() {
 						swiftui.VStack(
 							swiftui.Text("Overrides the default VoiceOver description. Use it to give meaningful names to icons and images.").
 								Font(swiftui.FontCaption).
-								SecondaryForeground(),
+								ForegroundStyleNamed("secondary"),
 							swiftui.Divider().AccessibilityHidden(true),
 							swiftui.ImageSystem("heart.fill").
 								ImageScale(swiftui.ImageScaleLarge).
@@ -44,7 +44,7 @@ func main() {
 						swiftui.VStack(
 							swiftui.Text("Provides extra context about what happens when an element is activated. VoiceOver reads the hint after a brief pause.").
 								Font(swiftui.FontCaption).
-								SecondaryForeground(),
+								ForegroundStyleNamed("secondary"),
 							swiftui.Divider().AccessibilityHidden(true),
 							swiftui.Button("Save Document", func() {}).
 								ButtonStyle(swiftui.ButtonStyleBorderedProminent).
@@ -63,7 +63,7 @@ func main() {
 						swiftui.VStack(
 							swiftui.Text("Removes purely decorative elements from the accessibility tree so VoiceOver skips them entirely.").
 								Font(swiftui.FontCaption).
-								SecondaryForeground(),
+								ForegroundStyleNamed("secondary"),
 							swiftui.Divider().AccessibilityHidden(true),
 							swiftui.HStack(
 								swiftui.Text("Decorative dividers below are hidden from VoiceOver:").
@@ -79,7 +79,7 @@ func main() {
 								AccessibilityHidden(true),
 							swiftui.Text("The sparkle icon above is decorative and hidden from assistive technology.").
 								Font(swiftui.FontCaption).
-								SecondaryForeground(),
+								ForegroundStyleNamed("secondary"),
 						).Spacing(10).Padding(8),
 					).FillWidth(),
 
@@ -87,7 +87,7 @@ func main() {
 						swiftui.VStack(
 							swiftui.Text("Form controls with accessibility labels provide clear descriptions for screen readers.").
 								Font(swiftui.FontCaption).
-								SecondaryForeground(),
+								ForegroundStyleNamed("secondary"),
 							swiftui.Divider().AccessibilityHidden(true),
 							swiftui.TextField("Enter your name", name.Binding()).
 								AccessibilityLabel("Full name").

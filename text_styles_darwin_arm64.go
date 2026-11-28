@@ -70,11 +70,11 @@ func fontWeight(weights swiftuibind.FontWeightType, weight Weight) *swiftuibind.
 	}
 }
 
-// ButtonStyleKind selects one of SwiftUI's standard primitive button styles.
-type ButtonStyleKind int32
+// ButtonStyle selects one of SwiftUI's standard primitive button styles.
+type ButtonStyle uint8
 
 const (
-	ButtonStyleAutomatic ButtonStyleKind = iota
+	ButtonStyleAutomatic ButtonStyle = iota
 	ButtonStyleBordered
 	ButtonStyleBorderedProminent
 	ButtonStyleBorderless
@@ -83,7 +83,7 @@ const (
 
 // ButtonStyle applies the native style to buttons within the view. An
 // unknown style uses SwiftUI's automatic style.
-func (v View) ButtonStyle(style ButtonStyleKind) View {
+func (v View) ButtonStyle(style ButtonStyle) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		base, err := v.materialize(s)
 		if err != nil {
@@ -117,7 +117,7 @@ func (v View) ButtonStyle(style ButtonStyleKind) View {
 	}}
 }
 
-func buttonStyleSymbol(style ButtonStyleKind) string {
+func buttonStyleSymbol(style ButtonStyle) string {
 	switch style {
 	case ButtonStyleBordered:
 		return "$s7SwiftUI19BorderedButtonStyleV"

@@ -9,23 +9,18 @@ import (
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-// AnimationInteractiveSpring is SwiftUI's default interactive spring animation curve.
-var AnimationInteractiveSpring = animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
-	return s.lib.Animation().InteractiveSpringDefault()
-})
-
-// InteractiveSpring returns a spring [Animation] tuned for interactive gestures
+// InteractiveSpringAnimation returns a spring [Animation] tuned for interactive gestures
 // with the given response, damping fraction, and blend duration (in seconds).
-func InteractiveSpring(response, dampingFraction, blendDuration float64) Animation {
+func InteractiveSpringAnimation(response, dampingFraction, blendDuration float64) Animation {
 	return Animation{build: func(s *Scope) (*swiftuibind.Animation, error) {
 		if !(response > 0) || math.IsInf(response, 0) ||
 			dampingFraction < 0 || math.IsNaN(dampingFraction) || math.IsInf(dampingFraction, 0) ||
 			blendDuration < 0 || math.IsNaN(blendDuration) || math.IsInf(blendDuration, 0) {
-			return nil, fmt.Errorf("swiftui: InteractiveSpring: invalid parameters response=%g dampingFraction=%g blendDuration=%g", response, dampingFraction, blendDuration)
+			return nil, fmt.Errorf("swiftui: InteractiveSpringAnimation: invalid parameters response=%g dampingFraction=%g blendDuration=%g", response, dampingFraction, blendDuration)
 		}
 		anim, err := s.lib.Animation().InteractiveSpring(response, dampingFraction, blendDuration)
 		if err != nil {
-			return nil, fmt.Errorf("swiftui: InteractiveSpring: %w", err)
+			return nil, fmt.Errorf("swiftui: InteractiveSpringAnimation: %w", err)
 		}
 		s.Track(anim)
 		return anim, nil

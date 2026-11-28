@@ -106,12 +106,12 @@ func overviewTab(goroutines, heapMB, sysMB, numGC, chartVersion *swiftui.State[i
 							swiftui.DynamicView(lastUpdate, func(ts int) swiftui.View {
 								return swiftui.Text(time.Unix(int64(ts), 0).Format("15:04:05")).
 									Font(swiftui.FontCaption).
-									SecondaryForeground().
+									ForegroundStyleNamed("secondary").
 									MonospacedDigit()
 							}),
 						).View
 					}
-					return swiftui.Text("Paused").Font(swiftui.FontCaption).SecondaryForeground()
+					return swiftui.Text("Paused").Font(swiftui.FontCaption).ForegroundStyleNamed("secondary")
 				}),
 			),
 			swiftui.HStack(
@@ -154,7 +154,7 @@ func metricCard(icon, label string, state *swiftui.State[int], r, g, b float64) 
 			swiftui.Spacer(),
 		),
 		swiftui.HStack(
-			swiftui.Text(label).Font(swiftui.FontCaption).SecondaryForeground(),
+			swiftui.Text(label).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
 			swiftui.Spacer(),
 		),
 	).Spacing(6).Padding(12).BackgroundStyle(swiftui.BackgroundRegularMaterial).CornerRadius(10)
@@ -181,7 +181,7 @@ func signalRow(label, icon, value string, ratio, r, g, b float64) swiftui.View {
 		swiftui.HStack(
 			swiftui.Label(label, icon).Font(swiftui.FontCallout),
 			swiftui.Spacer(),
-			swiftui.Text(value).Font(swiftui.FontCaption).FontWeight(swiftui.WeightSemibold).MonospacedDigit().SecondaryForeground(),
+			swiftui.Text(value).Font(swiftui.FontCaption).FontWeight(swiftui.WeightSemibold).MonospacedDigit().ForegroundStyleNamed("secondary"),
 		),
 		swiftui.ProgressViewValue(clamp(ratio), 1.0).Tint(swiftui.ColorRGBA(r, g, b, 1.0)),
 	).Spacing(6).View
@@ -210,7 +210,7 @@ func sessionPanel(autoRefresh bool, lastUpdate int) swiftui.View {
 func noteRow(icon, label, value string, r, g, b float64) swiftui.View {
 	return swiftui.HStack(
 		swiftui.ImageSystem(icon).ForegroundStyle(swiftui.ColorRGBA(r, g, b, 1.0)).ImageScale(swiftui.ImageScaleSmall).FrameWidth(16),
-		swiftui.Text(label).Font(swiftui.FontCallout).SecondaryForeground(),
+		swiftui.Text(label).Font(swiftui.FontCallout).ForegroundStyleNamed("secondary"),
 		swiftui.Spacer(),
 		swiftui.Text(value).Font(swiftui.FontCaption).FontWeight(swiftui.WeightMedium).MonospacedDigit(),
 	).View
@@ -250,7 +250,7 @@ func heapChart(maxHeight float64) swiftui.View {
 	copy(history, heapHistory)
 	mu.Unlock()
 	if len(history) == 0 {
-		return swiftui.Text("No data yet").SecondaryForeground().Padding(20)
+		return swiftui.Text("No data yet").ForegroundStyleNamed("secondary").Padding(20)
 	}
 	maxVal := 0.0
 	for _, v := range history {
@@ -266,9 +266,9 @@ func heapChart(maxHeight float64) swiftui.View {
 		h := math.Max((v/maxVal)*maxHeight, 4)
 		columns = append(columns, swiftui.VStack(
 			swiftui.Spacer(),
-			swiftui.Textf("%.1f", v).Font(swiftui.FontCaption2).SecondaryForeground().MonospacedDigit(),
+			swiftui.Textf("%.1f", v).Font(swiftui.FontCaption2).ForegroundStyleNamed("secondary").MonospacedDigit(),
 			swiftui.RoundedRectangle(4).ForegroundStyle(swiftui.ColorRGBA(0.35, 0.65, 1.0, 0.85)).FrameSize(30, h),
-			swiftui.Textf("%d", i+1).Font(swiftui.FontCaption2).TertiaryForeground(),
+			swiftui.Textf("%d", i+1).Font(swiftui.FontCaption2).ForegroundStyleNamed("tertiary"),
 		).FillWidth())
 	}
 	return swiftui.HStack(columns...).Spacing(4).FillWidth().Padding(12)
@@ -283,12 +283,12 @@ func detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate *swif
 					swiftui.Spacer(),
 					swiftui.DynamicView(lastUpdate, func(ts int) swiftui.View {
 						return swiftui.Text("Updated " + time.Unix(int64(ts), 0).Format("15:04:05")).
-							Font(swiftui.FontCaption).SecondaryForeground().MonospacedDigit()
+							Font(swiftui.FontCaption).ForegroundStyleNamed("secondary").MonospacedDigit()
 					}),
 				),
 				swiftui.HStack(
 					swiftui.Text("A compact view of runtime health, memory layout, and GC behavior.").
-						Font(swiftui.FontCallout).SecondaryForeground(),
+						Font(swiftui.FontCallout).ForegroundStyleNamed("secondary"),
 					swiftui.Spacer(),
 				),
 			).Spacing(4),
@@ -358,7 +358,7 @@ func detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate *swif
 
 func infoRow(label, value string) swiftui.View {
 	return swiftui.HStack(
-		swiftui.Text(label).SecondaryForeground(),
+		swiftui.Text(label).ForegroundStyleNamed("secondary"),
 		swiftui.Spacer(),
 		swiftui.Text(value).FontWeight(swiftui.WeightMedium).MonospacedDigit(),
 	).View
@@ -378,7 +378,7 @@ func controlsTab(spawnCount *swiftui.State[int], autoRefresh *swiftui.State[bool
 				),
 				swiftui.HStack(
 					swiftui.Text("Drive load, tune the refresh loop, and watch the runtime respond in the other tabs.").
-						Font(swiftui.FontCallout).SecondaryForeground(),
+						Font(swiftui.FontCallout).ForegroundStyleNamed("secondary"),
 					swiftui.Spacer(),
 				),
 			).Spacing(4),
@@ -392,7 +392,7 @@ func controlsTab(spawnCount *swiftui.State[int], autoRefresh *swiftui.State[bool
 				swiftui.GroupBox("Load Injection",
 					swiftui.VStack(
 						swiftui.Text("Create visible movement in the sampler by forcing collection, allocating heap, or adding temporary workers.").
-							Font(swiftui.FontCaption).SecondaryForeground(),
+							Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
 						swiftui.Button("Force GC", func() { runtime.GC() }).
 							ButtonStyle(swiftui.ButtonStyleBorderedProminent).
 							ControlSize(swiftui.ControlSizeLarge),

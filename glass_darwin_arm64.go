@@ -9,10 +9,13 @@ import (
 )
 
 // Glass describes a Liquid Glass effect. The zero value is regular glass.
+// Requires macOS 26.
 type Glass struct {
-	variant     GlassVariant
-	tint        *Color
-	interactive *bool
+	variant      GlassVariant
+	tint         *Color
+	interactive  *bool
+	shape        *GlassShape
+	cornerRadius float64
 }
 
 // GlassVariant identifies a Liquid Glass variant.
@@ -24,13 +27,13 @@ const (
 	GlassVariantIdentity
 )
 
-// GlassRegular returns a regular Liquid Glass effect.
+// GlassRegular returns a regular Liquid Glass effect. Requires macOS 26.
 func GlassRegular() Glass { return Glass{} }
 
-// GlassClear returns a clear Liquid Glass effect.
+// GlassClear returns a clear Liquid Glass effect. Requires macOS 26.
 func GlassClear() Glass { return Glass{variant: GlassVariantClear} }
 
-// GlassIdentity returns a Liquid Glass effect with no glass material.
+// GlassIdentity returns a Liquid Glass effect with no glass material. Requires macOS 26.
 func GlassIdentity() Glass { return Glass{variant: GlassVariantIdentity} }
 
 // Tint returns a copy of g with the specified color.
@@ -42,6 +45,14 @@ func (g Glass) Tint(color Color) Glass {
 // Interactive returns a copy of g with the specified interactivity.
 func (g Glass) Interactive(enabled bool) Glass {
 	g.interactive = &enabled
+	return g
+}
+
+// Shape returns a copy of g with the specified glass effect shape.
+// Only [GlassShapeRoundedRectangle] uses cornerRadius.
+func (g Glass) Shape(shape GlassShape, cornerRadius float64) Glass {
+	g.shape = &shape
+	g.cornerRadius = cornerRadius
 	return g
 }
 
@@ -81,12 +92,12 @@ func (g Glass) materialize(s *Scope) (*swiftuibind.Glass, error) {
 	return value, nil
 }
 
-// GlassEffectTransitionKind describes how a Liquid Glass effect appears and
-// disappears.
-type GlassEffectTransitionKind int32
+// GlassEffectTransition describes how a Liquid Glass effect appears and
+// disappears. Requires macOS 26.
+type GlassEffectTransition uint8
 
 const (
-	GlassEffectTransitionIdentity GlassEffectTransitionKind = iota
+	GlassEffectTransitionIdentity GlassEffectTransition = iota
 	GlassEffectTransitionMatchedGeometry
 	GlassEffectTransitionMaterialize
 )
@@ -102,19 +113,29 @@ const (
 )
 
 // GlassEffect applies regular Liquid Glass using SwiftUI's default shape.
+// Requires macOS 26.
 func (v View) GlassEffect() View { return v.GlassEffectWith(GlassRegular()) }
 
-// GlassEffectWith applies g using SwiftUI's default glass effect shape.
+// GlassEffectWith applies g using its configured shape or SwiftUI's default
+// glass effect shape. Requires macOS 26.
 func (v View) GlassEffectWith(g Glass) View {
-	return v.GlassEffectIn(g, GlassShapeDefault, 0)
+	shape := GlassShapeDefault
+	cornerRadius := 0.0
+	if g.shape != nil {
+		shape = *g.shape
+		cornerRadius = g.cornerRadius
+	}
+	return v.GlassEffectIn(g, shape, cornerRadius)
 }
 
 // GlassEffectShape applies regular Liquid Glass using the specified shape.
+// Requires macOS 26.
 func (v View) GlassEffectShape(shape GlassShape, cornerRadius float64) View {
 	return v.GlassEffectIn(GlassRegular(), shape, cornerRadius)
 }
 
 // GlassEffectIn applies g using shape. Only a rounded rectangle uses cornerRadius.
+// Requires macOS 26.
 func (v View) GlassEffectIn(g Glass, shape GlassShape, cornerRadius float64) View {
 	return glassView(v, "GlassEffect", func(s *Scope, base *swiftuibind.AnyView) (swiftuibind.View, error) {
 		value, err := g.materialize(s)
@@ -149,23 +170,24 @@ func (v View) GlassEffectIn(g Glass, shape GlassShape, cornerRadius float64) Vie
 }
 
 // GlassEffectTransition sets how the glass effect appears and disappears.
-func (v View) GlassEffectTransition(kind GlassEffectTransitionKind) View {
+// Requires macOS 26.
+func (v View) GlassEffectTransition(transition GlassEffectTransition) View {
 	return glassView(v, "GlassEffectTransition", func(s *Scope, base *swiftuibind.AnyView) (swiftuibind.View, error) {
-		var transition *swiftuibind.GlassEffectTransition
+		var resolved *swiftuibind.GlassEffectTransition
 		values := s.lib.GlassEffectTransition()
-		switch kind {
+		switch transition {
 		case GlassEffectTransitionMatchedGeometry:
-			transition = values.MatchedGeometry()
+			resolved = values.MatchedGeometry()
 		case GlassEffectTransitionMaterialize:
-			transition = values.Materialize()
+			resolved = values.Materialize()
 		default:
-			transition = values.Identity()
+			resolved = values.Identity()
 		}
-		if transition == nil {
+		if resolved == nil {
 			return nil, s.valueError()
 		}
-		s.Track(transition)
-		out, err := s.lib.GlassEffectTransitionGlassEffectTransition(base, transition)
+		s.Track(resolved)
+		out, err := s.lib.GlassEffectTransitionGlassEffectTransition(base, resolved)
 		if err != nil {
 			return nil, err
 		}
@@ -175,12 +197,13 @@ func (v View) GlassEffectTransition(kind GlassEffectTransitionKind) View {
 }
 
 // GlassEffectContainer groups glass effects with SwiftUI's default spacing.
+// Requires macOS 26.
 func GlassEffectContainer(content Viewable) View {
 	return GlassEffectContainerSpaced(-1, content)
 }
 
 // GlassEffectContainerSpaced groups glass effects using the given spacing.
-// Negative spacing selects SwiftUI's default.
+// Negative spacing selects SwiftUI's default. Requires macOS 26.
 func GlassEffectContainerSpaced(spacing float64, content Viewable) View {
 	var v View
 	if content != nil {
@@ -201,6 +224,7 @@ func GlassEffectContainerSpaced(spacing float64, content Viewable) View {
 }
 
 // GlassButtonStyle applies a Liquid Glass button style configured by g.
+// Requires macOS 26.
 func (v View) GlassButtonStyle(g Glass) View {
 	return glassView(v, "GlassButtonStyle", func(s *Scope, base *swiftuibind.AnyView) (swiftuibind.View, error) {
 		value, err := g.materialize(s)
@@ -222,6 +246,7 @@ func (v View) GlassButtonStyle(g Glass) View {
 }
 
 // GlassProminentButtonStyle applies SwiftUI's prominent Liquid Glass style.
+// Requires macOS 26.
 func (v View) GlassProminentButtonStyle() View {
 	return glassView(v, "GlassProminentButtonStyle", func(s *Scope, base *swiftuibind.AnyView) (swiftuibind.View, error) {
 		style := s.lib.GlassProminentButtonStyle().GlassProminent()
@@ -240,6 +265,9 @@ func (v View) GlassProminentButtonStyle() View {
 
 func glassView(v View, name string, build func(*Scope, *swiftuibind.AnyView) (swiftuibind.View, error)) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		if !Available(FeatureLiquidGlass) {
+			return nil, fmt.Errorf("swiftui: %s: %w", name, ErrUnavailable)
+		}
 		inner, err := v.materialize(s)
 		if err != nil {
 			return nil, err

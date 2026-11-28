@@ -39,7 +39,7 @@ func application(count *ui.State[int]) ui.App {
 			Title: "Settings", Width: 360, Height: 240,
 			Root: ui.VStack(
 				ui.Text("Settings").Font(ui.FontTitle2).FontWeight(ui.WeightSemibold),
-				ui.Text("Reachable from the app menu (Cmd-,).").Font(ui.FontBody).SecondaryForeground(),
+				ui.Text("Reachable from the app menu (Cmd-,).").Font(ui.FontBody).ForegroundStyleNamed("secondary"),
 				ui.Spacer(),
 			).Spacing(12).Padding(24).MinFrame(360, 240),
 		},
@@ -53,7 +53,7 @@ func mainWindow(count *ui.State[int]) ui.View {
 		ui.Spacer(),
 		ui.Text("Multi-Window").Font(ui.FontLargeTitle).FontWeight(ui.WeightBold),
 		ui.Text("Two windows and a Settings scene from one swiftui.App.").
-			Font(ui.FontBody).SecondaryForeground().CenterMultilineText(),
+			Font(ui.FontBody).ForegroundStyleNamed("secondary").MultilineTextAlignment(ui.TextAlignmentCenter),
 		ui.HStack(
 			ui.Text("Shared count:").Font(ui.FontTitle2),
 			ui.Textf("%d", count.Get()).Font(ui.FontTitle2).FontWeight(ui.WeightBold),
@@ -80,11 +80,11 @@ func inspectorWindow(count *ui.State[int]) ui.View {
 			ImageScale(ui.ImageScaleLarge),
 		ui.Text("Inspector").Font(ui.FontTitle).FontWeight(ui.WeightSemibold),
 		ui.HStack(
-			ui.Text("Observing count:").Font(ui.FontBody).SecondaryForeground(),
-			ui.Textf("%d", count.Get()).Font(ui.FontBody).SecondaryForeground(),
+			ui.Text("Observing count:").Font(ui.FontBody).ForegroundStyleNamed("secondary"),
+			ui.Textf("%d", count.Get()).Font(ui.FontBody).ForegroundStyleNamed("secondary"),
 		).Spacing(6),
 		ui.Text("This window shares state with the main window and is\nopened or focused by id at runtime.").
-			Font(ui.FontCaption).SecondaryForeground().CenterMultilineText(),
+			Font(ui.FontCaption).ForegroundStyleNamed("secondary").MultilineTextAlignment(ui.TextAlignmentCenter),
 		ui.Spacer(),
 	).Spacing(16).Padding(24).MinFrame(320, 320)
 }

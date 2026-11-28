@@ -2,16 +2,20 @@
 
 package swiftui
 
-import "github.com/tmc/swiftui/internal/swiftuibind"
+import (
+	"fmt"
+
+	"github.com/tmc/swiftui/internal/swiftuibind"
+)
 
 // RoundedRectangle creates a SwiftUI shape with continuous rounded corners.
-func RoundedRectangle(cornerRadius float64) View {
-	return View{build: func(s *Scope) (swiftuibind.View, error) {
-		view := s.lib.RoundedRectangle().NewCornerRadius(cornerRadius, swiftuibind.RoundedCornerStyleContinuous)
-		if view == nil {
-			return nil, s.valueError()
+func RoundedRectangle(cornerRadius float64) ShapeView {
+	return newShapeView(func(s *Scope) (swiftuibind.Shape, error) {
+		shape := s.lib.RoundedRectangle().NewCornerRadius(cornerRadius, swiftuibind.RoundedCornerStyleContinuous)
+		if shape == nil {
+			return nil, fmt.Errorf("swiftui: RoundedRectangle: %w", s.valueError())
 		}
-		s.Track(view)
-		return view, nil
-	}}
+		s.Track(shape)
+		return shape, nil
+	})
 }

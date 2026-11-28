@@ -4,6 +4,7 @@ package swiftui
 
 import (
 	"fmt"
+	"math"
 	"unsafe"
 
 	"github.com/tmc/swiftui/internal/swiftuibind"
@@ -200,6 +201,7 @@ func EaseOutAnimation(duration float64) Animation {
 }
 
 // Font describes a SwiftUI font preset or custom font.
+// The zero Font materializes as [FontBody].
 type Font struct {
 	build func(*Scope) (*swiftuibind.Font, error)
 }
@@ -283,12 +285,18 @@ var (
 	FontCaption2    = fontPreset(fontKindCaption2)
 )
 
-// CustomFont returns a [Font] with the given PostScript/family name and size.
+// CustomFont returns a [Font] with the given PostScript or family name and point size.
 func CustomFont(name string, size float64) Font {
 	return Font{build: func(s *Scope) (*swiftuibind.Font, error) {
+		if name == "" {
+			return nil, fmt.Errorf("swiftui: CustomFont: empty font name")
+		}
+		if !(size > 0) || math.IsInf(size, 0) {
+			return nil, fmt.Errorf("swiftui: CustomFont: size must be positive and finite")
+		}
 		out, err := s.lib.Font().CustomSize(name, size)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("swiftui: CustomFont %q: %w", name, err)
 		}
 		s.Track(out)
 		return out, nil
@@ -296,6 +304,7 @@ func CustomFont(name string, size float64) Font {
 }
 
 // Color describes a SwiftUI color.
+// The zero Color materializes as [ColorPrimary].
 type Color struct {
 	build func(*Scope) (*swiftuibind.Color, error)
 }

@@ -67,7 +67,7 @@ func TestNativeAnimationPresets(t *testing.T) {
 func TestRoundedRectangleStroke(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "outline.png")
 	runOnMain(t, func() error {
-		view := ui.RoundedRectangleStroke(8, ui.ColorRed, 4).FrameSize(36, 24)
+		view := ui.RoundedRectangle(8).Stroke(ui.ColorRed, 4).FrameSize(36, 24)
 		if err := ui.RenderPNG(path, view, 36, 24, 1); err != nil {
 			return err
 		}

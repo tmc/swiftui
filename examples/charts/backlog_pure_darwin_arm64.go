@@ -17,7 +17,7 @@ func backlogStockChart() ui.View {
 	for i, sample := range data {
 		points[i] = charts.ChartPoint{X: sample.Load, Y: sample.Backlog}
 	}
-	note := ui.Text("pager queue threshold").Font(ui.FontCaption2).SecondaryForeground().Padding(6).
+	note := ui.Text("pager queue threshold").Font(ui.FontCaption2).ForegroundStyleNamed("secondary").Padding(6).
 		BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 		Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 	chart := charts.StyledLinePointChart("Load", "Backlog", points, charts.LinePointStyle{

@@ -47,7 +47,7 @@ func homeTab() swiftui.View {
 				swiftui.HStack(
 					swiftui.Text("A tabbed shell with overview cards, shared controls, and compact supporting detail.").
 						Font(swiftui.FontCallout).
-						SecondaryForeground(),
+						ForegroundStyleNamed("secondary"),
 					swiftui.Spacer(),
 				),
 			).Spacing(4),
@@ -101,7 +101,7 @@ func settingsTab(darkMode *swiftui.State[bool], fontSize *swiftui.State[float64]
 				swiftui.HStack(
 					swiftui.Text("Form controls do not need to be bare. Group them around real decisions and visible outcomes.").
 						Font(swiftui.FontCallout).
-						SecondaryForeground(),
+						ForegroundStyleNamed("secondary"),
 					swiftui.Spacer(),
 				),
 			).Spacing(4),
@@ -145,7 +145,7 @@ func aboutTab() swiftui.View {
 			swiftui.Circle().
 				ForegroundStyle(swiftui.ColorRGBA(0.2, 0.45, 0.9, 0.16)).
 				FrameSize(132, 132),
-			swiftui.CircleStroke(swiftui.ColorRGBA(0.2, 0.45, 0.9, 0.35), 1.5).
+			swiftui.Circle().Stroke(swiftui.ColorRGBA(0.2, 0.45, 0.9, 0.35), 1.5).
 				FrameSize(132, 132),
 			swiftui.ImageSystem("swift").
 				ForegroundStyle(swiftui.ColorRGBA(0.3, 0.6, 1.0, 1.0)).
@@ -156,8 +156,8 @@ func aboutTab() swiftui.View {
 			FontWeight(swiftui.WeightBold),
 		swiftui.Text("Native macOS interfaces from plain Go.\nThe point is not novelty. The point is staying productive without giving up platform quality.").
 			Font(swiftui.FontBody).
-			SecondaryForeground().
-			CenterMultilineText(),
+			ForegroundStyleNamed("secondary").
+			MultilineTextAlignment(swiftui.TextAlignmentCenter),
 		swiftui.HStack(
 			aboutPillar("No cgo", "pure-Go swiftgo"),
 			aboutPillar("Native", "SwiftUI surfaces"),
@@ -187,13 +187,13 @@ func summaryCard(icon, label, value, note string, r, g, b float64) swiftui.View 
 		swiftui.HStack(
 			swiftui.Text(label).
 				Font(swiftui.FontCaption).
-				SecondaryForeground(),
+				ForegroundStyleNamed("secondary"),
 			swiftui.Spacer(),
 		),
 		swiftui.HStack(
 			swiftui.Text(note).
 				Font(swiftui.FontCaption2).
-				TertiaryForeground(),
+				ForegroundStyleNamed("tertiary"),
 			swiftui.Spacer(),
 		),
 	).Spacing(8).Padding(12).
@@ -220,7 +220,7 @@ func flowRow(step, title, body string) swiftui.View {
 			swiftui.HStack(
 				swiftui.Text(body).
 					Font(swiftui.FontCaption).
-					SecondaryForeground(),
+					ForegroundStyleNamed("secondary"),
 				swiftui.Spacer(),
 			),
 		).Spacing(2).FillWidth(),
@@ -235,7 +235,7 @@ func architectureStep(title, body string) swiftui.View {
 			FontWeight(swiftui.WeightBold),
 		swiftui.Text(body).
 			Font(swiftui.FontCaption).
-			SecondaryForeground(),
+			ForegroundStyleNamed("secondary"),
 	).Spacing(6).FillWidth().
 		AccessibilityLabel(title).
 		AccessibilityValue(body)
@@ -243,7 +243,7 @@ func architectureStep(title, body string) swiftui.View {
 
 func architectureArrow() swiftui.View {
 	return swiftui.ImageSystem("arrow.right").
-		TertiaryForeground().
+		ForegroundStyleNamed("tertiary").
 		ImageScale(swiftui.ImageScaleSmall).
 		AccessibilityHidden(true)
 }
@@ -255,7 +255,7 @@ func aboutPillar(title, body string) swiftui.View {
 			FontWeight(swiftui.WeightSemibold),
 		swiftui.Text(body).
 			Font(swiftui.FontCaption).
-			SecondaryForeground(),
+			ForegroundStyleNamed("secondary"),
 	).Spacing(6).Padding(12).
 		BackgroundStyle(swiftui.BackgroundThinMaterial).
 		CornerRadius(10).
@@ -278,7 +278,7 @@ func onOffLabel(v bool, on, off string) string {
 
 func infoRow(label, value string) swiftui.View {
 	return swiftui.HStack(
-		swiftui.Text(label).SecondaryForeground(),
+		swiftui.Text(label).ForegroundStyleNamed("secondary"),
 		swiftui.Spacer(),
 		swiftui.Text(value).FontWeight(swiftui.WeightMedium),
 	).AccessibilityLabel(label).

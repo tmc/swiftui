@@ -122,7 +122,7 @@ func (t *timer) render() ui.Viewable {
 			vStack(4,
 				left(ui.Text("Timer").Font(ui.FontTitle3).FontWeight(ui.WeightBold)),
 				left(ui.Text("A one-minute reactive timer driven by a Go ticker.").
-					Font(ui.FontCaption).SecondaryForeground()),
+					Font(ui.FontCaption).ForegroundStyleNamed("secondary")),
 			).FillWidth(),
 			ui.Label(status, "circle.fill").Font(ui.FontCaption).ForegroundStyle(statusColor),
 		),
@@ -130,10 +130,10 @@ func (t *timer) render() ui.Viewable {
 			ui.ZStack(
 				ui.Circle().ForegroundStyle(ui.ColorRGBA(0.2, 0.45, 0.9, 0.12)).FrameSize(210, 210),
 				ui.Textf("%02d:%02d", state.elapsed/60, state.elapsed%60).
-					Font(ui.RoundedSystemFont(64, ui.WeightBold)).MonospacedDigit(),
+					Font(ui.FontSystemDesign(64, ui.WeightBold, ui.FontDesignRounded)).MonospacedDigit(),
 			),
 			ui.ProgressViewValue(float64(state.elapsed)/60, 1).Tint(ui.ColorRGB(0.2, 0.6, 1)),
-			ui.Text(hint).Font(ui.FontCaption).SecondaryForeground(),
+			ui.Text(hint).Font(ui.FontCaption).ForegroundStyleNamed("secondary"),
 		).Padding(16).BackgroundStyle(ui.BackgroundRegularMaterial).CornerRadius(18),
 		hStack(12,
 			timerStatCard("Target", "60s"),
@@ -148,7 +148,7 @@ func (t *timer) render() ui.Viewable {
 
 func timerStatCard(label, value string) ui.View {
 	return vStack(4,
-		left(ui.Text(label).Font(ui.FontCaption).SecondaryForeground()),
+		left(ui.Text(label).Font(ui.FontCaption).ForegroundStyleNamed("secondary")),
 		left(ui.Text(value).Font(ui.FontCallout).FontWeight(ui.WeightSemibold).MonospacedDigit()),
 	).Padding(12).BackgroundStyle(ui.BackgroundRegularMaterial).CornerRadius(14)
 }

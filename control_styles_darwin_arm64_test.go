@@ -19,13 +19,13 @@ func TestToggleStyle(t *testing.T) {
 		digests := make(map[string][32]byte)
 		for _, tc := range []struct {
 			name  string
-			style ui.ToggleStyleKind
+			style ui.ToggleStyle
 		}{
 			{"automatic", ui.ToggleStyleAutomatic},
 			{"switch", ui.ToggleStyleSwitch},
 			{"checkbox", ui.ToggleStyleCheckbox},
 			{"button", ui.ToggleStyleButton},
-			{"fallback", ui.ToggleStyleKind(99)},
+			{"fallback", ui.ToggleStyle(99)},
 		} {
 			view := ui.Toggle("Enabled", on.Binding()).ToggleStyle(tc.style)
 			if err := ui.RenderPNG(path, view, 140, 44, 1); err != nil {
@@ -54,13 +54,13 @@ func TestTextFieldStyle(t *testing.T) {
 		digests := make(map[string][32]byte)
 		for _, tc := range []struct {
 			name  string
-			style ui.TextFieldStyleKind
+			style ui.TextFieldStyle
 		}{
 			{"automatic", ui.TextFieldStyleAutomatic},
 			{"plain", ui.TextFieldStylePlain},
 			{"rounded", ui.TextFieldStyleRoundedBorder},
 			{"square", ui.TextFieldStyleSquareBorder},
-			{"fallback", ui.TextFieldStyleKind(99)},
+			{"fallback", ui.TextFieldStyle(99)},
 		} {
 			view := ui.TextField("Name", text.Binding()).TextFieldStyle(tc.style).FrameSize(160, 32)
 			if err := ui.RenderPNG(path, view, 180, 44, 1); err != nil {
@@ -87,12 +87,12 @@ func TestControlStyles(t *testing.T) {
 	runOnMain(t, func() error {
 		for _, tc := range []struct {
 			name  string
-			style ui.MenuButtonStyleKind
+			style ui.MenuButtonStyle
 		}{
 			{"automatic", ui.MenuButtonStyleAutomatic},
 			{"borderless", ui.MenuButtonStyleBorderless},
 			{"pulldown", ui.MenuButtonStyleBorderlessPullDown},
-			{"fallback", ui.MenuButtonStyleKind(99)},
+			{"fallback", ui.MenuButtonStyle(99)},
 		} {
 			view := ui.Text("Menu").MenuButtonStyle(tc.style)
 			if err := ui.RenderPNG(path, view, 120, 40, 1); err != nil {
@@ -102,20 +102,20 @@ func TestControlStyles(t *testing.T) {
 
 		for _, tc := range []struct {
 			name  string
-			style ui.ProgressViewStyleKind
+			style ui.ProgressViewStyle
 		}{
 			{"automatic", ui.ProgressViewStyleAutomatic},
 			{"circular", ui.ProgressViewStyleCircular},
 			{"linear", ui.ProgressViewStyleLinear},
-			{"fallback", ui.ProgressViewStyleKind(99)},
+			{"fallback", ui.ProgressViewStyle(99)},
 		} {
 			view := ui.ProgressViewValue(0.5, 1.0).ProgressViewStyle(tc.style).FrameSize(100, 32)
 			if err := ui.RenderPNG(path, view, 120, 44, 1); err != nil {
 				return fmt.Errorf("ProgressViewStyle(%s): %w", tc.name, err)
 			}
 		}
-		if err := ui.RenderPNG(path, ui.ProgressView().ProgressCircular().FrameSize(32, 32), 60, 44, 1); err != nil {
-			return fmt.Errorf("ProgressCircular: %w", err)
+		if err := ui.RenderPNG(path, ui.ProgressView().ProgressViewStyle(ui.ProgressViewStyleCircular).FrameSize(32, 32), 60, 44, 1); err != nil {
+			return fmt.Errorf("ProgressViewStyleCircular: %w", err)
 		}
 
 		sel := ui.NewState(0)
@@ -125,21 +125,18 @@ func TestControlStyles(t *testing.T) {
 		)
 		for _, tc := range []struct {
 			name  string
-			style ui.PickerStyleKind
+			style ui.PickerStyle
 		}{
 			{"automatic", ui.PickerStyleAutomatic},
 			{"menu", ui.PickerStyleMenu},
 			{"inline", ui.PickerStyleInline},
 			{"radio", ui.PickerStyleRadioGroup},
 			{"segmented", ui.PickerStyleSegmented},
-			{"fallback", ui.PickerStyleKind(99)},
+			{"fallback", ui.PickerStyle(99)},
 		} {
 			if err := ui.RenderPNG(path, picker.PickerStyle(tc.style), 200, 60, 1); err != nil {
 				return fmt.Errorf("PickerStyle(%s): %w", tc.name, err)
 			}
-		}
-		if err := ui.RenderPNG(path, picker.PickerMenu(), 200, 44, 1); err != nil {
-			return fmt.Errorf("PickerMenu: %w", err)
 		}
 		return nil
 	})

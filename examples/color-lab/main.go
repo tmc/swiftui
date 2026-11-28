@@ -54,14 +54,14 @@ func main() {
 
 				var paletteView swiftui.View
 				if len(items) == 0 {
-					paletteView = swiftui.Text("No saved colors").SecondaryForeground().Font(swiftui.FontCaption)
+					paletteView = swiftui.Text("No saved colors").ForegroundStyleNamed("secondary").Font(swiftui.FontCaption)
 				} else {
 					var views []swiftui.Viewable
 					for _, sc := range items {
 						views = append(views,
 							swiftui.VStack(
 								swiftui.RoundedRectangle(6).ForegroundStyle(swiftui.ColorRGBA(sc.r, sc.g, sc.b, 1)).FrameSize(32, 32),
-								swiftui.Text(hexString(sc.r, sc.g, sc.b)).Font(swiftui.FontCaption2).SecondaryForeground(),
+								swiftui.Text(hexString(sc.r, sc.g, sc.b)).Font(swiftui.FontCaption2).ForegroundStyleNamed("secondary"),
 							),
 						)
 					}
@@ -89,7 +89,7 @@ func main() {
 								Font(swiftui.SystemFont(16)).
 								FontWeight(swiftui.WeightMedium).
 								Monospaced(true).
-								SecondaryForeground(),
+								ForegroundStyleNamed("secondary"),
 						).Spacing(8).Padding(4),
 					),
 				).Spacing(12).FillWidth()
@@ -299,7 +299,7 @@ func colorRow(label string, colors []savedColor) swiftui.View {
 		views = append(views,
 			swiftui.VStack(
 				swiftui.Circle().ForegroundStyle(swiftui.ColorRGBA(c.r, c.g, c.b, 1)).FrameSize(28, 28),
-				swiftui.Text(hexString(c.r, c.g, c.b)).Font(swiftui.FontCaption2).SecondaryForeground(),
+				swiftui.Text(hexString(c.r, c.g, c.b)).Font(swiftui.FontCaption2).ForegroundStyleNamed("secondary"),
 			),
 		)
 	}
@@ -318,6 +318,6 @@ func overlay(a, b float64) float64 {
 func blendSwatch(label string, r, g, b float64) swiftui.View {
 	return swiftui.VStack(
 		swiftui.RoundedRectangle(6).ForegroundStyle(swiftui.ColorRGBA(r, g, b, 1)).FrameSize(48, 32),
-		swiftui.Text(label).Font(swiftui.FontCaption2).SecondaryForeground(),
+		swiftui.Text(label).Font(swiftui.FontCaption2).ForegroundStyleNamed("secondary"),
 	).View
 }

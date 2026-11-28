@@ -32,17 +32,17 @@ func materializeZeroArgStyle(s *Scope, typeSymbol string) (*swiftgo.Value, error
 	return val, nil
 }
 
-// ToggleStyleKind selects one of SwiftUI's standard toggle styles.
-type ToggleStyleKind int32
+// ToggleStyle selects one of SwiftUI's standard toggle styles.
+type ToggleStyle uint8
 
 const (
-	ToggleStyleAutomatic ToggleStyleKind = iota
+	ToggleStyleAutomatic ToggleStyle = iota
 	ToggleStyleSwitch
 	ToggleStyleCheckbox
 	ToggleStyleButton
 )
 
-func toggleStyleSymbol(style ToggleStyleKind) string {
+func toggleStyleSymbol(style ToggleStyle) string {
 	switch style {
 	case ToggleStyleSwitch:
 		return "$s7SwiftUI17SwitchToggleStyleV"
@@ -56,7 +56,7 @@ func toggleStyleSymbol(style ToggleStyleKind) string {
 }
 
 // ToggleStyle applies style to toggles within v. An unknown style uses automatic.
-func (v View) ToggleStyle(style ToggleStyleKind) View {
+func (v View) ToggleStyle(style ToggleStyle) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		base, err := v.materialize(s)
 		if err != nil {
@@ -75,17 +75,17 @@ func (v View) ToggleStyle(style ToggleStyleKind) View {
 	}}
 }
 
-// TextFieldStyleKind selects one of SwiftUI's standard text field styles.
-type TextFieldStyleKind int32
+// TextFieldStyle selects one of SwiftUI's standard text field styles.
+type TextFieldStyle uint8
 
 const (
-	TextFieldStyleAutomatic TextFieldStyleKind = iota
+	TextFieldStyleAutomatic TextFieldStyle = iota
 	TextFieldStylePlain
 	TextFieldStyleRoundedBorder
 	TextFieldStyleSquareBorder
 )
 
-func textFieldStyleSymbol(style TextFieldStyleKind) string {
+func textFieldStyleSymbol(style TextFieldStyle) string {
 	switch style {
 	case TextFieldStylePlain:
 		return "$s7SwiftUI19PlainTextFieldStyleV"
@@ -99,7 +99,7 @@ func textFieldStyleSymbol(style TextFieldStyleKind) string {
 }
 
 // TextFieldStyle applies style to text fields within v. An unknown style uses automatic.
-func (v View) TextFieldStyle(style TextFieldStyleKind) View {
+func (v View) TextFieldStyle(style TextFieldStyle) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		base, err := v.materialize(s)
 		if err != nil {
@@ -118,16 +118,16 @@ func (v View) TextFieldStyle(style TextFieldStyleKind) View {
 	}}
 }
 
-// MenuButtonStyleKind selects one of SwiftUI's macOS menu button styles.
-type MenuButtonStyleKind int32
+// MenuButtonStyle selects one of SwiftUI's macOS menu button styles.
+type MenuButtonStyle uint8
 
 const (
-	MenuButtonStyleAutomatic MenuButtonStyleKind = iota
+	MenuButtonStyleAutomatic MenuButtonStyle = iota
 	MenuButtonStyleBorderless
 	MenuButtonStyleBorderlessPullDown
 )
 
-func menuButtonStyleSymbol(style MenuButtonStyleKind) string {
+func menuButtonStyleSymbol(style MenuButtonStyle) string {
 	switch style {
 	case MenuButtonStyleBorderless:
 		return "$s7SwiftUI020BorderlessButtonMenuD5StyleV"
@@ -139,7 +139,7 @@ func menuButtonStyleSymbol(style MenuButtonStyleKind) string {
 }
 
 // MenuButtonStyle applies style to menu buttons within v. An unknown style uses automatic.
-func (v View) MenuButtonStyle(style MenuButtonStyleKind) View {
+func (v View) MenuButtonStyle(style MenuButtonStyle) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		base, err := v.materialize(s)
 		if err != nil {
@@ -158,16 +158,16 @@ func (v View) MenuButtonStyle(style MenuButtonStyleKind) View {
 	}}
 }
 
-// ProgressViewStyleKind selects one of SwiftUI's standard progress view styles.
-type ProgressViewStyleKind int32
+// ProgressViewStyle selects one of SwiftUI's standard progress view styles.
+type ProgressViewStyle uint8
 
 const (
-	ProgressViewStyleAutomatic ProgressViewStyleKind = iota
+	ProgressViewStyleAutomatic ProgressViewStyle = iota
 	ProgressViewStyleCircular
 	ProgressViewStyleLinear
 )
 
-func progressViewStyleSymbol(style ProgressViewStyleKind) string {
+func progressViewStyleSymbol(style ProgressViewStyle) string {
 	switch style {
 	case ProgressViewStyleCircular:
 		return "$s7SwiftUI25CircularProgressViewStyleV"
@@ -179,7 +179,7 @@ func progressViewStyleSymbol(style ProgressViewStyleKind) string {
 }
 
 // ProgressViewStyle applies style to progress views within v. An unknown style uses automatic.
-func (v View) ProgressViewStyle(style ProgressViewStyleKind) View {
+func (v View) ProgressViewStyle(style ProgressViewStyle) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		base, err := v.materialize(s)
 		if err != nil {
@@ -198,23 +198,18 @@ func (v View) ProgressViewStyle(style ProgressViewStyleKind) View {
 	}}
 }
 
-// ProgressCircular applies SwiftUI's circular progress view style to progress views within v.
-func (v View) ProgressCircular() View {
-	return v.ProgressViewStyle(ProgressViewStyleCircular)
-}
-
-// PickerStyleKind selects one of SwiftUI's standard macOS picker styles.
-type PickerStyleKind int32
+// PickerStyle selects one of SwiftUI's standard macOS picker styles.
+type PickerStyle uint8
 
 const (
-	PickerStyleAutomatic PickerStyleKind = iota
+	PickerStyleAutomatic PickerStyle = iota
 	PickerStyleMenu
 	PickerStyleInline
 	PickerStyleRadioGroup
 	PickerStyleSegmented
 )
 
-func pickerStyleSymbol(style PickerStyleKind) string {
+func pickerStyleSymbol(style PickerStyle) string {
 	switch style {
 	case PickerStyleMenu:
 		return "$s7SwiftUI15MenuPickerStyleV"
@@ -230,7 +225,7 @@ func pickerStyleSymbol(style PickerStyleKind) string {
 }
 
 // PickerStyle applies style to pickers within v. An unknown style uses automatic.
-func (v View) PickerStyle(style PickerStyleKind) View {
+func (v View) PickerStyle(style PickerStyle) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		base, err := v.materialize(s)
 		if err != nil {
@@ -247,9 +242,4 @@ func (v View) PickerStyle(style PickerStyleKind) View {
 		s.Track(out)
 		return out, nil
 	}}
-}
-
-// PickerMenu applies SwiftUI's menu picker style to pickers within v.
-func (v View) PickerMenu() View {
-	return v.PickerStyle(PickerStyleMenu)
 }

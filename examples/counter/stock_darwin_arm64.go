@@ -171,7 +171,7 @@ func (c *counter) view() ui.View {
 				ui.HStack(
 					ui.Text("A tiny reactive view with clear state transitions.").
 						Font(ui.FontCallout).
-						SecondaryForeground(),
+						ForegroundStyleNamed("secondary"),
 					ui.Spacer(),
 				),
 			).Spacing(4).FillWidth(),
@@ -202,7 +202,7 @@ func (c *counter) view() ui.View {
 }
 
 func counterNumber(v int) ui.View {
-	return ui.Textf("%d", v).Font(ui.RoundedSystemFont(72, ui.WeightBold)).MonospacedDigit()
+	return ui.Textf("%d", v).Font(ui.FontSystemDesign(72, ui.WeightBold, ui.FontDesignRounded)).MonospacedDigit()
 }
 
 func counterFootnote(v int) ui.View {
@@ -215,6 +215,6 @@ func counterFootnote(v int) ui.View {
 	}
 	return ui.Text(message).
 		Font(ui.FontCaption).
-		SecondaryForeground().
-		CenterMultilineText()
+		ForegroundStyleNamed("secondary").
+		MultilineTextAlignment(ui.TextAlignmentCenter)
 }

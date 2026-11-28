@@ -19,7 +19,7 @@ func TestCircleStrokeBorderOwnsStockOpaqueResult(t *testing.T) {
 		}
 		defer lib.Close()
 		first := ui.NewScope(lib)
-		view := ui.CircleStrokeBorder(1.2)
+		view := ui.Circle().StrokeBorder(1.2)
 		rendered, err := ui.MaterializeView(view, first)
 		if err != nil {
 			first.Close()

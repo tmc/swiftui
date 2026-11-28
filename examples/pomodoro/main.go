@@ -158,11 +158,11 @@ func main() {
 					ForegroundStyle(modeColor(m))
 			}),
 			swiftui.ZStack(
-				swiftui.CircleStroke(swiftui.ColorRGBA(0.5, 0.5, 0.5, 0.3), 6).
+				swiftui.Circle().Stroke(swiftui.ColorRGBA(0.5, 0.5, 0.5, 0.3), 6).
 					FrameSize(160, 160),
 				swiftui.DynamicView(seconds, func(secs int) swiftui.View {
 					return swiftui.Textf("%02d:%02d", secs/60, secs%60).
-						Font(swiftui.RoundedSystemFont(36, swiftui.WeightBold)).
+						Font(swiftui.FontSystemDesign(36, swiftui.WeightBold, swiftui.FontDesignRounded)).
 						MonospacedDigit()
 				}),
 			),
@@ -191,14 +191,14 @@ func main() {
 							ForegroundStyle(swiftui.ColorRGBA(0.9, 0.3, 0.3, 1.0)).
 							FrameSize(10, 10)
 					} else {
-						dots[i] = swiftui.CircleStroke(swiftui.ColorRGBA(0.5, 0.5, 0.5, 0.5), 1.5).
+						dots[i] = swiftui.Circle().Stroke(swiftui.ColorRGBA(0.5, 0.5, 0.5, 0.5), 1.5).
 							FrameSize(10, 10)
 					}
 				}
 				return swiftui.VStack(
 					swiftui.Textf("Session %d of 4", cycle+1).
 						Font(swiftui.FontCaption).
-						SecondaryForeground(),
+						ForegroundStyleNamed("secondary"),
 					swiftui.HStack(dots...).Spacing(6),
 				).Spacing(6).View
 			}),

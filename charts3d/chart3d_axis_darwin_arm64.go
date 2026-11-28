@@ -48,6 +48,9 @@ func applyChart3DAxisLabel(v swiftui.View, axis, text string, opts []AxisLabelOp
 		}
 	}
 	return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
+		if err := requireChart3D("axis label"); err != nil {
+			return nil, err
+		}
 		c := chartsbind.Default()
 		if err := c.Err(); err != nil {
 			return nil, err

@@ -84,7 +84,7 @@ func TestFontDesign(t *testing.T) {
 	})
 }
 
-func TestFontNamed(t *testing.T) {
+func TestCustomFont(t *testing.T) {
 	runOnMain(t, func() error {
 		lib, err := swiftuibind.Open()
 		if err != nil {
@@ -107,18 +107,18 @@ func TestFontNamed(t *testing.T) {
 			return size, closeErr
 		}
 
-		small, err := measure(ui.FontNamed("Helvetica", 12))
+		small, err := measure(ui.CustomFont("Helvetica", 12))
 		if err != nil {
 			return err
 		}
-		large, err := measure(ui.FontNamed("Helvetica", 28))
+		large, err := measure(ui.CustomFont("Helvetica", 28))
 		if err != nil {
 			return err
 		}
 		if large.Height <= small.Height || large.Width <= small.Width {
 			return fmt.Errorf("28pt (%v) did not exceed 12pt (%v)", large, small)
 		}
-		menlo, err := measure(ui.FontNamed("Menlo", 14))
+		menlo, err := measure(ui.CustomFont("Menlo", 14))
 		if err != nil {
 			return err
 		}
@@ -135,8 +135,8 @@ func TestFontNamed(t *testing.T) {
 			{"Helvetica", math.NaN()},
 			{"Helvetica", math.Inf(1)},
 		} {
-			if _, err := measure(ui.FontNamed(tc.name, tc.size)); err == nil {
-				return fmt.Errorf("expected error for FontNamed(%q, %v)", tc.name, tc.size)
+			if _, err := measure(ui.CustomFont(tc.name, tc.size)); err == nil {
+				return fmt.Errorf("expected error for CustomFont(%q, %v)", tc.name, tc.size)
 			}
 		}
 		return nil

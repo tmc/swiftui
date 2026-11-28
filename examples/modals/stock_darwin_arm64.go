@@ -28,7 +28,7 @@ func modals() ui.View {
 	cover := ui.NewState(false)
 	return ui.VStack(
 		ui.Text("Modal Presentations").Font(ui.FontTitle).FontWeight(ui.WeightBold),
-		ui.Text("Tap each button to trigger a different modal type.").Font(ui.FontCaption).SecondaryForeground(),
+		ui.Text("Tap each button to trigger a different modal type.").Font(ui.FontCaption).ForegroundStyleNamed("secondary"),
 		ui.Divider(),
 		ui.Button("Sheet", func() { sheet.Set(true) }).ButtonStyle(ui.ButtonStyleBordered).
 			ControlSize(ui.ControlSizeLarge).
@@ -67,7 +67,7 @@ func sheetContent() ui.View {
 		ui.ImageSystem("doc.text.fill").ImageScale(ui.ImageScaleLarge).ForegroundStyle(ui.ColorBlue),
 		ui.Text("Sheet Content").Font(ui.FontTitle2).FontWeight(ui.WeightBold),
 		ui.Text("This is a modal sheet. Drag down or press Escape to dismiss.").
-			Font(ui.FontBody).SecondaryForeground(),
+			Font(ui.FontBody).ForegroundStyleNamed("secondary"),
 	).Spacing(16).Padding(40).FrameSize(400, 250)
 }
 
@@ -76,7 +76,7 @@ func popoverContent() ui.View {
 		ui.Text("Quick Info").Font(ui.FontHeadline),
 		ui.Divider(),
 		ui.Label("3 items selected", "checkmark.circle").Font(ui.FontBody),
-		ui.Label("Last modified today", "clock").Font(ui.FontCaption).SecondaryForeground(),
+		ui.Label("Last modified today", "clock").Font(ui.FontCaption).ForegroundStyleNamed("secondary"),
 	).Spacing(8).Padding(16)
 }
 
@@ -85,7 +85,7 @@ func fullScreenContent(state *ui.State[bool]) ui.View {
 		ui.Spacer(),
 		ui.ImageSystem("rectangle.expand.vertical").ImageScale(ui.ImageScaleLarge).ForegroundStyle(ui.ColorBlue),
 		ui.Text("Full Screen Cover").Font(ui.FontTitle).FontWeight(ui.WeightBold),
-		ui.Text("This modal covers the entire screen.").Font(ui.FontBody).SecondaryForeground(),
+		ui.Text("This modal covers the entire screen.").Font(ui.FontBody).ForegroundStyleNamed("secondary"),
 		ui.Button("Dismiss", func() { state.Set(false) }).
 			ButtonStyle(ui.ButtonStyleBorderedProminent).ControlSize(ui.ControlSizeLarge),
 		ui.Spacer(),

@@ -88,10 +88,12 @@ var cachedOSVersion = sync.OnceValue(func() osVersion {
 	return v
 })
 
+var currentOSVersion = cachedOSVersion
+
 // Available reports whether f is supported on the running macOS version.
 // The OS version is queried lazily on first use and cached for the process.
 func Available(f Feature) bool {
-	return featureAvailable(cachedOSVersion(), f)
+	return featureAvailable(currentOSVersion(), f)
 }
 
 // WhenAvailable applies mod to v when f is available on the running macOS

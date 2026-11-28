@@ -43,6 +43,9 @@ func (p *Plan) Close() error {
 // DecodePlan reads bytes produced by WorkoutKit.WorkoutPlan's
 // dataRepresentation. WorkoutKit is available on macOS 15 and later.
 func DecodePlan(data []byte) (*Plan, error) {
+	if !swiftui.Available(swiftui.FeatureWorkoutKit) {
+		return nil, fmt.Errorf("workoutkit: decode workout plan: %w", swiftui.ErrUnavailable)
+	}
 	lib, err := workoutkitbind.OpenPath("/System/Library/Frameworks/WorkoutKit.framework/WorkoutKit")
 	if err != nil {
 		return nil, err
@@ -101,6 +104,9 @@ func Preview(plan *Plan) swiftui.View {
 }
 
 func materializeWorkoutPreview(s *viewcore.Scope, plan *Plan) (*swiftgo.Value, error) {
+	if !swiftui.Available(swiftui.FeatureWorkoutKit) {
+		return nil, swiftui.ErrUnavailable
+	}
 	if plan.value == nil || !plan.value.SwiftValue().Type().Valid() {
 		return nil, swiftgo.ErrClosed
 	}

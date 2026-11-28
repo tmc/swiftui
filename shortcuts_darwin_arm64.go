@@ -14,6 +14,7 @@ import (
 
 // KeyEquivalent identifies a key for [View.KeyboardShortcut].
 // Construct a character key with [KeyChar] or use one of the named key values.
+// The zero KeyEquivalent is invalid and returns an error during materialization.
 type KeyEquivalent struct {
 	ch     rune
 	symbol string
@@ -112,15 +113,13 @@ func (k KeyEquivalent) materialize(s *Scope) (*swiftuibind.KeyEquivalent, error)
 	return val, nil
 }
 
-// EventModifiers is a bitmask of keyboard modifier keys for [View.KeyboardShortcut].
+// EventModifiers is a bitmask of keyboard modifier keys for
+// [View.KeyboardShortcut] and [CommandItem.ShortcutModifiers].
 type EventModifiers uint8
 
 const (
-	ModifierNone EventModifiers = 0
-)
-
-const (
-	ModifierCapsLock EventModifiers = 1 << iota
+	ModifierNone     EventModifiers = 0
+	ModifierCapsLock EventModifiers = 1 << (iota - 1)
 	ModifierShift
 	ModifierControl
 	ModifierOption

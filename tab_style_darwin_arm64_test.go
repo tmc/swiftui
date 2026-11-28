@@ -28,11 +28,11 @@ func TestTabNativeStyles(t *testing.T) {
 			return png.Decode(f)
 		}
 		circle := ui.Circle().FrameSize(24, 24)
-		secondary, err := render(circle.SecondaryForeground().ForegroundStyle(ui.ColorRed))
+		secondary, err := render(circle.ForegroundStyleNamed("secondary").ForegroundStyle(ui.ColorRed))
 		if err != nil {
 			return fmt.Errorf("secondary style: %w", err)
 		}
-		tertiary, err := render(circle.TertiaryForeground().ForegroundStyle(ui.ColorRed))
+		tertiary, err := render(circle.ForegroundStyleNamed("tertiary").ForegroundStyle(ui.ColorRed))
 		if err != nil {
 			return fmt.Errorf("tertiary style: %w", err)
 		}
@@ -42,7 +42,7 @@ func TestTabNativeStyles(t *testing.T) {
 			return fmt.Errorf("hierarchical red styles secondary=%d,%d,%d,%d tertiary=%d,%d,%d,%d", sr, sg, sb, sa, tr, tg, tb, ta)
 		}
 
-		outline, err := render(ui.CircleStroke(ui.ColorRed, 4).FrameSize(24, 24))
+		outline, err := render(ui.Circle().Stroke(ui.ColorRed, 4).FrameSize(24, 24))
 		if err != nil {
 			return fmt.Errorf("circle outline: %w", err)
 		}
@@ -53,7 +53,7 @@ func TestTabNativeStyles(t *testing.T) {
 			return fmt.Errorf("circle stroke center=%d corner=%d edge=%d,%d,%d,%d", center, corner, r, g, blue, edge)
 		}
 
-		centered, err := render(ui.Text("WWWWWW\ni").Font(ui.FontTitle).CenterMultilineText())
+		centered, err := render(ui.Text("WWWWWW\ni").Font(ui.FontTitle).MultilineTextAlignment(ui.TextAlignmentCenter))
 		if err != nil {
 			return fmt.Errorf("centered text: %w", err)
 		}

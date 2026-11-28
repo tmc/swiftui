@@ -75,10 +75,10 @@ func startScreen(screen *swiftui.State[int]) swiftui.View {
 			FontWeight(swiftui.WeightBold),
 		swiftui.Text("Test your Go knowledge").
 			Font(swiftui.FontBody).
-			SecondaryForeground(),
+			ForegroundStyleNamed("secondary"),
 		swiftui.Label(fmt.Sprintf("%d Questions", len(questions)), "list.number").
 			Font(swiftui.FontCaption).
-			SecondaryForeground(),
+			ForegroundStyleNamed("secondary"),
 		swiftui.Spacer(),
 		swiftui.Button("Start Quiz", func() {
 			screen.Set(1)
@@ -107,7 +107,7 @@ func playScreen(
 				swiftui.HStack(
 					swiftui.Textf("Question %d of %d", qi+1, total).
 						Font(swiftui.FontCaption).
-						SecondaryForeground(),
+						ForegroundStyleNamed("secondary"),
 					swiftui.Spacer(),
 					swiftui.Textf("Score: %d/%d", score.Get(), qi).
 						Font(swiftui.FontCaption).
@@ -210,8 +210,8 @@ func resultsScreen(
 		swiftui.VStack(
 			swiftui.Spacer(),
 			swiftui.ZStack(
-				swiftui.CircleStroke(swiftui.ColorRGBA(0.85, 0.85, 0.85, 0.3), 8).FrameSize(120, 120),
-				swiftui.CircleStroke(sc, 8).FrameSize(120, 120),
+				swiftui.Circle().Stroke(swiftui.ColorRGBA(0.85, 0.85, 0.85, 0.3), 8).FrameSize(120, 120),
+				swiftui.Circle().Stroke(sc, 8).FrameSize(120, 120),
 				swiftui.VStack(
 					swiftui.Text(pctText).Font(swiftui.FontTitle).FontWeight(swiftui.WeightBold),
 					swiftui.Text(grade).Font(swiftui.FontLargeTitle).FontWeight(swiftui.WeightHeavy).ForegroundStyle(sc),

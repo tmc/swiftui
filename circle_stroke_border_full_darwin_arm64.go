@@ -7,23 +7,27 @@ import (
 
 	"github.com/tmc/swiftgo"
 	"github.com/tmc/swiftui/internal/bordercompose"
+	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-func makeCircleStrokeBorder(s *Scope, lineWidth float64) (swiftValue, error) {
+func makeShapeStrokeBorder(s *Scope, shape swiftuibind.Shape, lineWidth float64) (swiftValue, error) {
 	lib := bordercompose.Default()
 	if err := lib.Err(); err != nil {
 		return swiftValue{}, err
 	}
-	circle := lib.Circle().New()
+	bcShape, err := copySwiftValue(lib.SwiftLibrary(), shape.SwiftValue())
+	if err != nil {
+		return swiftValue{}, err
+	}
+	defer bcShape.Close()
 	empty := lib.EmptyView().New()
 	center := lib.Alignment().Center()
-	defer circle.Close()
 	defer empty.Close()
 	defer center.Close()
-	if circle == nil || empty == nil || center == nil {
+	if empty == nil || center == nil {
 		return swiftValue{}, errors.Join(lib.Err(), swiftgo.ErrClosed)
 	}
-	inner, err := lib.StrokeBorder(circle, lineWidth, true)
+	inner, err := lib.StrokeBorder(swiftValue{bcShape}, lineWidth, true)
 	if err != nil {
 		return swiftValue{}, err
 	}

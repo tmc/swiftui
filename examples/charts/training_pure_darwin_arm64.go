@@ -37,7 +37,7 @@ func trainingLossStockChart(initialOffset time.Duration) ui.View {
 		)
 	}
 	last := data[len(data)-1]
-	note := ui.Text("valid 0.81").Font(ui.FontCaption2).SecondaryForeground().Padding(6).
+	note := ui.Text("valid 0.81").Font(ui.FontCaption2).ForegroundStyleNamed("secondary").Padding(6).
 		BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 		Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 	marks = append(marks, charts.DateChartMark{

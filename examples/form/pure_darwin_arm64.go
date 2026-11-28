@@ -68,7 +68,7 @@ func (p *profile) render() pure.Viewable {
 				pure.HStack(
 					pure.Text("A compact settings-style surface that shows common SwiftUI form controls working together.").
 						Font(pure.FontCallout).
-						SecondaryForeground(),
+						ForegroundStyleNamed("secondary"),
 					pure.Spacer(),
 				),
 			).FillWidth(),
@@ -112,7 +112,7 @@ func (p *profile) render() pure.Viewable {
 func infoLine(label, value string) pure.View {
 	return pure.HStack(
 		pure.Text(label).
-			SecondaryForeground(),
+			ForegroundStyleNamed("secondary"),
 		pure.Spacer(),
 		pure.Text(value).
 			Font(pure.FontCaption).

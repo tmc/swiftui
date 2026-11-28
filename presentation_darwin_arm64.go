@@ -58,6 +58,9 @@ func (v View) ContextMenu(menuItems Viewable) View {
 
 func (v View) presentation(presented Binding[bool], content Viewable, plan swiftcall.Plan) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		if plan.Symbol == popoverSymbol && !Available(FeaturePopover) {
+			return nil, fmt.Errorf("swiftui: Popover: %w", ErrUnavailable)
+		}
 		base, err := erasedPresentationView(s, v)
 		if err != nil {
 			return nil, err

@@ -303,19 +303,19 @@ func main() {
 					ImageScale(swiftui.ImageScaleLarge),
 			),
 			swiftui.Text(t.title).Font(swiftui.FontTitle2).FontWeight(swiftui.WeightBold),
-			swiftui.Text(t.artist).Font(swiftui.FontBody).SecondaryForeground(),
-			swiftui.Text(t.album).Font(swiftui.FontCaption).SecondaryForeground(),
+			swiftui.Text(t.artist).Font(swiftui.FontBody).ForegroundStyleNamed("secondary"),
+			swiftui.Text(t.album).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
 			visualizer(),
 			swiftui.Slider("", positionState.Binding(), 0, float64(t.duration)),
 			swiftui.HStack(
 				swiftui.DynamicView(positionState, func(pos float64) swiftui.View {
-					return swiftui.Text(formatDuration(int(pos))).Font(swiftui.FontCaption).SecondaryForeground()
+					return swiftui.Text(formatDuration(int(pos))).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary")
 				}),
 				swiftui.Spacer(),
-				swiftui.Text(formatDuration(t.duration)).Font(swiftui.FontCaption).SecondaryForeground(),
+				swiftui.Text(formatDuration(t.duration)).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
 			),
 			swiftui.HStack(
-				swiftui.ButtonView(swiftui.ImageSystem("shuffle").SecondaryForeground(), func() {}),
+				swiftui.ButtonView(swiftui.ImageSystem("shuffle").ForegroundStyleNamed("secondary"), func() {}),
 				swiftui.ButtonView(swiftui.ImageSystem("backward.fill").ImageScale(swiftui.ImageScaleLarge), prevTrack),
 				swiftui.DynamicView(playingState, func(playing bool) swiftui.View {
 					icon := "play.fill"
@@ -325,12 +325,12 @@ func main() {
 					return swiftui.ButtonView(swiftui.ImageSystem(icon).ImageScale(swiftui.ImageScaleLarge).Font(swiftui.FontTitle), togglePlay)
 				}),
 				swiftui.ButtonView(swiftui.ImageSystem("forward.fill").ImageScale(swiftui.ImageScaleLarge), nextTrack),
-				swiftui.ButtonView(swiftui.ImageSystem("repeat").SecondaryForeground(), func() {}),
+				swiftui.ButtonView(swiftui.ImageSystem("repeat").ForegroundStyleNamed("secondary"), func() {}),
 			).Spacing(24),
 			swiftui.HStack(
-				swiftui.ImageSystem("speaker.fill").SecondaryForeground().ImageScale(swiftui.ImageScaleSmall),
+				swiftui.ImageSystem("speaker.fill").ForegroundStyleNamed("secondary").ImageScale(swiftui.ImageScaleSmall),
 				swiftui.Slider("", volumeState.Binding(), 0, 100),
-				swiftui.ImageSystem("speaker.wave.3.fill").SecondaryForeground().ImageScale(swiftui.ImageScaleSmall),
+				swiftui.ImageSystem("speaker.wave.3.fill").ForegroundStyleNamed("secondary").ImageScale(swiftui.ImageScaleSmall),
 			).Spacing(8),
 			swiftui.Spacer(),
 		).Spacing(12).Padding(24).BackgroundStyle(swiftui.BackgroundUltraThinMaterial)
@@ -342,7 +342,7 @@ func main() {
 		copy(q, queue)
 		mu.Unlock()
 		if len(q) == 0 {
-			return swiftui.Text("Queue empty").Font(swiftui.FontCaption).SecondaryForeground().Padding(12)
+			return swiftui.Text("Queue empty").Font(swiftui.FontCaption).ForegroundStyleNamed("secondary").Padding(12)
 		}
 		var rows []swiftui.Viewable
 		for i := range min(len(q), 3) {
@@ -358,7 +358,7 @@ func main() {
 			rows = append(rows, swiftui.HStack(
 				swiftui.Text(t.title).Font(swiftui.FontCaption),
 				swiftui.Spacer(),
-				swiftui.Text(subtitle).Font(swiftui.FontCaption).SecondaryForeground(),
+				swiftui.Text(subtitle).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
 			).Padding(4))
 		}
 		return swiftui.VStack(rows...).Spacing(2).Padding(12).FrameWidth(250)
@@ -374,7 +374,7 @@ func main() {
 					),
 					swiftui.HStack(
 						swiftui.Text("A compact music surface with playlists, queue context, and a persistent now-playing bar.").
-							Font(swiftui.FontCallout).SecondaryForeground(),
+							Font(swiftui.FontCallout).ForegroundStyleNamed("secondary"),
 						swiftui.Spacer(),
 					),
 				).Spacing(4).FillWidth(),
@@ -390,9 +390,9 @@ func main() {
 						swiftui.ImageSystem("music.note.list").ForegroundStyle(swiftui.ColorRGBA(0.35, 0.65, 1.0, 1.0)).ImageScale(swiftui.ImageScaleLarge),
 					),
 					swiftui.VStack(
-						swiftui.HStack(swiftui.Text("Current Selection").Font(swiftui.FontCaption).SecondaryForeground(), swiftui.Spacer()),
+						swiftui.HStack(swiftui.Text("Current Selection").Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"), swiftui.Spacer()),
 						swiftui.HStack(swiftui.Text(t.title).Font(swiftui.FontTitle2).FontWeight(swiftui.WeightBold), swiftui.Spacer()),
-						swiftui.HStack(swiftui.Text(t.artist+" • "+t.album).Font(swiftui.FontBody).SecondaryForeground(), swiftui.Spacer()),
+						swiftui.HStack(swiftui.Text(t.artist+" • "+t.album).Font(swiftui.FontBody).ForegroundStyleNamed("secondary"), swiftui.Spacer()),
 						swiftui.HStack(musicBadge("Genre", t.genre), musicBadge("Length", formatDuration(t.duration))).Spacing(12),
 						swiftui.HStack(
 							swiftui.Button("Play", func() {
@@ -423,7 +423,7 @@ func main() {
 						copy(q, queue)
 						mu.Unlock()
 						if len(q) == 0 {
-							return swiftui.Text("Queue empty").Font(swiftui.FontCaption).SecondaryForeground().Padding(10)
+							return swiftui.Text("Queue empty").Font(swiftui.FontCaption).ForegroundStyleNamed("secondary").Padding(10)
 						}
 						rows := make([]swiftui.Viewable, 0, min(len(q), 4))
 						for i := range min(len(q), 4) {
@@ -434,7 +434,7 @@ func main() {
 							rows = append(rows, swiftui.HStack(
 								swiftui.Text(t.title),
 								swiftui.Spacer(),
-								swiftui.Text(t.artist).Font(swiftui.FontCaption).SecondaryForeground(),
+								swiftui.Text(t.artist).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
 							))
 						}
 						return swiftui.VStack(rows...).Spacing(8).Padding(10)
@@ -468,7 +468,7 @@ func main() {
 				}),
 				swiftui.VStack(
 					swiftui.Text(t.title).Font(swiftui.FontCaption).FontWeight(swiftui.WeightSemibold),
-					swiftui.Text(t.artist).Font(swiftui.FontCaption2).SecondaryForeground(),
+					swiftui.Text(t.artist).Font(swiftui.FontCaption2).ForegroundStyleNamed("secondary"),
 				),
 				swiftui.Spacer(),
 				swiftui.DynamicView(playingState, func(playing bool) swiftui.View {
@@ -506,7 +506,7 @@ func main() {
 
 func musicBadge(label, value string) swiftui.View {
 	return swiftui.VStack(
-		swiftui.Text(label).Font(swiftui.FontCaption2).SecondaryForeground(),
+		swiftui.Text(label).Font(swiftui.FontCaption2).ForegroundStyleNamed("secondary"),
 		swiftui.Text(value).Font(swiftui.FontCaption).FontWeight(swiftui.WeightSemibold),
 	).Spacing(2).Padding(8).
 		BackgroundColor(swiftui.ColorRGBA(1, 1, 1, 0.05)).
@@ -517,9 +517,9 @@ func musicBadge(label, value string) swiftui.View {
 
 func musicStatCard(label, value, note string) swiftui.View {
 	return swiftui.VStack(
-		swiftui.HStack(swiftui.Text(label).Font(swiftui.FontCaption).SecondaryForeground(), swiftui.Spacer()),
+		swiftui.HStack(swiftui.Text(label).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"), swiftui.Spacer()),
 		swiftui.HStack(swiftui.Text(value).Font(swiftui.FontTitle2).FontWeight(swiftui.WeightBold), swiftui.Spacer()),
-		swiftui.HStack(swiftui.Text(note).Font(swiftui.FontCaption2).TertiaryForeground(), swiftui.Spacer()),
+		swiftui.HStack(swiftui.Text(note).Font(swiftui.FontCaption2).ForegroundStyleNamed("tertiary"), swiftui.Spacer()),
 	).Spacing(6).Padding(12).
 		BackgroundStyle(swiftui.BackgroundRegularMaterial).
 		CornerRadius(10).
@@ -544,7 +544,7 @@ func currentTrackLabel() string {
 
 func infoLine(label, value string) swiftui.View {
 	return swiftui.HStack(
-		swiftui.Text(label).SecondaryForeground(),
+		swiftui.Text(label).ForegroundStyleNamed("secondary"),
 		swiftui.Spacer(),
 		swiftui.Text(value).Font(swiftui.FontCaption).FontWeight(swiftui.WeightMedium),
 	).AccessibilityLabel(label).

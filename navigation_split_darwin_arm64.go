@@ -22,8 +22,8 @@ func NavigationSplitView(sidebar, detail Viewable) View {
 	}}
 }
 
-// NavigationSplitView3 presents a native three-column navigation view.
-func NavigationSplitView3(sidebar, content, detail Viewable) View {
+// NavigationSplitViewThreeColumn presents a native three-column navigation view.
+func NavigationSplitViewThreeColumn(sidebar, content, detail Viewable) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		side, err := splitColumn(s, sidebar)
 		if err != nil {

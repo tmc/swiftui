@@ -42,7 +42,11 @@ type StrokeOptions struct {
 }
 
 // ShapeView is a SwiftUI shape builder that embeds [View] so both shape-specific
-// styling ([ShapeView.StrokeStyle]) and standard [View] modifiers chain seamlessly.
+// styling ([ShapeView.Stroke], [ShapeView.StrokeBorder], [ShapeView.StrokeStyle])
+// and standard [View] modifiers chain seamlessly.
+// The zero ShapeView renders as an empty view, but calling [ShapeView.Stroke],
+// [ShapeView.StrokeBorder], or [ShapeView.StrokeStyle] on a zero ShapeView
+// returns an error during materialization.
 type ShapeView struct {
 	View
 	buildShape func(*Scope) (swiftuibind.Shape, error)
@@ -95,6 +99,29 @@ func Ellipse() ShapeView {
 		s.Track(shape)
 		return shape, nil
 	})
+}
+
+// Stroke draws a stroke of color and lineWidth centered on sh's boundary.
+func (sh ShapeView) Stroke(color Color, lineWidth float64) View {
+	return shapeStroke(sh, color, lineWidth)
+}
+
+// StrokeBorder draws an antialiased stroke of lineWidth inside sh's boundary.
+func (sh ShapeView) StrokeBorder(lineWidth float64) View {
+	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		if sh.buildShape == nil {
+			return nil, fmt.Errorf("swiftui: StrokeBorder: zero ShapeView")
+		}
+		shape, err := sh.buildShape(s)
+		if err != nil {
+			return nil, err
+		}
+		border, err := makeShapeStrokeBorder(s, shape, lineWidth)
+		if err != nil {
+			return nil, fmt.Errorf("swiftui: StrokeBorder: %w", err)
+		}
+		return border, nil
+	}}
 }
 
 // StrokeStyle outlines sh inside its boundary using opts.

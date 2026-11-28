@@ -98,8 +98,18 @@ func materializeSurface3D(s *viewcore.Scope, charts *chartsbind.Library, xLabel,
 	return viewcore.SwiftValue{Value: surface}, err
 }
 
+func requireChart3D(op string) error {
+	if !swiftui.Available(swiftui.FeatureChart3D) {
+		return fmt.Errorf("charts3d: %s: %w", op, swiftui.ErrUnavailable)
+	}
+	return nil
+}
+
 func chart3D(content func(*viewcore.Scope, *chartsbind.Library) (viewcore.SwiftValue, error)) swiftui.View {
 	return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
+		if err := requireChart3D("Chart3D"); err != nil {
+			return nil, err
+		}
 		charts := chartsbind.Default()
 		if err := charts.Err(); err != nil {
 			return nil, fmt.Errorf("charts3d: open Charts: %w", err)

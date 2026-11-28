@@ -12,7 +12,7 @@ import (
 func showcaseStockShell() ui.View {
 	selection := ui.NewState(0)
 	tabs := []ui.Viewable{ui.Text(highlightsTitle).Tag(0), ui.Text(researchTitle).Tag(1), ui.Text("Ops").Tag(2)}
-	bar := ui.HStack(ui.SegmentedPicker("Section", selection.Binding(), tabs...).MaxFrame(360, 0), ui.Spacer()).
+	bar := ui.HStack(ui.Picker("Section", selection.Binding(), tabs...).PickerStyle(ui.PickerStyleSegmented).MaxFrame(360, 0), ui.Spacer()).
 		Padding(16).BackgroundRoundedRect(ui.ColorRGBA(0.10, 0.13, 0.18, 0.94), 18).
 		Border(ui.ColorRGBA(0.82, 0.86, 0.92, 0.08), 1)
 	root := ui.DynamicView(selection, func(selected int) ui.View {
@@ -51,7 +51,7 @@ func matrixStockCard() showcaseCard {
 
 func matrixStockLegend() ui.View {
 	line := func(text string) ui.Viewable {
-		return ui.HStack(ui.Text(text).Font(ui.FontCaption2).SecondaryForeground().LineLimit(0), ui.Spacer())
+		return ui.HStack(ui.Text(text).Font(ui.FontCaption2).ForegroundStyleNamed("secondary").LineLimit(0), ui.Spacer())
 	}
 	return ui.VStack(line(matrixModelLegend), line(matrixTaskLegend)).Spacing(6).View
 }
@@ -64,7 +64,7 @@ func matrixStockChart() ui.View {
 		cells[i] = charts.ChartMatrixCell{X: cell.X, Y: cell.Y, Color: ui.ColorRGB(r, g, b)}
 	}
 	note := ui.Text(fmt.Sprintf("%s leads %.1f", best.Model, best.Score)).Font(ui.FontCaption2).
-		SecondaryForeground().Padding(6).
+		ForegroundStyleNamed("secondary").Padding(6).
 		BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 		Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 	point := charts.ChartMatrixHighlight{

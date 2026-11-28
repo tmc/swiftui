@@ -55,7 +55,7 @@ func benchstatStockDelta() ui.View {
 		point := charts.CategoryScatterPoint{Category: row.Name, Series: severity, Value: delta}
 		if row.Name == "tokenize" {
 			point.Annotation = ui.Text(fmt.Sprintf("%.1f%% regression", delta)).Font(ui.FontCaption2).
-				SecondaryForeground().Padding(6).
+				ForegroundStyleNamed("secondary").Padding(6).
 				BackgroundRoundedRect(ui.ColorRGBA(0.09, 0.12, 0.16, 0.94), 8).
 				Border(ui.ColorRGBA(0.83, 0.86, 0.91, 0.14), 1)
 		}
@@ -79,7 +79,7 @@ func benchstatStockDelta() ui.View {
 }
 
 func benchstatStockUncertainty() ui.View {
-	marker := ui.Circle().Overlay(ui.CircleStrokeBorder(1.2).ForegroundStyle(ui.ColorRGB(0.96, 0.98, 1.0)))
+	marker := ui.Circle().Overlay(ui.Circle().StrokeBorder(1.2).ForegroundStyle(ui.ColorRGB(0.96, 0.98, 1.0)))
 	data := benchstatIntervals()
 	rows := make([]charts.CategoryUncertainty, len(data))
 	for i, item := range data {

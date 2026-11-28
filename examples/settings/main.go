@@ -250,17 +250,17 @@ func main() {
 					previewText = previewText.Monospaced(true)
 				case 3:
 					previewText = swiftui.Text("The quick brown fox jumps over the lazy dog").
-						Font(swiftui.RoundedSystemFont(fontSize.Get(), swiftui.WeightRegular))
+						Font(swiftui.FontSystemDesign(fontSize.Get(), swiftui.WeightRegular, swiftui.FontDesignRounded))
 				}
 
 				appearanceTab := swiftui.Form(
 					swiftui.Section("Theme",
 						swiftui.VStack(
-							swiftui.SegmentedPicker("Appearance", theme.Binding(),
+							swiftui.Picker("Appearance", theme.Binding(),
 								swiftui.Text("Light").Tag(0),
 								swiftui.Text("Dark").Tag(1),
 								swiftui.Text("Auto").Tag(2),
-							),
+							).PickerStyle(swiftui.PickerStyleSegmented),
 							swiftui.ColorPicker("Accent color", accentColor.Binding(), true),
 							swiftui.Slider("Opacity", opacity.Binding(), 0.0, 1.0),
 						),
@@ -298,11 +298,11 @@ func main() {
 						swiftui.VStack(
 							swiftui.TextField("Proxy URL", proxyURL.Binding()),
 							swiftui.Stepper("Timeout (seconds)", timeout.Binding(), 5, 120),
-							swiftui.SegmentedPicker("Protocol", protocol.Binding(),
+							swiftui.Picker("Protocol", protocol.Binding(),
 								swiftui.Text("HTTP").Tag(0),
 								swiftui.Text("HTTPS").Tag(1),
 								swiftui.Text("SOCKS5").Tag(2),
-							),
+							).PickerStyle(swiftui.PickerStyleSegmented),
 						),
 					),
 					swiftui.Section("Debug",
@@ -341,7 +341,7 @@ func main() {
 				statusBar := swiftui.HStack(
 					swiftui.Textf("Settings modified: %d changes", n).
 						Font(swiftui.FontCaption).
-						SecondaryForeground(),
+						ForegroundStyleNamed("secondary"),
 					swiftui.Spacer(),
 					swiftui.Button("Revert", func() {
 						apply(saved.Get())

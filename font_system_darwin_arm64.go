@@ -21,19 +21,6 @@ func SystemFont(size float64) Font {
 	}}
 }
 
-// RoundedSystemFont returns the system font with the rounded design.
-func RoundedSystemFont(size float64, weight Weight) Font {
-	return Font{build: func(s *Scope) (*swiftuibind.Font, error) {
-		design := swiftuifont.FontDesignRounded
-		out, err := systemFont(s, size, &weight, &design)
-		if err != nil {
-			return nil, fmt.Errorf("swiftui: rounded system font: %w", err)
-		}
-		s.Track(out)
-		return out, nil
-	}}
-}
-
 func systemFont(s *Scope, size float64, weight *Weight, design *swiftuifont.FontDesign) (*swiftuibind.Font, error) {
 	lib := swiftuifont.Default()
 	if err := lib.Err(); err != nil {

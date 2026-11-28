@@ -49,7 +49,7 @@ func run() error {
 		return ui.Button(label, action).
 			ControlSize(ui.ControlSizeLarge).
 			ButtonStyle(ui.ButtonStyleBordered).
-			SecondaryForeground().
+			ForegroundStyleNamed("secondary").
 			FillWidth()
 	}
 	return ui.Run(ui.App{Windows: []ui.WindowConfig{{
@@ -68,7 +68,7 @@ func run() error {
 					ui.HStack(
 						ui.Text("Standard arithmetic with reactive Go state.").
 							Font(ui.FontCaption).
-							SecondaryForeground(),
+							ForegroundStyleNamed("secondary"),
 						ui.Spacer(),
 					),
 				).Spacing(4).View.FillWidth(),
@@ -79,7 +79,7 @@ func run() error {
 					ui.Spacer(),
 					ui.Text("Result").
 						Font(ui.FontCaption).
-						SecondaryForeground(),
+						ForegroundStyleNamed("secondary"),
 				),
 				ui.HStack(
 					ui.Spacer(),

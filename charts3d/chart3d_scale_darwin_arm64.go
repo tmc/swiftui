@@ -44,6 +44,9 @@ type chart3DDomain func(*swiftgo.Library) (*swiftgo.Value, uintptr, error)
 
 func applyChart3DScale(v swiftui.View, axis string, domain chart3DDomain, scale ScaleType) swiftui.View {
 	return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
+		if err := requireChart3D("scale"); err != nil {
+			return nil, err
+		}
 		c := chartsbind.Default()
 		if err := c.Err(); err != nil {
 			return nil, err

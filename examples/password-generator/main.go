@@ -246,7 +246,7 @@ func main() {
 				var histView swiftui.View
 				if len(entries) == 0 {
 					histView = swiftui.Text("No passwords generated yet.").
-						SecondaryForeground().
+						ForegroundStyleNamed("secondary").
 						Font(swiftui.FontCaption)
 				} else {
 					rows := make([]swiftui.Viewable, len(entries))
@@ -316,12 +316,12 @@ func main() {
 							),
 							swiftui.Section("Separator",
 								swiftui.VStack(
-									swiftui.SegmentedPicker("Style", sepType.Binding(),
+									swiftui.Picker("Style", sepType.Binding(),
 										swiftui.Text("None").Tag(sepNone),
 										swiftui.Text("Dash").Tag(sepDash),
 										swiftui.Text("Space").Tag(sepSpace),
 										swiftui.Text("Dot").Tag(sepDot),
-									),
+									).PickerStyle(swiftui.PickerStyleSegmented),
 									swiftui.Stepper("Every N chars", sepN.Binding(), 3, 6),
 								),
 							),
@@ -338,12 +338,12 @@ func main() {
 									swiftui.Spacer(),
 									swiftui.Textf("%.0f bits", bits).
 										Font(swiftui.FontCaption).
-										SecondaryForeground(),
+										ForegroundStyleNamed("secondary"),
 								),
 								swiftui.HStack(
 									swiftui.Text("Time to crack:").
 										Font(swiftui.FontCaption).
-										SecondaryForeground(),
+										ForegroundStyleNamed("secondary"),
 									swiftui.Spacer(),
 									swiftui.Text(crackTime(bits)).
 										Font(swiftui.FontCaption).

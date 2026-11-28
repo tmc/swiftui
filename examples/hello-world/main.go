@@ -48,8 +48,8 @@ func helloContent() swiftui.View {
 			FontWeight(swiftui.WeightBold),
 		swiftui.Text("A native macOS window rendered through SwiftUI and driven from Go.").
 			Font(swiftui.FontBody).
-			SecondaryForeground().
-			CenterMultilineText(),
+			ForegroundStyleNamed("secondary").
+			MultilineTextAlignment(swiftui.TextAlignmentCenter),
 		swiftui.Label("pure Go SwiftUI", "sparkles").
 			Font(swiftui.FontCaption).
 			ForegroundStyle(swiftui.ColorRGBA(0.3, 0.8, 0.4, 1.0)),

@@ -73,11 +73,11 @@ func darkPalette() swiftui.View {
 func applyNamedForeground(v swiftui.View, style string) swiftui.View {
 	switch style {
 	case "secondary":
-		return v.SecondaryForeground()
+		return v.ForegroundStyleNamed("secondary")
 	case "tertiary":
-		return v.TertiaryForeground()
+		return v.ForegroundStyleNamed("tertiary")
 	case "quaternary":
-		return v.TertiaryForeground().Opacity(0.6)
+		return v.ForegroundStyleNamed("tertiary").Opacity(0.6)
 	default:
 		return v
 	}

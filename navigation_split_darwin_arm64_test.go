@@ -13,7 +13,7 @@ func TestNavigationSplitView(t *testing.T) {
 		view ui.View
 	}{
 		{"two columns", ui.NavigationSplitView(ui.Text("Sidebar"), ui.Text("Detail"))},
-		{"three columns", ui.NavigationSplitView3(ui.Text("Sidebar"), ui.Text("Content"), ui.Text("Detail"))},
+		{"three columns", ui.NavigationSplitViewThreeColumn(ui.Text("Sidebar"), ui.Text("Content"), ui.Text("Detail"))},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			runOnMain(t, func() error {
@@ -41,8 +41,8 @@ func ExampleNavigationSplitView() {
 	// Output: false
 }
 
-func ExampleNavigationSplitView3() {
-	view := ui.NavigationSplitView3(ui.Text("Folders"), ui.Text("Files"), ui.Text("Preview"))
+func ExampleNavigationSplitViewThreeColumn() {
+	view := ui.NavigationSplitViewThreeColumn(ui.Text("Folders"), ui.Text("Files"), ui.Text("Preview"))
 	fmt.Println(view.IsEmpty())
 	// Output: false
 }

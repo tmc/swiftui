@@ -140,17 +140,17 @@ func (p *benchPresenter) options() ui.View {
 	fields := make([]ui.Viewable, 0, len(p.draft)+4)
 	for i, label := range optionLabels {
 		fields = append(fields, benchV(4,
-			benchRow(ui.Text(label).Font(ui.FontCaption).SecondaryForeground(), ui.Spacer()),
+			benchRow(ui.Text(label).Font(ui.FontCaption).ForegroundStyleNamed("secondary"), ui.Spacer()),
 			ui.TextField(label, p.draft[i].Binding()).FillWidth(),
 		))
 	}
 	fields = append(fields,
-		ui.SegmentedPicker("View", p.format.Binding(), ui.Text("Dashboard").Tag(0), ui.Text("Text").Tag(1), ui.Text("CSV").Tag(2)).FillWidth(),
+		ui.Picker("View", p.format.Binding(), ui.Text("Dashboard").Tag(0), ui.Text("Text").Tag(1), ui.Text("CSV").Tag(2)).PickerStyle(ui.PickerStyleSegmented).FillWidth(),
 		benchH(8, benchButton("Apply", p.apply, ui.ColorRGBA(0.35, 0.65, 1, 0.18)),
 			benchButton("Defaults", p.defaults, ui.ColorRGBA(1, 1, 1, 0.06)), ui.Spacer()),
 	)
 	message := ui.Text("Defaults mirror benchstat: .config / .fullname / .file / * / α 0.05 / CI 95%.").
-		Font(ui.FontCaption2).SecondaryForeground()
+		Font(ui.FontCaption2).ForegroundStyleNamed("secondary")
 	if msg := p.optionErr.Get(); msg != "" {
 		message = ui.Text(msg).Font(ui.FontCaption2).ForegroundStyle(ui.ColorRGB(0.9, 0.5, 0.2))
 	}
@@ -210,8 +210,8 @@ func (p *benchPresenter) render() ui.Viewable {
 	}
 	meta := benchH(8, append(tokens,
 		compactStat("status", status.status, 0.35, 0.65, 1),
-		ui.Text(p.sources).Font(ui.FontCaption).SecondaryForeground().LineLimit(1), ui.Spacer(),
-		ui.Text(stream).Font(ui.FontCaption2).TertiaryForeground().LineLimit(1),
+		ui.Text(p.sources).Font(ui.FontCaption).ForegroundStyleNamed("secondary").LineLimit(1), ui.Spacer(),
+		ui.Text(stream).Font(ui.FontCaption2).ForegroundStyleNamed("tertiary").LineLimit(1),
 	)...).Padding(8).BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.03)).CornerRadius(10)
 	var body []ui.Viewable
 	if prefs.ShowSummaryCards || prefs.ShowChangeBar || prefs.ShowHighlights {
@@ -233,7 +233,7 @@ func dashboard(v comparisonView, prefs displayPrefs) []ui.Viewable {
 	if len(v.Tables) == 0 {
 		return []ui.Viewable{ui.GroupBox("Comparison", benchV(8,
 			ui.Text("Waiting for benchmark samples.").Font(ui.FontCallout),
-			ui.Text("Provide one or more files, and use `-` or a pipe to stream stdin into the view.").Font(ui.FontCaption).SecondaryForeground(),
+			ui.Text("Provide one or more files, and use `-` or a pipe to stream stdin into the view.").Font(ui.FontCaption).ForegroundStyleNamed("secondary"),
 		).Padding(16)).FillWidth()}
 	}
 	out := make([]ui.Viewable, 0, len(v.Tables))
@@ -242,10 +242,10 @@ func dashboard(v comparisonView, prefs displayPrefs) []ui.Viewable {
 		display.Rows = display.Rows[:min(len(display.Rows), prefs.RowLimit)]
 		items := []ui.Viewable{
 			benchRow(ui.Text(metricSummaryTitle(display)).Font(ui.FontCallout).FontWeight(ui.WeightSemibold), ui.Spacer(), configChipRow(display.Configs)),
-			benchRow(ui.Text(metricSubtitle(display)).Font(ui.FontCaption2).SecondaryForeground().LineLimit(1), ui.Spacer()),
+			benchRow(ui.Text(metricSubtitle(display)).Font(ui.FontCaption2).ForegroundStyleNamed("secondary").LineLimit(1), ui.Spacer()),
 		}
 		if prefs.ShowInsights {
-			items = append(items, benchRow(ui.Text(display.Insight).Font(ui.FontCaption).SecondaryForeground().LineLimit(1), ui.Spacer()))
+			items = append(items, benchRow(ui.Text(display.Insight).Font(ui.FontCaption).ForegroundStyleNamed("secondary").LineLimit(1), ui.Spacer()))
 		}
 		if shouldShowCharts(display) {
 			if prefs.ShowAbsolute {
@@ -256,7 +256,7 @@ func dashboard(v comparisonView, prefs displayPrefs) []ui.Viewable {
 			}
 		}
 		if len(display.Rows) < len(table.Rows) {
-			items = append(items, benchRow(ui.Textf("Showing %d of %d rows", len(display.Rows), len(table.Rows)).Font(ui.FontCaption2).SecondaryForeground(), ui.Spacer()))
+			items = append(items, benchRow(ui.Textf("Showing %d of %d rows", len(display.Rows), len(table.Rows)).Font(ui.FontCaption2).ForegroundStyleNamed("secondary"), ui.Spacer()))
 		}
 		if prefs.ShowRows {
 			items = append(items, comparisonHeaderRow(display))
@@ -434,7 +434,7 @@ func deltaPreview(table tableView) ui.View {
 		Apply(charts.XAxisLabel("delta %")).
 		Apply(charts.TopLegend(4))
 	return benchV(6,
-		benchRow(ui.Text("Delta vs baseline").Font(ui.FontCaption).FontWeight(ui.WeightSemibold).SecondaryForeground(), ui.Spacer()),
+		benchRow(ui.Text("Delta vs baseline").Font(ui.FontCaption).FontWeight(ui.WeightSemibold).ForegroundStyleNamed("secondary"), ui.Spacer()),
 		benchmarkPlotStyle(chart, 0.02).FrameHeight(height).FillWidth(),
 	)
 }

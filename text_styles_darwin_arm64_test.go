@@ -58,11 +58,11 @@ func TestNativeStylesAndCircle(t *testing.T) {
 		button := ui.Button("Action", nil)
 		for _, c := range []struct {
 			name  string
-			style ui.ButtonStyleKind
+			style ui.ButtonStyle
 		}{
 			{"automatic", ui.ButtonStyleAutomatic}, {"bordered", ui.ButtonStyleBordered},
 			{"prominent", ui.ButtonStyleBorderedProminent}, {"borderless", ui.ButtonStyleBorderless},
-			{"plain", ui.ButtonStylePlain}, {"fallback", ui.ButtonStyleKind(99)},
+			{"plain", ui.ButtonStylePlain}, {"fallback", ui.ButtonStyle(99)},
 		} {
 			if err := render("button-"+c.name, button.ButtonStyle(c.style)); err != nil {
 				return err

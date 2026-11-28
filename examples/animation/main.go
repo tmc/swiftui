@@ -71,7 +71,7 @@ func main() {
 						swiftui.VStack(
 							swiftui.Text("Each button drives the same scene change with a different animation curve.").
 								Font(swiftui.FontCaption).
-								SecondaryForeground(),
+								ForegroundStyleNamed("secondary"),
 							swiftui.AnimatedDynamicViewByValue(curveScene, swiftui.TransitionScale, curveView),
 							swiftui.HStack(
 								curveButton("Ease In-Out", curveScene, swiftui.AnimationEaseInOut, animate),
@@ -87,7 +87,7 @@ func main() {
 						swiftui.VStack(
 							swiftui.Text("Scale, rotation, offset, opacity, and shadow combined into scene presets.").
 								Font(swiftui.FontCaption).
-								SecondaryForeground(),
+								ForegroundStyleNamed("secondary"),
 							swiftui.AnimatedDynamicViewByValue(transformScene, swiftui.TransitionScale, transformView),
 							swiftui.HStack(
 								sceneButton("Docked", transformScene, 0, animate),
@@ -103,7 +103,7 @@ func main() {
 						swiftui.VStack(
 							swiftui.Text("Complex stacks stay readable when motion also carries hierarchy.").
 								Font(swiftui.FontCaption).
-								SecondaryForeground(),
+								ForegroundStyleNamed("secondary"),
 							swiftui.AnimatedDynamicViewByValue(stackScene, swiftui.TransitionPush, stackView),
 							swiftui.HStack(
 								sceneButton("Stack", stackScene, 0, animate),
@@ -118,7 +118,7 @@ func main() {
 						swiftui.VStack(
 							swiftui.Text("Push-style transitions work well for transient status and build feedback.").
 								Font(swiftui.FontCaption).
-								SecondaryForeground(),
+								ForegroundStyleNamed("secondary"),
 							swiftui.AnimatedDynamicViewByValue(bannerScene, swiftui.TransitionPush, bannerView),
 							swiftui.HStack(
 								sceneButton("Preview", bannerScene, 0, animate),
@@ -218,14 +218,14 @@ func curveView(v int) swiftui.View {
 		).FrameSize(52, 52),
 		swiftui.VStack(
 			swiftui.Text(p.title).Font(swiftui.FontTitle3).FontWeight(swiftui.WeightBold),
-			swiftui.Textf("Scene %d", abs(v)%len(presets)+1).Font(swiftui.FontCaption).SecondaryForeground(),
+			swiftui.Textf("Scene %d", abs(v)%len(presets)+1).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
 		).Spacing(4),
 		swiftui.Spacer(),
 	).Spacing(14).
 		Padding(16).
 		BackgroundColor(swiftui.ColorRGBA(0.12, 0.15, 0.20, 0.96)).
 		CornerRadius(18).
-		Overlay(swiftui.RoundedRectangleStroke(18, swiftui.ColorRGBA(p.r, p.g, p.b, 0.30), 1.2)).
+		Overlay(swiftui.RoundedRectangle(18).Stroke(swiftui.ColorRGBA(p.r, p.g, p.b, 0.30), 1.2)).
 		FillWidth()
 }
 
@@ -252,7 +252,7 @@ func transformView(v int) swiftui.View {
 		swiftui.RoundedRectangle(24).
 			ForegroundStyle(swiftui.ColorRGBA(0.12, 0.15, 0.20, 0.96)).
 			FrameSize(360, 190).
-			Overlay(swiftui.RoundedRectangleStroke(24, swiftui.ColorRGBA(p.r, p.g, p.b, 0.35), 1.5)),
+			Overlay(swiftui.RoundedRectangle(24).Stroke(swiftui.ColorRGBA(p.r, p.g, p.b, 0.35), 1.5)),
 		swiftui.VStack(
 			swiftui.ZStack(
 				swiftui.Circle().ForegroundStyle(swiftui.ColorRGBA(p.r, p.g, p.b, 0.18)).FrameSize(108, 108),
@@ -260,7 +260,7 @@ func transformView(v int) swiftui.View {
 				swiftui.ImageSystem(p.icon).ForegroundStyle(swiftui.ColorRGBA(p.r, p.g, p.b, 1.0)).ImageScale(swiftui.ImageScaleLarge).ScaleEffect(2.1),
 			).FrameSize(120, 120),
 			swiftui.Text(p.title).Font(swiftui.FontTitle2).FontWeight(swiftui.WeightBold),
-			swiftui.Text(p.subtitle).Font(swiftui.FontCaption).SecondaryForeground(),
+			swiftui.Text(p.subtitle).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
 		).Spacing(10),
 	).FrameSize(360, 190).
 		ScaleEffect(p.scale).
@@ -345,7 +345,7 @@ func bannerView(v int) swiftui.View {
 		).FrameSize(42, 42),
 		swiftui.VStack(
 			swiftui.Text(b.title).Font(swiftui.FontHeadline).FontWeight(swiftui.WeightBold),
-			swiftui.Text(b.message).Font(swiftui.FontCaption).SecondaryForeground(),
+			swiftui.Text(b.message).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
 		).Spacing(4),
 		swiftui.Spacer(),
 		swiftui.Text(b.tag).
@@ -358,7 +358,7 @@ func bannerView(v int) swiftui.View {
 		Padding(14).
 		BackgroundColor(swiftui.ColorRGBA(0.12, 0.15, 0.20, 0.96)).
 		CornerRadius(18).
-		Overlay(swiftui.RoundedRectangleStroke(18, swiftui.ColorRGBA(b.r, b.g, b.b, 0.30), 1.2)).
+		Overlay(swiftui.RoundedRectangle(18).Stroke(swiftui.ColorRGBA(b.r, b.g, b.b, 0.30), 1.2)).
 		Shadow(swiftui.ColorRGBA(0, 0, 0, 0.14), 12, 0, 6).
 		FillWidth()
 }
@@ -379,7 +379,7 @@ func sceneView(v int) swiftui.View {
 	return swiftui.VStack(
 		swiftui.ImageSystem(s.icon).ForegroundStyle(swiftui.ColorRGBA(s.r, s.g, s.b, 1.0)).ImageScale(swiftui.ImageScaleLarge),
 		swiftui.Text(s.title).Font(swiftui.FontTitle).FontWeight(swiftui.WeightBold).ForegroundStyle(swiftui.ColorRGBA(s.r, s.g, s.b, 1.0)),
-		swiftui.Text(fmt.Sprintf("Scene %d", idx+1)).Font(swiftui.FontCaption).SecondaryForeground(),
+		swiftui.Text(fmt.Sprintf("Scene %d", idx+1)).Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
 	).Padding(20).
 		FrameSize(220, 120).
 		FillWidth()

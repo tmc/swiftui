@@ -80,6 +80,14 @@ func TestShapeStrokeStyle(t *testing.T) {
 				name: "ellipse-defaults",
 				view: ui.Ellipse().StrokeStyle(ui.StrokeOptions{}).ForegroundStyle(ui.ColorGreen),
 			},
+			{
+				name: "circle-strokestyle",
+				view: ui.Circle().StrokeStyle(ui.StrokeOptions{LineWidth: 3}).ForegroundStyle(ui.ColorRed),
+			},
+			{
+				name: "rounded-rect-strokestyle",
+				view: ui.RoundedRectangle(8).StrokeStyle(ui.StrokeOptions{LineWidth: 3}).ForegroundStyle(ui.ColorBlue),
+			},
 		}
 
 		for _, tc := range cases {
@@ -127,6 +135,8 @@ func TestShapeStrokeStyle(t *testing.T) {
 			view ui.View
 		}{
 			{"zero-shape", zeroShape.StrokeStyle(ui.StrokeOptions{LineWidth: 2})},
+			{"zero-shape-stroke", zeroShape.Stroke(ui.ColorRed, 2)},
+			{"zero-shape-strokeborder", zeroShape.StrokeBorder(2)},
 			{"neg-width", ui.Rectangle().StrokeStyle(ui.StrokeOptions{LineWidth: -1})},
 			{"nan-width", ui.Rectangle().StrokeStyle(ui.StrokeOptions{LineWidth: math.NaN()})},
 			{"neg-miter", ui.Rectangle().StrokeStyle(ui.StrokeOptions{MiterLimit: -1})},

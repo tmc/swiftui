@@ -2,7 +2,10 @@
 
 package swiftui
 
-import "testing"
+import (
+	"errors"
+	"testing"
+)
 
 func TestParseOSVersion(t *testing.T) {
 	cases := []struct {
@@ -108,6 +111,37 @@ func TestAvailableAndWhenAvailable(t *testing.T) {
 		}
 		if out := base.WhenAvailable(FeatureWorkoutKit, nil, fallback); out.IsEmpty() {
 			t.Fatalf("nil mod returned empty view")
+		}
+	}
+}
+
+func TestAvailabilityGuardsReturnErrUnavailable(t *testing.T) {
+	orig := currentOSVersion
+	currentOSVersion = func() osVersion { return osVersion{14, 7, 0} }
+	t.Cleanup(func() { currentOSVersion = orig })
+
+	presented := NewState(false)
+	ns := NewNamespace()
+	defer ns.Close()
+
+	cases := []struct {
+		name string
+		view View
+	}{
+		{"GlassEffect", Text("x").GlassEffect()},
+		{"GlassEffectWith", Text("x").GlassEffectWith(GlassClear().Shape(GlassShapeCapsule, 0))},
+		{"GlassEffectTransition", Text("x").GlassEffectTransition(GlassEffectTransitionMaterialize)},
+		{"GlassEffectContainer", GlassEffectContainer(Text("x"))},
+		{"GlassButtonStyle", Button("x", nil).GlassButtonStyle(GlassRegular())},
+		{"GlassProminentButtonStyle", Button("x", nil).GlassProminentButtonStyle()},
+		{"GlassEffectID", Text("x").GlassEffectID("id", ns)},
+		{"GlassEffectUnion", Text("x").GlassEffectUnion("id", ns)},
+		{"Popover", Text("x").Popover(presented.Binding(), Text("pop"))},
+	}
+	scope := new(Scope)
+	for _, tc := range cases {
+		if _, err := tc.view.build(scope); !errors.Is(err, ErrUnavailable) {
+			t.Errorf("%s: got err=%v, want errors.Is(_, ErrUnavailable)", tc.name, err)
 		}
 	}
 }

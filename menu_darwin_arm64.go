@@ -20,44 +20,37 @@ type CommandGroup struct {
 }
 
 // CommandItem describes a menu command, a submenu, or a separator.
+// An item with ShortcutKey and zero ShortcutModifiers defaults to [ModifierCommand].
 type CommandItem struct {
 	Kind              string
 	Title             string
 	ShortcutKey       string
-	ShortcutModifiers ShortcutModifier
+	ShortcutModifiers EventModifiers
 	SystemAction      string
 	Action            func()
 	Enabled           func() bool
 	Children          []CommandItem
 }
 
-// ShortcutModifier is a bit mask of keyboard shortcut modifiers.
-// An item with a key and no explicit modifiers uses Command.
-type ShortcutModifier uint8
-
-const (
-	ShortcutModifierCommand ShortcutModifier = 1 << iota
-	ShortcutModifierShift
-	ShortcutModifierOption
-	ShortcutModifierControl
-)
-
-func (m ShortcutModifier) appKitMask() uint {
-	if m == 0 {
-		m = ShortcutModifierCommand
+func (m EventModifiers) appKitMask() uint {
+	if m == ModifierNone {
+		m = ModifierCommand
 	}
 	var mask uint
-	if m&ShortcutModifierCommand != 0 {
-		mask |= 1 << 20
+	if m&ModifierCapsLock != 0 {
+		mask |= 1 << 16
 	}
-	if m&ShortcutModifierShift != 0 {
+	if m&ModifierShift != 0 {
 		mask |= 1 << 17
 	}
-	if m&ShortcutModifierOption != 0 {
+	if m&ModifierControl != 0 {
+		mask |= 1 << 18
+	}
+	if m&ModifierOption != 0 {
 		mask |= 1 << 19
 	}
-	if m&ShortcutModifierControl != 0 {
-		mask |= 1 << 18
+	if m&ModifierCommand != 0 {
+		mask |= 1 << 20
 	}
 	return mask
 }
@@ -79,7 +72,7 @@ func validateCommandItems(items []CommandItem) error {
 		if strings.ContainsRune(item.Title, 0) || strings.ContainsRune(item.ShortcutKey, 0) {
 			return fmt.Errorf("swiftui: command title or shortcut contains NUL")
 		}
-		const allModifiers = ShortcutModifierCommand | ShortcutModifierShift | ShortcutModifierOption | ShortcutModifierControl
+		const allModifiers = ModifierCapsLock | ModifierShift | ModifierControl | ModifierOption | ModifierCommand
 		if item.ShortcutModifiers & ^allModifiers != 0 {
 			return fmt.Errorf("swiftui: invalid command shortcut modifiers %#x", item.ShortcutModifiers)
 		}
@@ -358,7 +351,7 @@ func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 	if app.AlternateQuit {
 		if err := menus.addItem(appMenu, CommandItem{
 			Title: "Quit and Close All Windows", ShortcutKey: "q",
-			ShortcutModifiers: ShortcutModifierCommand | ShortcutModifierOption,
+			ShortcutModifiers: ModifierCommand | ModifierOption,
 			Action:            run.quitAndCloseWindows,
 		}); err != nil {
 			return nil, err
@@ -369,7 +362,7 @@ func installCommandMenus(run *appRun, app App) (cleanup func(), err error) {
 	if !hasEdit {
 		if err := menus.addTopLevel(mainMenu, "Edit", []CommandItem{
 			{Title: "Undo", SystemAction: "undo", ShortcutKey: "z"},
-			{Title: "Redo", SystemAction: "redo", ShortcutKey: "z", ShortcutModifiers: ShortcutModifierCommand | ShortcutModifierShift},
+			{Title: "Redo", SystemAction: "redo", ShortcutKey: "z", ShortcutModifiers: ModifierCommand | ModifierShift},
 			{Kind: "separator"},
 			{Title: "Cut", SystemAction: "cut", ShortcutKey: "x"},
 			{Title: "Copy", SystemAction: "copy", ShortcutKey: "c"},

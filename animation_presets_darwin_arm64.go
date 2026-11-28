@@ -32,6 +32,10 @@ var (
 	AnimationBouncy = animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
 		return s.lib.Animation().BouncyDefault()
 	})
+	// AnimationInteractiveSpring is SwiftUI's default interactive spring animation curve.
+	AnimationInteractiveSpring = animationPreset(func(s *Scope) (*swiftuibind.Animation, error) {
+		return s.lib.Animation().InteractiveSpringDefault()
+	})
 )
 
 func animationPreset(build func(*Scope) (*swiftuibind.Animation, error)) Animation {

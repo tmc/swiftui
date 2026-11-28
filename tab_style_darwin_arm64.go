@@ -12,51 +12,6 @@ import (
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-// CenterMultilineText centers each line of multiline text within v.
-func (v View) CenterMultilineText() View {
-	return View{build: func(s *Scope) (swiftuibind.View, error) {
-		inner, err := v.materialize(s)
-		if err != nil {
-			return nil, err
-		}
-		ns := s.lib.TextAlignment()
-		typ, err := ns.SwiftType()
-		if err != nil {
-			return nil, err
-		}
-		owned, err := s.lib.SwiftLibrary().NewValue(typ, func(dst unsafe.Pointer) error {
-			return typ.InjectEnumTag(dst, 1) // TextAlignment.center
-		})
-		if err != nil {
-			return nil, err
-		}
-		alignment, err := ns.AdoptSwiftValue(owned)
-		if err != nil {
-			owned.Close()
-			return nil, err
-		}
-		defer alignment.Close()
-		out, err := s.lib.MultilineTextAlignmentTextAlignment(inner, alignment)
-		if err != nil {
-			return nil, err
-		}
-		s.Track(out)
-		return out, nil
-	}}
-}
-
-// SecondaryForeground applies the second level of SwiftUI's hierarchical
-// foreground style.
-func (v View) SecondaryForeground() View {
-	return v.hierarchicalForeground("$s7SwiftUI22HierarchicalShapeStyleV9secondaryACvgZ")
-}
-
-// TertiaryForeground applies the third level of SwiftUI's hierarchical
-// foreground style.
-func (v View) TertiaryForeground() View {
-	return v.hierarchicalForeground("$s7SwiftUI22HierarchicalShapeStyleV8tertiaryACvgZ")
-}
-
 func (v View) hierarchicalForeground(symbol string) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
 		inner, err := v.materialize(s)
@@ -99,24 +54,17 @@ func (v View) hierarchicalForeground(symbol string) View {
 	}}
 }
 
-// CircleStroke draws the stroke centered on the circle's boundary.
-func CircleStroke(color Color, lineWidth float64) View {
-	return shapeStroke(Circle(), color, lineWidth)
-}
-
-// RoundedRectangleStroke draws a stroke centered on the boundary of a rounded rectangle.
-func RoundedRectangleStroke(cornerRadius float64, color Color, lineWidth float64) View {
-	return shapeStroke(RoundedRectangle(cornerRadius), color, lineWidth)
-}
-
-func shapeStroke(shape View, color Color, lineWidth float64) View {
+func shapeStroke(sh ShapeView, color Color, lineWidth float64) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		if sh.buildShape == nil {
+			return nil, fmt.Errorf("swiftui: Stroke: zero ShapeView")
+		}
 		lib := s.lib.SwiftLibrary()
 		rt, err := lib.Runtime()
 		if err != nil {
 			return nil, err
 		}
-		base, err := shape.materialize(s)
+		base, err := sh.buildShape(s)
 		if err != nil {
 			return nil, err
 		}

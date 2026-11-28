@@ -23,6 +23,7 @@ func TestGlassHosted(t *testing.T) {
 		{"capsule", text.GlassEffectIn(styled, ui.GlassShapeCapsule, 0)},
 		{"circle", text.GlassEffectIn(styled, ui.GlassShapeCircle, 0)},
 		{"clear tint interactive", text.GlassEffectWith(styled)},
+		{"fluent shape", text.GlassEffectWith(styled.Shape(ui.GlassShapeCapsule, 0))},
 		{"identity inactive", text.GlassEffectWith(ui.GlassIdentity().Interactive(false))},
 		{"identity transition", text.GlassEffect().GlassEffectTransition(ui.GlassEffectTransitionIdentity)},
 		{"matched transition", text.GlassEffect().GlassEffectTransition(ui.GlassEffectTransitionMatchedGeometry)},

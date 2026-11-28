@@ -66,7 +66,7 @@ func header() swiftui.View {
 			swiftui.HStack(
 				swiftui.Text("A compact example built from stacks, cards, and panels.").
 					Font(swiftui.FontSubheadline).
-					SecondaryForeground(),
+					ForegroundStyleNamed("secondary"),
 				swiftui.Spacer(),
 			),
 		).Spacing(1),
@@ -83,7 +83,7 @@ func statCard(title, value, note, icon string, r, g, b float64) swiftui.View {
 			swiftui.Text(note).
 				Font(swiftui.FontCaption).
 				FontWeight(swiftui.WeightSemibold).
-				SecondaryForeground(),
+				ForegroundStyleNamed("secondary"),
 		),
 		swiftui.HStack(
 			swiftui.Text(value).
@@ -96,7 +96,7 @@ func statCard(title, value, note, icon string, r, g, b float64) swiftui.View {
 		swiftui.HStack(
 			swiftui.Text(title).
 				Font(swiftui.FontCaption).
-				SecondaryForeground(),
+				ForegroundStyleNamed("secondary"),
 			swiftui.Spacer(),
 		),
 	).Spacing(6).Padding(12).
@@ -131,7 +131,7 @@ func panelMetric(label, value string) swiftui.View {
 		swiftui.HStack(
 			swiftui.Text(label).
 				Font(swiftui.FontCaption2).
-				SecondaryForeground(),
+				ForegroundStyleNamed("secondary"),
 			swiftui.Spacer(),
 		),
 	).Spacing(4).Padding(8).
@@ -145,7 +145,7 @@ func progressLine(label string, value, r, g, b float64) swiftui.View {
 		swiftui.HStack(
 			swiftui.Text(label).
 				Font(swiftui.FontCaption).
-				SecondaryForeground(),
+				ForegroundStyleNamed("secondary"),
 			swiftui.Spacer(),
 			swiftui.Text(percentString(value)).
 				Font(swiftui.FontCaption).
@@ -193,7 +193,7 @@ func activityPanel() swiftui.View {
 func activityRow(label, icon string) swiftui.View {
 	return swiftui.HStack(
 		swiftui.ImageSystem(icon).
-			SecondaryForeground().
+			ForegroundStyleNamed("secondary").
 			ImageScale(swiftui.ImageScaleSmall),
 		swiftui.Text(label).
 			Font(swiftui.FontBody),

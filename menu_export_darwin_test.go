@@ -102,7 +102,7 @@ func ExerciseCommandMenus() error {
 			}},
 			{Title: "Tools", Items: []CommandItem{
 				{Title: "Nested", Children: []CommandItem{
-					{Title: "Dynamic action", ShortcutKey: "r", ShortcutModifiers: ShortcutModifierCommand | ShortcutModifierShift, Enabled: func() bool { return enabled }, Action: func() { dynamicCalls++ }},
+					{Title: "Dynamic action", ShortcutKey: "r", ShortcutModifiers: ModifierCommand | ModifierShift, Enabled: func() bool { return enabled }, Action: func() { dynamicCalls++ }},
 				}},
 				{Title: "Close", SystemAction: "closeWindow", ShortcutKey: "w"},
 			}},

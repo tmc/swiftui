@@ -106,11 +106,11 @@ func main() {
 				FontWeight(swiftui.WeightBold),
 			swiftui.TextField("Title", titleInput.Binding()),
 			swiftui.TextField("Description", descInput.Binding()),
-			swiftui.SegmentedPicker("Priority", priorityPick.Binding(),
+			swiftui.Picker("Priority", priorityPick.Binding(),
 				swiftui.Text("High").Tag(0),
 				swiftui.Text("Medium").Tag(1),
 				swiftui.Text("Low").Tag(2),
-			),
+			).PickerStyle(swiftui.PickerStyleSegmented),
 			swiftui.HStack(
 				swiftui.Button("Cancel", func() {
 					sheetPresented.Set(false)
@@ -150,7 +150,7 @@ func main() {
 		return swiftui.HStack(
 			swiftui.Label(fmt.Sprintf("%d cards total", total), "rectangle.stack.fill").
 				Font(swiftui.FontCaption).
-				SecondaryForeground(),
+				ForegroundStyleNamed("secondary"),
 			swiftui.Spacer(),
 			swiftui.Label(fmt.Sprintf("%d to do", counts[0]), "circle.fill").
 				Font(swiftui.FontCaption).
@@ -215,11 +215,11 @@ func buildColumn(col int, hc [3]float64, versions [3]*swiftui.State[int], sheetC
 				return swiftui.VStack(
 					swiftui.Spacer(),
 					swiftui.ImageSystem("tray").
-						SecondaryForeground().
+						ForegroundStyleNamed("secondary").
 						ImageScale(swiftui.ImageScaleLarge),
 					swiftui.Text("No cards").
 						Font(swiftui.FontCaption).
-						SecondaryForeground(),
+						ForegroundStyleNamed("secondary"),
 					swiftui.Spacer(),
 				).Padding(20)
 			}
@@ -252,7 +252,7 @@ func buildCard(card Card, col, idx int, versions [3]*swiftui.State[int], bumpSta
 		),
 		swiftui.Text(card.Description).
 			Font(swiftui.FontCaption).
-			SecondaryForeground(),
+			ForegroundStyleNamed("secondary"),
 		swiftui.HStack(
 			swiftui.Text(priorityLabel(card.Priority)).
 				Font(swiftui.FontCaption2).
@@ -260,7 +260,7 @@ func buildCard(card Card, col, idx int, versions [3]*swiftui.State[int], bumpSta
 			swiftui.Spacer(),
 			swiftui.Label(timeStr, "clock").
 				Font(swiftui.FontCaption2).
-				TertiaryForeground(),
+				ForegroundStyleNamed("tertiary"),
 		),
 	).Spacing(4).Padding(10).
 		BackgroundColor(swiftui.ColorRGBA(0.2, 0.2, 0.22, 0.6)).

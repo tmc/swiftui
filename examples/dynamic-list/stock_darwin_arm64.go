@@ -59,12 +59,12 @@ func (l *todoList) view() ui.Viewable {
 			),
 			ui.HStack(
 				ui.Text("A simple reactive list with inline add and clear actions.").
-					Font(ui.FontCallout).SecondaryForeground(),
+					Font(ui.FontCallout).ForegroundStyleNamed("secondary"),
 				ui.Spacer(),
 			),
 		).Spacing(4),
 		ui.HStack(
-			ui.TextField("New item...", l.input.Binding()).RoundedTextFieldStyle().OnSubmit(l.add),
+			ui.TextField("New item...", l.input.Binding()).TextFieldStyle(ui.TextFieldStyleRoundedBorder).OnSubmit(l.add),
 			ui.Button("Add", l.add).ButtonStyle(ui.ButtonStyleBorderedProminent),
 		).Spacing(8),
 		ui.DynamicView(l.items, func(items []task) ui.View {
@@ -73,7 +73,7 @@ func (l *todoList) view() ui.Viewable {
 		ui.GroupBox("Items", ui.DynamicView(l.items, taskRows).FrameSize(440, 320)).FillWidth(),
 		ui.HStack(
 			ui.Text("Keep the list small and explicit. This example is about state, not data modeling.").
-				Font(ui.FontCaption).SecondaryForeground(),
+				Font(ui.FontCaption).ForegroundStyleNamed("secondary"),
 			ui.Spacer(),
 			ui.Button("Clear All", l.clear).ButtonStyle(ui.ButtonStyleBordered).
 				ForegroundStyle(ui.ColorRGBA(1, 0.35, 0.35, 1)),
@@ -85,9 +85,9 @@ func taskRows(items []task) ui.View {
 	if len(items) == 0 {
 		return ui.VStack(
 			ui.Spacer(),
-			ui.ImageSystem("tray").SecondaryForeground().ImageScale(ui.ImageScaleLarge),
-			ui.Text("Nothing queued").Font(ui.FontBody).SecondaryForeground(),
-			ui.Text("Add a task above to repopulate the list.").Font(ui.FontCaption).TertiaryForeground(),
+			ui.ImageSystem("tray").ForegroundStyleNamed("secondary").ImageScale(ui.ImageScaleLarge),
+			ui.Text("Nothing queued").Font(ui.FontBody).ForegroundStyleNamed("secondary"),
+			ui.Text("Add a task above to repopulate the list.").Font(ui.FontCaption).ForegroundStyleNamed("tertiary"),
 			ui.Spacer(),
 		).Spacing(8).Padding(36)
 	}
@@ -129,7 +129,7 @@ func summaryBar(n int) ui.View {
 
 func statCard(label string, value ui.View) ui.View {
 	return ui.VStack(
-		ui.HStack(ui.Text(label).Font(ui.FontCaption).SecondaryForeground(), ui.Spacer()),
+		ui.HStack(ui.Text(label).Font(ui.FontCaption).ForegroundStyleNamed("secondary"), ui.Spacer()),
 		ui.HStack(value.Font(ui.FontCallout).FontWeight(ui.WeightSemibold), ui.Spacer()),
 	).Spacing(4).Padding(12).BackgroundStyle(ui.BackgroundRegularMaterial).CornerRadius(10)
 }

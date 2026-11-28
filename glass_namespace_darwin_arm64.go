@@ -40,12 +40,13 @@ func (ns *Namespace) Close() error {
 	return firstErr
 }
 
-// GlassEffectID assigns id to the Liquid Glass effect in ns.
+// GlassEffectID assigns id to the Liquid Glass effect in ns. Requires macOS 26.
 func (v View) GlassEffectID(id string, ns *Namespace) View {
 	return glassNamespaceView(v, id, ns, false)
 }
 
 // GlassEffectUnion groups Liquid Glass effects with the same id in ns.
+// Requires macOS 26.
 func (v View) GlassEffectUnion(id string, ns *Namespace) View {
 	return glassNamespaceView(v, id, ns, true)
 }

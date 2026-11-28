@@ -150,6 +150,9 @@ const (
 
 func chartCameraModifier(view swiftui.View, symbol string, newOption func(*swiftgo.Library) (*swiftgo.Value, error)) swiftui.View {
 	return viewcore.NewView[swiftui.View](func(s *viewcore.Scope) (swiftuibind.View, error) {
+		if err := requireChart3D("camera modifier"); err != nil {
+			return nil, err
+		}
 		charts := chartsbind.Default()
 		if err := charts.Err(); err != nil {
 			return nil, err

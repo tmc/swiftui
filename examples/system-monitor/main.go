@@ -152,7 +152,7 @@ func gaugeView(label string, v int, r, g, b float64) swiftui.View {
 			AccessibilityValue(fmt.Sprintf("%d", v)),
 		swiftui.Text(label).
 			Font(swiftui.FontCaption2).
-			SecondaryForeground().
+			ForegroundStyleNamed("secondary").
 			AccessibilityHidden(true),
 	).Spacing(4).View
 }
@@ -169,7 +169,7 @@ func circleGauge(label string, pct *swiftui.State[float64], icon string, r, g, b
 			AccessibilityHidden(true),
 		swiftui.Text(label).
 			Font(swiftui.FontCaption2).
-			SecondaryForeground().
+			ForegroundStyleNamed("secondary").
 			AccessibilityHidden(true),
 	).Spacing(4).AccessibilityLabel(label).
 		AccessibilityValue(fmt.Sprintf("%.0f percent", pct.Get()*100))
@@ -178,7 +178,7 @@ func circleGauge(label string, pct *swiftui.State[float64], icon string, r, g, b
 func metricRow(label, icon string, value float64, unit string, total float64) swiftui.View {
 	return swiftui.HStack(
 		swiftui.ImageSystem(icon).
-			SecondaryForeground().
+			ForegroundStyleNamed("secondary").
 			ImageScale(swiftui.ImageScaleSmall).
 			FrameWidth(16).
 			AccessibilityHidden(true),
