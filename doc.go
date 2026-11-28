@@ -12,7 +12,7 @@
 // until materialized inside a per-render [Scope]. Modifiers chain
 // left-to-right on [View] and preserve concrete Swift runtime type metadata
 // across stacks ([VStack], [HStack], [ZStack]), containers ([ScrollView],
-// [Group], [NavigationSplitView], [NavigationSplitView3], [GeometryReader]),
+// [Group], [NavigationSplitView], [NavigationSplitViewThreeColumn], [GeometryReader]),
 // controls ([Text], [Button], [ImageSystem], [Label], [ProgressView],
 // [Divider], [Spacer]), gradients ([LinearGradient], [RadialGradient]),
 // pasteboard and sharing controls ([CopyButton], [PasteButton], [ShareLink]),

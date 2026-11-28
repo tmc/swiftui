@@ -94,7 +94,7 @@ cases.
 Beyond core stacks, controls, lists, forms, and reactive `State` / `Binding`
 values, the root `swiftui` package includes:
 
-- **Layout & navigation:** `NavigationSplitView` / `NavigationSplitView3`,
+- **Layout & navigation:** `NavigationSplitView` / `NavigationSplitViewThreeColumn`,
   `GeometryReader`, `ScrollView`, `TabView`, `DisclosureGroup`, `GroupBox`
 - **Visuals & effects:** `LinearGradient`, `RadialGradient`, `Canvas`, and
   macOS 26+ Liquid Glass (`GlassEffect`, `GlassEffectContainer`,

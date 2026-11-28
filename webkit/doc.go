@@ -11,14 +11,14 @@
 //
 // Six [swiftui.Modifier] functions customize macOS 26+ SwiftUI [WebPage] views
 // (unlike [WebViewOptions], which configures [WebView] on all macOS releases):
-// [BackForwardNavigationGestures], [MagnificationGestures], [LinkPreviews],
-// [ElementFullscreenBehavior], [TextSelection], and [ContentBackground].
+// [BackForwardGestures], [MagnificationGestures], [LinkPreviews],
+// [ElementFullscreen], [TextSelection], and [ContentBackground].
 //
 // Both controllers expose a [WebView.View] / [WebPage.View] method returning a
 // composable [swiftui.View]. All operations require the macOS main thread:
 //
 //	w, err := webkit.NewWebView("https://example.com", webkit.WebViewOptions{
-//		BackForwardGestures: true,
+//		BackForwardGestures: webkit.BehaviorEnabled,
 //	})
 //	if err != nil {
 //		return err
