@@ -200,9 +200,8 @@ var statusTestCallback = sync.OnceValue(func() uintptr {
 // assertions. The final phase quits through the real application menu.
 func statusTestRun(runApp func() error, steps ...func() error) error {
 	const applicationDefined = 0 // NSPopoverBehaviorApplicationDefined
-	oldBehavior := popoverBehavior
-	popoverBehavior = applicationDefined
-	defer func() { popoverBehavior = oldBehavior }()
+	oldBehavior := popoverBehavior.Swap(applicationDefined)
+	defer popoverBehavior.Store(oldBehavior)
 
 	queue, err := purego.Dlsym(purego.RTLD_DEFAULT, "_dispatch_main_q")
 	if err != nil {
@@ -436,4 +435,43 @@ func ExerciseMenuBarDelayedAnchor() error {
 		}
 		return nil
 	})
+}
+
+func ProbeStatusDoubleClose() error {
+	lib, err := swiftuibind.Open()
+	if err != nil {
+		return err
+	}
+	defer lib.Close()
+	app := sharedApplication()
+	if app == 0 {
+		return fmt.Errorf("get AppKit for status double-close probe")
+	}
+	s, err := newStatusItem(app, lib, MenuBarConfig{
+		Label:   "DoubleClose",
+		Width:   200,
+		Content: Text("Popover"),
+	})
+	if err != nil {
+		return err
+	}
+	if s.item == 0 || s.button == 0 || s.target == 0 || s.popover == 0 || s.host == nil {
+		_ = s.close()
+		return fmt.Errorf("statusItem missing native handles before close: item=%#x button=%#x target=%#x popover=%#x host=%v",
+			s.item, s.button, s.target, s.popover, s.host != nil)
+	}
+	if err := s.close(); err != nil {
+		return fmt.Errorf("first close: %w", err)
+	}
+	if !s.closed || s.item != 0 || s.button != 0 || s.target != 0 || s.popover != 0 || s.host != nil || s.render != nil {
+		return fmt.Errorf("handles not zeroed after first close: closed=%v item=%#x button=%#x target=%#x popover=%#x",
+			s.closed, s.item, s.button, s.target, s.popover)
+	}
+	if err := s.close(); err != nil {
+		return fmt.Errorf("second close: %w", err)
+	}
+	if len(statusTargets) != 0 {
+		return fmt.Errorf("statusTargets retained %d entries after double close", len(statusTargets))
+	}
+	return nil
 }

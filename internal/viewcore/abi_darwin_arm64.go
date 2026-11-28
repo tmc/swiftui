@@ -4,6 +4,7 @@ package viewcore
 
 import (
 	"fmt"
+	"math"
 	"unsafe"
 
 	"github.com/tmc/swiftgo"
@@ -48,18 +49,36 @@ func MaterializeComparable(s *Scope, v any) (SwiftValue, error) {
 	slib := s.lib.SwiftLibrary()
 	switch x := v.(type) {
 	case swiftuibind.Hashable:
-		return SwiftValue{x.SwiftValue()}, nil
+		sv := x.SwiftValue()
+		if sv == nil {
+			return SwiftValue{}, fmt.Errorf("viewcore: MaterializeComparable: %w", swiftgo.ErrClosed)
+		}
+		return SwiftValue{sv}, nil
 	case int:
+		return BoxSwiftInt(s, int64(x))
+	case int8:
+		return BoxSwiftInt(s, int64(x))
+	case int16:
+		return BoxSwiftInt(s, int64(x))
+	case int32:
 		return BoxSwiftInt(s, int64(x))
 	case int64:
 		return BoxSwiftInt(s, x)
-	case int32:
+	case uint8:
 		return BoxSwiftInt(s, int64(x))
-	case uint:
-		return BoxSwiftInt(s, int64(x))
-	case uint64:
+	case uint16:
 		return BoxSwiftInt(s, int64(x))
 	case uint32:
+		return BoxSwiftInt(s, int64(x))
+	case uint:
+		if uint64(x) > math.MaxInt64 {
+			return SwiftValue{}, fmt.Errorf("viewcore: MaterializeComparable: uint value %d overflows Swift Int", x)
+		}
+		return BoxSwiftInt(s, int64(x))
+	case uint64:
+		if x > math.MaxInt64 {
+			return SwiftValue{}, fmt.Errorf("viewcore: MaterializeComparable: uint64 value %d overflows Swift Int", x)
+		}
 		return BoxSwiftInt(s, int64(x))
 	case bool:
 		typ, err := slib.TypeByMangledName("Sb")
@@ -72,6 +91,20 @@ func MaterializeComparable(s *Scope, v any) (SwiftValue, error) {
 			} else {
 				*(*byte)(dst) = 0
 			}
+			return nil
+		})
+		if err != nil {
+			return SwiftValue{}, err
+		}
+		s.Track(val)
+		return SwiftValue{val}, nil
+	case float32:
+		typ, err := slib.TypeByMangledName("Sf")
+		if err != nil {
+			return SwiftValue{}, err
+		}
+		val, err := slib.NewValue(typ, func(dst unsafe.Pointer) error {
+			*(*float32)(dst) = x
 			return nil
 		})
 		if err != nil {

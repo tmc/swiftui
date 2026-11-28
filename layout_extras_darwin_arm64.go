@@ -36,10 +36,10 @@ func (v View) AspectRatio(ratio float64, mode ContentMode) View {
 }
 
 // LayoutPriority sets the priority by which a parent layout apportions space to v.
-// NaN returns an error during materialization.
+// NaN or infinite priorities return an error during materialization.
 func (v View) LayoutPriority(priority float64) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
-		if math.IsNaN(priority) {
+		if math.IsNaN(priority) || math.IsInf(priority, 0) {
 			return nil, fmt.Errorf("swiftui: LayoutPriority: invalid priority %g", priority)
 		}
 		inner, err := v.materialize(s)

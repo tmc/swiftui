@@ -34,6 +34,13 @@ func (v View) OnContinuousHover(space CoordinateSpace, action func(HoverPhase)) 
 		if err != nil {
 			return nil, err
 		}
+		hoverType, err := s.lib.HoverPhase().SwiftType()
+		if err != nil {
+			return nil, fmt.Errorf("swiftui: OnContinuousHover: %w", err)
+		}
+		if layout := hoverType.Layout(); layout.Size < 17 {
+			return nil, fmt.Errorf("swiftui: OnContinuousHover: unexpected HoverPhase layout: %+v", layout)
+		}
 		nativeSpace, err := hoverCoordinateSpace(s.lib, space)
 		if err != nil {
 			return nil, fmt.Errorf("swiftui: OnContinuousHover: %w", err)
@@ -42,6 +49,8 @@ func (v View) OnContinuousHover(space CoordinateSpace, action func(HoverPhase)) 
 		out, err := s.lib.OnContinuousHoverCoordinateSpacePerform(base, nativeSpace, func(native *swiftuibind.HoverPhase) {
 			phase, err := decodeHoverPhase(native)
 			if err != nil {
+				// SwiftUI's hover callback cannot return an error; drop
+				// malformed payloads rather than delivering bogus state.
 				return
 			}
 			action(phase)
@@ -77,7 +86,10 @@ func hoverCoordinateSpace(lib *swiftuibind.Library, space CoordinateSpace) (*swi
 
 func decodeHoverPhase(native *swiftuibind.HoverPhase) (HoverPhase, error) {
 	if native == nil || native.SwiftValue() == nil {
-		return HoverPhase{}, fmt.Errorf("nil hover phase")
+		return HoverPhase{}, fmt.Errorf("swiftui: decodeHoverPhase: nil hover phase")
+	}
+	if layout := native.SwiftValue().Type().Layout(); layout.Size < 17 {
+		return HoverPhase{}, fmt.Errorf("swiftui: unexpected HoverPhase layout: %+v", layout)
 	}
 	var out HoverPhase
 	err := native.SwiftValue().Borrow(func(ptr unsafe.Pointer) error {
@@ -85,7 +97,8 @@ func decodeHoverPhase(native *swiftuibind.HoverPhase) (HoverPhase, error) {
 		//   case active(CGPoint) -> tag 0, payload {X, Y float64} at offset 0
 		//   case ended           -> tag 1 at offset 16
 		tag := *(*uint8)(unsafe.Add(ptr, 16))
-		if tag == 0 {
+		switch tag {
+		case 0:
 			out = HoverPhase{
 				Active: true,
 				Location: Point{
@@ -93,8 +106,10 @@ func decodeHoverPhase(native *swiftuibind.HoverPhase) (HoverPhase, error) {
 					Y: *(*float64)(unsafe.Add(ptr, 8)),
 				},
 			}
-		} else {
+		case 1:
 			out = HoverPhase{Active: false}
+		default:
+			return fmt.Errorf("swiftui: unexpected HoverPhase tag %d", tag)
 		}
 		return nil
 	})

@@ -96,6 +96,8 @@ func TestLayoutExtrasFitting(t *testing.T) {
 			{"aspect-nan", redBox.AspectRatio(math.NaN(), ui.ContentModeFit)},
 			{"aspect-inf", redBox.AspectRatio(math.Inf(1), ui.ContentModeFit)},
 			{"priority-nan", redBox.LayoutPriority(math.NaN())},
+			{"priority-pos-inf", redBox.LayoutPriority(math.Inf(1))},
+			{"priority-neg-inf", redBox.LayoutPriority(math.Inf(-1))},
 			{"clip-neg", redBox.ClipRoundedRect(-4)},
 			{"clip-nan", redBox.ClipRoundedRect(math.NaN())},
 			{"scale-nan", redBox.ScaleEffectAt(math.NaN(), ui.UnitPoint{X: 0.5, Y: 0.5})},

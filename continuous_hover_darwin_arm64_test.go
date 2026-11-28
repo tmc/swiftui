@@ -89,6 +89,9 @@ func TestContinuousHoverPhaseLayout(t *testing.T) {
 		if err != nil {
 			return err
 		}
+		if layout := typ.Layout(); layout.Size < 17 {
+			return fmt.Errorf("HoverPhase layout size = %d, want >= 17", layout.Size)
+		}
 
 		makePhase := func(x, y float64, tag uint8) (*swiftuibind.HoverPhase, error) {
 			val, err := lib.SwiftLibrary().NewValue(typ, func(dst unsafe.Pointer) error {

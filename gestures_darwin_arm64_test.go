@@ -61,12 +61,14 @@ func TestGestureModifiers(t *testing.T) {
 		}
 
 		for _, badCount := range []int{0, -1} {
-			host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
-				return ui.Text("Bad").OnTapGestureCount(badCount, func() {})
-			})
-			if err == nil {
-				_ = host.Close()
-				return fmt.Errorf("OnTapGestureCount(%d): expected error", badCount)
+			for _, action := range []func(){func() {}, nil} {
+				host, err := ui.NewHostWithLib(lib, func() ui.Viewable {
+					return ui.Text("Bad").OnTapGestureCount(badCount, action)
+				})
+				if err == nil {
+					_ = host.Close()
+					return fmt.Errorf("OnTapGestureCount(%d, nil=%v): expected error", badCount, action == nil)
+				}
 			}
 		}
 		return nil

@@ -139,8 +139,12 @@ var (
 	statusTargetClass = sync.OnceValues(registerStatusTarget)
 	// popoverBehavior defaults to NSPopoverBehaviorTransient (1).
 	// Tests may override it to avoid auto-dismissal from unrelated desktop focus changes.
-	popoverBehavior int64 = 1
+	popoverBehavior atomic.Int64
 )
+
+func init() {
+	popoverBehavior.Store(1)
+}
 
 func registerStatusTarget() (objc.Class, error) {
 	sel := objc.RegisterName
@@ -242,6 +246,9 @@ func (s *statusItem) buildPopover(lib *swiftuibind.Library, config MenuBarConfig
 		if err != nil {
 			return err
 		}
+		if math.IsNaN(size.Height) || math.IsInf(size.Height, 0) {
+			return fmt.Errorf("swiftui: invalid popover fitting height %g", size.Height)
+		}
 		height = max(1, size.Height)
 	}
 	controller, err := host.controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
@@ -256,7 +263,7 @@ func (s *statusItem) buildPopover(lib *swiftuibind.Library, config MenuBarConfig
 	if s.popover == 0 {
 		return fmt.Errorf("swiftui: create AppKit status popover")
 	}
-	appkitbind.SetPopoverBehavior(s.popover, popoverBehavior)
+	appkitbind.SetPopoverBehavior(s.popover, popoverBehavior.Load())
 	appkitbind.SetPopoverContentViewController(s.popover, controller)
 	appkitbind.SetPopoverContentSize(s.popover, appkitbind.CGSize{Width: width, Height: height})
 	return nil
@@ -491,6 +498,10 @@ func animateStatusAlpha(button objc.ID, alpha, duration float64) {
 func (s *statusItem) close() error {
 	activeStatus.CompareAndSwap(s, nil)
 	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return nil
+	}
 	s.closed = true
 	for id := range s.pending {
 		mainTasks.Delete(id)
@@ -498,24 +509,38 @@ func (s *statusItem) close() error {
 	s.pending = nil
 	s.mu.Unlock()
 	sel := objc.RegisterName
-	delete(statusTargets, s.target)
+	if s.target != 0 {
+		delete(statusTargets, s.target)
+	}
 	s.stopOpening()
-	s.button.Send(sel("setTarget:"), objc.ID(0))
-	s.button.Send(sel("setAction:"), objc.SEL(0))
-	s.target.Send(sel("release"))
-	appkitbind.ClosePopover(s.popover)
-	appkitbind.SetPopoverContentViewController(s.popover, 0)
-	s.popover.Send(sel("release"))
+	if s.button != 0 {
+		s.button.Send(sel("setTarget:"), objc.ID(0))
+		s.button.Send(sel("setAction:"), objc.SEL(0))
+		s.button = 0
+	}
+	if s.target != 0 {
+		s.target.Send(sel("release"))
+		s.target = 0
+	}
+	if s.popover != 0 {
+		appkitbind.ClosePopover(s.popover)
+		appkitbind.SetPopoverContentViewController(s.popover, 0)
+		s.popover.Send(sel("release"))
+		s.popover = 0
+	}
 	if s.item != 0 {
 		appkitbind.RemoveStatusItem(s.bar, s.item)
 		s.item.Send(sel("release"))
+		s.item = 0
 	}
 	var err error
 	if s.render != nil {
 		err = s.render.err
+		s.render = nil
 	}
 	if s.host != nil {
 		err = errors.Join(err, s.host.Err(), s.host.Close())
+		s.host = nil
 	}
 	return err
 }

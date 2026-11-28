@@ -216,6 +216,10 @@ func TestTruncationMode(t *testing.T) {
 func TestTimerInterval(t *testing.T) {
 	now := time.Now()
 	end := now.Add(5 * time.Minute)
+	pre1678Start := time.Date(1600, 1, 1, 0, 0, 0, 500_000_000, time.UTC)
+	pre1678End := pre1678Start.Add(5 * time.Minute)
+	post2262Start := time.Date(2300, 1, 1, 0, 0, 0, 250_000_000, time.UTC)
+	post2262End := post2262Start.Add(5 * time.Minute)
 	cases := []struct {
 		name string
 		view ui.View
@@ -223,6 +227,8 @@ func TestTimerInterval(t *testing.T) {
 		{"counts-down", ui.TextTimerInterval(now, end, true)},
 		{"counts-up", ui.TextTimerInterval(now, end, false)},
 		{"zero-width", ui.TextTimerInterval(now, now, true)},
+		{"pre-1678", ui.TextTimerInterval(pre1678Start, pre1678End, true)},
+		{"post-2262", ui.TextTimerInterval(post2262Start, post2262End, false)},
 	}
 	runOnMain(t, func() error {
 		lib, err := swiftuibind.Open()
@@ -248,12 +254,22 @@ func TestTimerInterval(t *testing.T) {
 			}
 			t.Logf("%s %.2fx%.2f", c.name, size.Width, size.Height)
 		}
-		badHost, err := ui.NewHostWithLib(lib, func() ui.Viewable {
-			return ui.TextTimerInterval(end, now, true)
-		})
-		if err == nil {
-			_ = badHost.Close()
-			return fmt.Errorf("expected error when end precedes start")
+		for _, bad := range []struct {
+			name       string
+			start, end time.Time
+		}{
+			{"end-precedes-start", end, now},
+			{"zero-start", time.Time{}, now},
+			{"zero-end", now, time.Time{}},
+			{"both-zero", time.Time{}, time.Time{}},
+		} {
+			badHost, err := ui.NewHostWithLib(lib, func() ui.Viewable {
+				return ui.TextTimerInterval(bad.start, bad.end, true)
+			})
+			if err == nil {
+				_ = badHost.Close()
+				return fmt.Errorf("%s: expected error", bad.name)
+			}
 		}
 		return nil
 	})

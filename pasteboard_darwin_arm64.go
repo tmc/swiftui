@@ -12,7 +12,9 @@ import (
 const pasteboardTypeUTF8String = "public.utf8-plain-text"
 
 // CopyButton returns a [Button] that writes text to the general pasteboard as
-// UTF-8 plain text when tapped.
+// UTF-8 plain text when tapped. Copying is best-effort: if AppKit cannot be
+// loaded or the general pasteboard is unavailable or rejects the write, tapping
+// the button is a no-op. Any NUL byte truncates text before writing.
 func CopyButton(label, text string) View {
 	return Button(label, func() {
 		copyPasteboardString(text)
@@ -20,8 +22,9 @@ func CopyButton(label, text string) View {
 }
 
 // PasteButton returns a [Button] that reads UTF-8 plain text from the general
-// pasteboard and passes it to onPaste when tapped. If the pasteboard holds no
-// plain text or onPaste is nil, tapping the button has no effect.
+// pasteboard and passes it to onPaste when tapped. Pasting is best-effort: if
+// AppKit cannot be loaded, the general pasteboard holds no plain text, or
+// onPaste is nil, tapping the button is a no-op.
 func PasteButton(label string, onPaste func(string)) View {
 	return Button(label, func() {
 		if onPaste == nil {

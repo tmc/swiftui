@@ -157,18 +157,22 @@ func (v View) TruncationMode(mode TruncationMode) View {
 
 // TextTimerInterval returns a SwiftUI Text view that displays a live timer
 // over the closed interval [start, end]. When countsDown is true the timer
-// counts down toward end; otherwise it counts up from start.
+// counts down toward end; otherwise it counts up from start. Zero times or
+// intervals where end precedes start return an error during materialization.
 func TextTimerInterval(start, end time.Time, countsDown bool) View {
 	return View{build: func(s *Scope) (swiftuibind.View, error) {
+		if start.IsZero() || end.IsZero() {
+			return nil, fmt.Errorf("swiftui: TextTimerInterval: zero time")
+		}
 		if end.Before(start) {
 			return nil, fmt.Errorf("swiftui: TextTimerInterval: end precedes start")
 		}
-		lower, err := datePickerEndpoint(s.lib, float64(start.UnixNano())/1e9)
+		lower, err := datePickerEndpoint(s.lib, unixSeconds(start))
 		if err != nil {
 			return nil, fmt.Errorf("swiftui: TextTimerInterval start: %w", err)
 		}
 		defer lower.Close()
-		upper, err := datePickerEndpoint(s.lib, float64(end.UnixNano())/1e9)
+		upper, err := datePickerEndpoint(s.lib, unixSeconds(end))
 		if err != nil {
 			return nil, fmt.Errorf("swiftui: TextTimerInterval end: %w", err)
 		}
@@ -190,6 +194,10 @@ func TextTimerInterval(start, end time.Time, countsDown bool) View {
 		s.Track(tv)
 		return tv, nil
 	}}
+}
+
+func unixSeconds(t time.Time) float64 {
+	return float64(t.Unix()) + float64(t.Nanosecond())/1e9
 }
 
 // ForegroundStyleNamed paints the foreground using a named SwiftUI hierarchical

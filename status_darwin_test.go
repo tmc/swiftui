@@ -53,3 +53,7 @@ func TestMenuBarActivationPolicyRestoration(t *testing.T) {
 func TestMenuBarLaunchWaitsForVisibleAnchor(t *testing.T) {
 	runOnMain(t, pure.ExerciseMenuBarDelayedAnchor)
 }
+
+func TestMenuBarDoubleClose(t *testing.T) {
+	runOnMain(t, pure.ProbeStatusDoubleClose)
+}
