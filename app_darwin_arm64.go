@@ -518,6 +518,16 @@ func onAppMainThread() bool {
 	return mainThreadCheck()() != 0
 }
 
+// RunOnMain runs fn on the main thread of the running [App] and waits for
+// it to return. It calls fn directly when already on the main thread.
+// Use it for AppKit work started from other goroutines, such as
+// accessibility requests aimed at the app's own windows, which AppKit
+// services only on the main thread. It returns [ErrAppNotRunning] if no
+// App is running.
+func RunOnMain(fn func()) error {
+	return runOnAppMain(fn)
+}
+
 // runOnAppMain invokes fn inline on the main thread. A background caller
 // needs an active Run and is released if the AppKit event loop stops.
 func runOnAppMain(fn func()) error {
