@@ -285,3 +285,98 @@ func TestRenderHostingValidation(t *testing.T) {
 		t.Errorf("RenderHostingFrames(mismatch) = %v, want length error", err)
 	}
 }
+
+func TestRenderHostingTrees(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "trees.png")
+	a11yModePath := filepath.Join(dir, "a11y_mode.png")
+	framePaths := []string{
+		filepath.Join(dir, "tree_frame0.png"),
+		filepath.Join(dir, "tree_frame1.png"),
+	}
+
+	var res, a11yRes ui.RenderResult
+	var frameResults []ui.RenderResult
+	runOnMain(t, func() error {
+		notify := ui.NewState(true)
+		root := ui.VStack(
+			ui.Text("Hello Accessibility").Bold(true),
+			ui.Button("Save", func() {}),
+			ui.Toggle("Notifications", notify.Binding()),
+		).Padding(16).FrameSize(320, 200)
+
+		var err error
+		res, err = ui.RenderHostingPNG(path, root, ui.RenderOptions{
+			Width:                    320,
+			Height:                   200,
+			Scale:                    1,
+			IncludeAccessibilityTree: true,
+			IncludeViewHierarchy:     true,
+		})
+		if err != nil {
+			return err
+		}
+
+		a11yRes, err = ui.RenderHostingPNG(a11yModePath, root, ui.RenderOptions{
+			Width:             320,
+			Height:            200,
+			Scale:             1,
+			AccessibilityMode: true,
+		})
+		if err != nil {
+			return err
+		}
+
+		frameResults, err = ui.RenderHostingFrames(root, ui.RenderOptions{
+			Width:                    320,
+			Height:                   200,
+			Scale:                    1,
+			IncludeAccessibilityTree: true,
+			IncludeViewHierarchy:     true,
+		}, []time.Duration{30 * time.Millisecond, 60 * time.Millisecond}, framePaths)
+		return err
+	})
+
+	t.Logf("AccessibilityTree:\n%s", res.AccessibilityTree)
+	t.Logf("ViewHierarchy:\n%s", res.ViewHierarchy)
+
+	if res.AccessibilityTree == "" {
+		t.Fatalf("AccessibilityTree is empty")
+	}
+	for _, want := range []string{"Hello Accessibility", "Save", "Notifications", "AXStaticText", "AXButton"} {
+		if !strings.Contains(res.AccessibilityTree, want) {
+			t.Errorf("AccessibilityTree missing %q:\n%s", want, res.AccessibilityTree)
+		}
+	}
+
+	if res.ViewHierarchy == "" {
+		t.Fatalf("ViewHierarchy is empty")
+	}
+	if !strings.Contains(res.ViewHierarchy, "NSHostingView") {
+		t.Errorf("ViewHierarchy missing NSHostingView:\n%s", res.ViewHierarchy)
+	}
+	if !strings.Contains(res.ViewHierarchy, "320×200") {
+		t.Errorf("ViewHierarchy missing frame dimensions 320×200:\n%s", res.ViewHierarchy)
+	}
+
+	if a11yRes.AccessibilityTree == "" {
+		t.Errorf("AccessibilityMode did not automatically populate AccessibilityTree")
+	} else if !strings.Contains(a11yRes.AccessibilityTree, "Hello Accessibility") || !strings.Contains(a11yRes.AccessibilityTree, "Save") {
+		t.Errorf("AccessibilityMode AccessibilityTree missing expected labels:\n%s", a11yRes.AccessibilityTree)
+	}
+	if a11yRes.ViewHierarchy != "" {
+		t.Errorf("ViewHierarchy should be empty when IncludeViewHierarchy is false, got:\n%s", a11yRes.ViewHierarchy)
+	}
+
+	if len(frameResults) != 2 {
+		t.Fatalf("got %d frame results, want 2", len(frameResults))
+	}
+	for i, fr := range frameResults {
+		if fr.AccessibilityTree == "" {
+			t.Errorf("frame %d AccessibilityTree is empty", i)
+		}
+		if !strings.Contains(fr.ViewHierarchy, "NSHostingView") {
+			t.Errorf("frame %d ViewHierarchy missing NSHostingView:\n%s", i, fr.ViewHierarchy)
+		}
+	}
+}

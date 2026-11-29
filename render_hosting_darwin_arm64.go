@@ -53,13 +53,30 @@ type RenderOptions struct {
 	// Dark selects NSAppearanceNameDarkAqua when true and
 	// NSAppearanceNameAqua when false.
 	Dark bool
+
+	// IncludeAccessibilityTree walks the live offscreen hosting view's
+	// in-process NSAccessibility tree and populates
+	// [RenderResult.AccessibilityTree].
+	IncludeAccessibilityTree bool
+
+	// IncludeViewHierarchy walks the live offscreen hosting view's NSView
+	// subview hierarchy and populates [RenderResult.ViewHierarchy].
+	IncludeViewHierarchy bool
+
+	// AccessibilityMode enables accessibility mode on the offscreen hosting
+	// view (high-contrast accessibility appearance when available) and
+	// automatically captures [RenderResult.AccessibilityTree].
+	AccessibilityMode bool
 }
 
-// RenderResult reports the actual dimensions and color space of a rendered PNG.
+// RenderResult reports the actual dimensions, color space, and optional
+// textual trees of a rendered PNG.
 type RenderResult struct {
 	Width, Height           float64
 	PixelWidth, PixelHeight int
 	ColorSpace              string
+	AccessibilityTree       string
+	ViewHierarchy           string
 }
 
 // RenderHostingPNG renders root into a PNG file using an offscreen
@@ -134,13 +151,16 @@ func RenderHostingFrames(root Viewable, opts RenderOptions, offsets []time.Durat
 }
 
 type normalizedRenderOptions struct {
-	width      float64
-	height     float64
-	scale      float64
-	fit        bool
-	colorSpace string
-	wait       time.Duration
-	dark       bool
+	width                    float64
+	height                   float64
+	scale                    float64
+	fit                      bool
+	colorSpace               string
+	wait                     time.Duration
+	dark                     bool
+	includeAccessibilityTree bool
+	includeViewHierarchy     bool
+	accessibilityMode        bool
 }
 
 func normalizeRenderOptions(opts RenderOptions) (normalizedRenderOptions, error) {
@@ -175,13 +195,16 @@ func normalizeRenderOptions(opts RenderOptions) (normalizedRenderOptions, error)
 		h = defaultHostingHeight
 	}
 	return normalizedRenderOptions{
-		width:      w,
-		height:     h,
-		scale:      scale,
-		fit:        fit,
-		colorSpace: cs,
-		wait:       wait,
-		dark:       opts.Dark,
+		width:                    w,
+		height:                   h,
+		scale:                    scale,
+		fit:                      fit,
+		colorSpace:               cs,
+		wait:                     wait,
+		dark:                     opts.Dark,
+		includeAccessibilityTree: opts.IncludeAccessibilityTree || opts.AccessibilityMode,
+		includeViewHierarchy:     opts.IncludeViewHierarchy,
+		accessibilityMode:        opts.AccessibilityMode,
 	}, nil
 }
 
@@ -278,11 +301,7 @@ func renderHostingFramesInPool(lib *swiftuibind.Library, root Viewable, opts nor
 		window.Send(sel("release"))
 	}()
 
-	appearanceName := "NSAppearanceNameAqua"
-	if opts.dark {
-		appearanceName = "NSAppearanceNameDarkAqua"
-	}
-	appearance := objc.ID(objc.GetClass("NSAppearance")).Send(sel("appearanceNamed:"), windowString(appearanceName))
+	appearance := hostingNSAppearance(opts.dark, opts.accessibilityMode)
 	if appearance != 0 {
 		window.Send(sel("setAppearance:"), appearance)
 	}
@@ -305,6 +324,18 @@ func renderHostingFramesInPool(lib *swiftuibind.Library, root Viewable, opts nor
 	view.Send(sel("layoutSubtreeIfNeeded"))
 	if err := host.Err(); err != nil {
 		return nil, err
+	}
+	if opts.includeAccessibilityTree {
+		// Enable in-process accessibility tree generation on NSApplication
+		// (AXEnhancedUserInterface) and prime SwiftUI's lazy accessibility graph.
+		if selSetAttr := sel("accessibilitySetValue:forAttribute:"); objcRespondsTo(app, selSetAttr) {
+			yes := objc.ID(objc.GetClass("NSNumber")).Send(sel("numberWithBool:"), true)
+			app.Send(selSetAttr, yes, windowString("AXEnhancedUserInterface"))
+		}
+		if selChildren := sel("accessibilityChildren"); objcRespondsTo(view, selChildren) {
+			_ = view.Send(selChildren)
+		}
+		view.Send(sel("layoutSubtreeIfNeeded"))
 	}
 
 	if opts.fit {
@@ -331,6 +362,12 @@ func renderHostingFramesInPool(lib *swiftuibind.Library, root Viewable, opts nor
 		res, err := captureHostingViewPNG(view, outPaths[i], w, h, opts.scale, opts.colorSpace, nsColorSpace)
 		if err != nil {
 			return nil, err
+		}
+		if opts.includeAccessibilityTree {
+			res.AccessibilityTree = captureAccessibilityTree(view)
+		}
+		if opts.includeViewHierarchy {
+			res.ViewHierarchy = captureViewHierarchy(view)
 		}
 		results[i] = res
 	}
@@ -439,4 +476,298 @@ func captureHostingViewPNG(view objc.ID, path string, width, height, scale float
 		PixelHeight: pixelH,
 		ColorSpace:  colorSpace,
 	}, nil
+}
+
+const (
+	maxHostingTreeDepth = 24
+	maxHostingTreeNodes = 256
+)
+
+func hostingNSAppearance(dark, accessibilityMode bool) objc.ID {
+	sel := objc.RegisterName
+	cls := objc.ID(objc.GetClass("NSAppearance"))
+	if cls == 0 {
+		return 0
+	}
+	if accessibilityMode {
+		hcName := "NSAppearanceNameAccessibilityHighContrastAqua"
+		if dark {
+			hcName = "NSAppearanceNameAccessibilityHighContrastDarkAqua"
+		}
+		if app := cls.Send(sel("appearanceNamed:"), windowString(hcName)); app != 0 {
+			return app
+		}
+	}
+	name := "NSAppearanceNameAqua"
+	if dark {
+		name = "NSAppearanceNameDarkAqua"
+	}
+	return cls.Send(sel("appearanceNamed:"), windowString(name))
+}
+
+func objcRespondsTo(obj objc.ID, target objc.SEL) bool {
+	if obj == 0 {
+		return false
+	}
+	return objc.Send[bool](obj, objc.RegisterName("respondsToSelector:"), target)
+}
+
+func objcObjectString(obj objc.ID) string {
+	if obj == 0 {
+		return ""
+	}
+	selUTF8 := objc.RegisterName("UTF8String")
+	if objcRespondsTo(obj, selUTF8) {
+		return objc.Send[string](obj, selUTF8)
+	}
+	selStringVal := objc.RegisterName("stringValue")
+	if objcRespondsTo(obj, selStringVal) {
+		if s := obj.Send(selStringVal); s != 0 && objcRespondsTo(s, selUTF8) {
+			return objc.Send[string](s, selUTF8)
+		}
+	}
+	return ""
+}
+
+func objcStringProp(obj objc.ID, selName string) string {
+	target := objc.RegisterName(selName)
+	if !objcRespondsTo(obj, target) {
+		return ""
+	}
+	return objcObjectString(obj.Send(target))
+}
+
+func objcArrayLen(arr objc.ID) int {
+	if arr == 0 {
+		return 0
+	}
+	selCount := objc.RegisterName("count")
+	if !objcRespondsTo(arr, selCount) {
+		return 0
+	}
+	return objc.Send[int](arr, selCount)
+}
+
+func objcArrayAt(arr objc.ID, idx int) objc.ID {
+	if arr == 0 {
+		return 0
+	}
+	selObjAt := objc.RegisterName("objectAtIndex:")
+	if !objcRespondsTo(arr, selObjAt) {
+		return 0
+	}
+	return arr.Send(selObjAt, idx)
+}
+
+func isFiniteRect(r appkitbind.CGRect) bool {
+	return !math.IsNaN(r.Origin.X) && !math.IsInf(r.Origin.X, 0) &&
+		!math.IsNaN(r.Origin.Y) && !math.IsInf(r.Origin.Y, 0) &&
+		!math.IsNaN(r.Size.Width) && !math.IsInf(r.Size.Width, 0) &&
+		!math.IsNaN(r.Size.Height) && !math.IsInf(r.Size.Height, 0)
+}
+
+func formatCoord(v float64) string {
+	r := math.Round(v*10) / 10
+	if r == 0 {
+		r = 0 // avoid "-0"
+	}
+	return fmt.Sprintf("%g", r)
+}
+
+func formatRect(r appkitbind.CGRect) string {
+	return fmt.Sprintf("(%s,%s %s×%s)",
+		formatCoord(r.Origin.X),
+		formatCoord(r.Origin.Y),
+		formatCoord(r.Size.Width),
+		formatCoord(r.Size.Height),
+	)
+}
+
+func captureAccessibilityTree(root objc.ID) string {
+	if root == 0 {
+		return ""
+	}
+	var b strings.Builder
+	visited := make(map[objc.ID]bool)
+	nodes := 0
+	truncated := false
+
+	selFrame := objc.RegisterName("accessibilityFrame")
+	selChildren := objc.RegisterName("accessibilityChildren")
+	selNavChildren := objc.RegisterName("accessibilityChildrenInNavigationOrder")
+
+	var originX, originY float64
+	if objcRespondsTo(root, selFrame) {
+		if rf := objc.Send[appkitbind.CGRect](root, selFrame); isFiniteRect(rf) {
+			originX, originY = rf.Origin.X, rf.Origin.Y
+		}
+	}
+
+	var walk func(el objc.ID, depth int)
+	walk = func(el objc.ID, depth int) {
+		if el == 0 || truncated || visited[el] {
+			return
+		}
+		if nodes >= maxHostingTreeNodes {
+			truncated = true
+			return
+		}
+		visited[el] = true
+		nodes++
+
+		indent := strings.Repeat("  ", depth)
+		role := objcStringProp(el, "accessibilityRole")
+		if role == "" {
+			role = objcStringProp(el, "className")
+		}
+		if role == "" {
+			role = "AXElement"
+		}
+		subrole := objcStringProp(el, "accessibilitySubrole")
+		title := objcStringProp(el, "accessibilityTitle")
+		label := objcStringProp(el, "accessibilityLabel")
+		value := objcStringProp(el, "accessibilityValue")
+
+		b.WriteString(indent)
+		b.WriteString(role)
+		if subrole != "" {
+			b.WriteByte('/')
+			b.WriteString(subrole)
+		}
+		if label != "" {
+			fmt.Fprintf(&b, " label=%q", label)
+		}
+		if title != "" && title != label {
+			fmt.Fprintf(&b, " title=%q", title)
+		}
+		if value != "" {
+			fmt.Fprintf(&b, " value=%q", value)
+		}
+		if objcRespondsTo(el, selFrame) {
+			if frame := objc.Send[appkitbind.CGRect](el, selFrame); isFiniteRect(frame) {
+				frame.Origin.X -= originX
+				frame.Origin.Y -= originY
+				b.WriteByte(' ')
+				b.WriteString(formatRect(frame))
+			}
+		}
+		b.WriteByte('\n')
+
+		var children objc.ID
+		if objcRespondsTo(el, selChildren) {
+			children = el.Send(selChildren)
+		}
+		n := objcArrayLen(children)
+		if n == 0 && objcRespondsTo(el, selNavChildren) {
+			children = el.Send(selNavChildren)
+			n = objcArrayLen(children)
+		}
+		if n == 0 {
+			return
+		}
+		if depth >= maxHostingTreeDepth {
+			b.WriteString(indent)
+			b.WriteString("  ... (truncated)\n")
+			return
+		}
+		for i := range n {
+			if truncated {
+				return
+			}
+			walk(objcArrayAt(children, i), depth+1)
+		}
+	}
+
+	walk(root, 0)
+	if truncated {
+		b.WriteString("... (truncated)\n")
+	}
+	return strings.TrimRight(b.String(), "\n")
+}
+
+func captureViewHierarchy(root objc.ID) string {
+	if root == 0 {
+		return ""
+	}
+	var b strings.Builder
+	visited := make(map[objc.ID]bool)
+	nodes := 0
+	truncated := false
+
+	selFrame := objc.RegisterName("frame")
+	selHidden := objc.RegisterName("isHidden")
+	selAlpha := objc.RegisterName("alphaValue")
+	selLayer := objc.RegisterName("layer")
+	selSublayers := objc.RegisterName("sublayers")
+	selSubviews := objc.RegisterName("subviews")
+
+	var walk func(v objc.ID, depth int)
+	walk = func(v objc.ID, depth int) {
+		if v == 0 || truncated || visited[v] {
+			return
+		}
+		if nodes >= maxHostingTreeNodes {
+			truncated = true
+			return
+		}
+		visited[v] = true
+		nodes++
+
+		indent := strings.Repeat("  ", depth)
+		cls := objcStringProp(v, "className")
+		if cls == "" {
+			cls = "NSView"
+		}
+		b.WriteString(indent)
+		b.WriteString(cls)
+
+		if objcRespondsTo(v, selFrame) {
+			if frame := objc.Send[appkitbind.CGRect](v, selFrame); isFiniteRect(frame) {
+				b.WriteByte(' ')
+				b.WriteString(formatRect(frame))
+			}
+		}
+		if objcRespondsTo(v, selHidden) && objc.Send[bool](v, selHidden) {
+			b.WriteString(" hidden")
+		}
+		if objcRespondsTo(v, selAlpha) {
+			if alpha := objc.Send[float64](v, selAlpha); !math.IsNaN(alpha) && !math.IsInf(alpha, 0) && math.Abs(alpha-1.0) > 0.001 {
+				fmt.Fprintf(&b, " alpha=%.2f", alpha)
+			}
+		}
+		if objcRespondsTo(v, selLayer) {
+			if layer := v.Send(selLayer); layer != 0 && objcRespondsTo(layer, selSublayers) {
+				if nSub := objcArrayLen(layer.Send(selSublayers)); nSub > 0 {
+					fmt.Fprintf(&b, " sublayers=%d", nSub)
+				}
+			}
+		}
+		b.WriteByte('\n')
+
+		if !objcRespondsTo(v, selSubviews) {
+			return
+		}
+		subs := v.Send(selSubviews)
+		n := objcArrayLen(subs)
+		if n == 0 {
+			return
+		}
+		if depth >= maxHostingTreeDepth {
+			b.WriteString(indent)
+			b.WriteString("  ... (truncated)\n")
+			return
+		}
+		for i := range n {
+			if truncated {
+				return
+			}
+			walk(objcArrayAt(subs, i), depth+1)
+		}
+	}
+
+	walk(root, 0)
+	if truncated {
+		b.WriteString("... (truncated)\n")
+	}
+	return strings.TrimRight(b.String(), "\n")
 }
