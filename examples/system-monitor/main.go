@@ -13,112 +13,144 @@ import (
 	"github.com/tmc/swiftui"
 )
 
-func main() {
-	goroutines := swiftui.NewState(runtime.NumGoroutine())
-	heapMB := swiftui.NewState(0.0)
-	sysMB := swiftui.NewState(0.0)
-	numGC := swiftui.NewState(0)
+type monitorApp struct {
+	goroutines *swiftui.State[int]
+	heapMB     *swiftui.State[float64]
+	sysMB      *swiftui.State[float64]
+	numGC      *swiftui.State[int]
 
-	heapPct := swiftui.NewState(0.0)
-	sysPct := swiftui.NewState(0.0)
-	gcPct := swiftui.NewState(0.0)
+	heapPct *swiftui.State[float64]
+	sysPct  *swiftui.State[float64]
+	gcPct   *swiftui.State[float64]
+}
 
-	var ms runtime.MemStats
-	runtime.ReadMemStats(&ms)
-	heapMB.Set(float64(ms.HeapAlloc) / (1 << 20))
-	sysMB.Set(float64(ms.Sys) / (1 << 20))
-	numGC.Set(int(ms.NumGC))
+func newMonitorApp() *monitorApp {
+	app := &monitorApp{
+		goroutines: swiftui.NewState(runtime.NumGoroutine()),
+		heapMB:     swiftui.NewState(0.0),
+		sysMB:      swiftui.NewState(0.0),
+		numGC:      swiftui.NewState(0),
+		heapPct:    swiftui.NewState(0.0),
+		sysPct:     swiftui.NewState(0.0),
+		gcPct:      swiftui.NewState(0.0),
+	}
+	app.sample()
+	return app
+}
 
+func (a *monitorApp) sample() {
+	var m runtime.MemStats
+	runtime.ReadMemStats(&m)
+	a.goroutines.Set(runtime.NumGoroutine())
+	heap := float64(m.HeapAlloc) / (1 << 20)
+	sys := float64(m.Sys) / (1 << 20)
+	a.heapMB.Set(heap)
+	a.sysMB.Set(sys)
+	a.numGC.Set(int(m.NumGC))
+	if sys > 0 {
+		a.heapPct.Set(clamp(heap / sys))
+	} else {
+		a.heapPct.Set(0)
+	}
+	a.sysPct.Set(clamp(sys / 256.0))
+	a.gcPct.Set(clamp(float64(m.NumGC) / 100.0))
+}
+
+func (a *monitorApp) startSampler() func() {
+	stop := make(chan struct{})
 	go func() {
 		tick := time.NewTicker(2 * time.Second)
 		defer tick.Stop()
-		for range tick.C {
-			var m runtime.MemStats
-			runtime.ReadMemStats(&m)
-			goroutines.Set(runtime.NumGoroutine())
-			heap := float64(m.HeapAlloc) / (1 << 20)
-			sys := float64(m.Sys) / (1 << 20)
-			heapMB.Set(heap)
-			sysMB.Set(sys)
-			numGC.Set(int(m.NumGC))
-			if sys > 0 {
-				heapPct.Set(heap / sys)
+		for {
+			select {
+			case <-stop:
+				return
+			case <-tick.C:
+				a.sample()
 			}
-			sysPct.Set(clamp(sys / 256.0))
-			gcPct.Set(clamp(float64(m.NumGC) / 100.0))
 		}
 	}()
+	return func() { close(stop) }
+}
+
+func (a *monitorApp) render() swiftui.Viewable {
+	return swiftui.ScrollView(
+		swiftui.VStack(
+			swiftui.HStack(
+				swiftui.Label("System Monitor", "waveform.path.ecg").
+					Font(swiftui.FontTitle).
+					FontWeight(swiftui.WeightBold),
+				swiftui.Spacer(),
+			),
+			swiftui.GroupBox("Runtime Gauges",
+				swiftui.HStack(
+					gaugeView("Goroutines", a.goroutines.Get(), 0.35, 0.65, 1.0),
+					circleGauge("Heap", a.heapPct, "memorychip.fill", 0.9, 0.5, 0.2),
+					circleGauge("Sys", a.sysPct, "cpu", 0.3, 0.7, 1.0),
+					circleGauge("GC", a.gcPct, "arrow.triangle.2.circlepath", 0.3, 0.8, 0.4),
+				).Spacing(24).Padding(12),
+			).FillWidth(),
+			swiftui.GroupBox("Memory",
+				swiftui.VStack(
+					metricRow("Heap Alloc", "memorychip.fill", a.heapMB.Get(), "MB", 256),
+					metricRow("Sys Memory", "cpu", a.sysMB.Get(), "MB", 256),
+				).Spacing(12).Padding(8),
+			).FillWidth(),
+			swiftui.GroupBox("Scheduling",
+				swiftui.VStack(
+					swiftui.HStack(
+						swiftui.Label("Goroutines", "arrow.triangle.branch").
+							Font(swiftui.FontBody),
+						swiftui.Spacer(),
+						swiftui.Textf("%d", a.goroutines.Get()).
+							Font(swiftui.FontBody).
+							FontWeight(swiftui.WeightSemibold).
+							MonospacedDigit(),
+					),
+					swiftui.HStack(
+						swiftui.Label("CPUs", "square.grid.3x3.fill").
+							Font(swiftui.FontBody),
+						swiftui.Spacer(),
+						swiftui.Textf("%d", runtime.NumCPU()).
+							Font(swiftui.FontBody).
+							FontWeight(swiftui.WeightSemibold).
+							MonospacedDigit(),
+					),
+					swiftui.HStack(
+						swiftui.Label("GC Cycles", "arrow.triangle.2.circlepath").
+							Font(swiftui.FontBody),
+						swiftui.Spacer(),
+						swiftui.Textf("%d", a.numGC.Get()).
+							Font(swiftui.FontBody).
+							FontWeight(swiftui.WeightSemibold).
+							MonospacedDigit(),
+					),
+				).Spacing(12).Padding(8),
+			).FillWidth(),
+			swiftui.HStack(
+				swiftui.Spacer(),
+				swiftui.Button("Force GC", func() {
+					runtime.GC()
+					a.sample()
+				}).ButtonStyle(swiftui.ButtonStyleBorderedProminent).
+					ControlSize(swiftui.ControlSizeLarge),
+				swiftui.Spacer(),
+			),
+		).Spacing(16).Padding(24),
+	)
+}
+
+func main() {
+	app := newMonitorApp()
+	stop := app.startSampler()
+	defer stop()
 
 	swiftui.Main(func() {
 		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
 			Title:  "System Monitor",
 			Width:  520,
 			Height: 480,
-			Render: func() swiftui.Viewable {
-				return swiftui.ScrollView(
-					swiftui.VStack(
-						swiftui.HStack(
-							swiftui.Label("System Monitor", "waveform.path.ecg").
-								Font(swiftui.FontTitle).
-								FontWeight(swiftui.WeightBold),
-							swiftui.Spacer(),
-						),
-						swiftui.GroupBox("Runtime Gauges",
-							swiftui.HStack(
-								gaugeView("Goroutines", goroutines.Get(), 0.35, 0.65, 1.0),
-								circleGauge("Heap", heapPct, "memorychip.fill", 0.9, 0.5, 0.2),
-								circleGauge("Sys", sysPct, "cpu", 0.3, 0.7, 1.0),
-								circleGauge("GC", gcPct, "arrow.triangle.2.circlepath", 0.3, 0.8, 0.4),
-							).Spacing(24).Padding(12),
-						).FillWidth(),
-						swiftui.GroupBox("Memory",
-							swiftui.VStack(
-								metricRow("Heap Alloc", "memorychip.fill", heapMB.Get(), "MB", 256),
-								metricRow("Sys Memory", "cpu", sysMB.Get(), "MB", 256),
-							).Spacing(12).Padding(8),
-						).FillWidth(),
-						swiftui.GroupBox("Scheduling",
-							swiftui.VStack(
-								swiftui.HStack(
-									swiftui.Label("Goroutines", "arrow.triangle.branch").
-										Font(swiftui.FontBody),
-									swiftui.Spacer(),
-									swiftui.Textf("%d", goroutines.Get()).
-										Font(swiftui.FontBody).
-										FontWeight(swiftui.WeightSemibold).
-										MonospacedDigit(),
-								),
-								swiftui.HStack(
-									swiftui.Label("CPUs", "square.grid.3x3.fill").
-										Font(swiftui.FontBody),
-									swiftui.Spacer(),
-									swiftui.Textf("%d", runtime.NumCPU()).
-										Font(swiftui.FontBody).
-										FontWeight(swiftui.WeightSemibold).
-										MonospacedDigit(),
-								),
-								swiftui.HStack(
-									swiftui.Label("GC Cycles", "arrow.triangle.2.circlepath").
-										Font(swiftui.FontBody),
-									swiftui.Spacer(),
-									swiftui.Textf("%d", numGC.Get()).
-										Font(swiftui.FontBody).
-										FontWeight(swiftui.WeightSemibold).
-										MonospacedDigit(),
-								),
-							).Spacing(12).Padding(8),
-						).FillWidth(),
-						swiftui.HStack(
-							swiftui.Spacer(),
-							swiftui.Button("Force GC", func() {
-								runtime.GC()
-							}).ButtonStyle(swiftui.ButtonStyleBorderedProminent).
-								ControlSize(swiftui.ControlSizeLarge),
-							swiftui.Spacer(),
-						),
-					).Spacing(16).Padding(24),
-				)
-			},
+			Render: app.render,
 		}}}); err != nil {
 			log.Fatal(err)
 		}
@@ -185,7 +217,7 @@ func metricRow(label, icon string, value float64, unit string, total float64) sw
 		swiftui.Text(label).
 			Font(swiftui.FontBody).
 			Frame(swiftui.FrameOptions{Width: 90, Alignment: swiftui.AlignLeading}),
-		swiftui.ProgressViewValue(value, total).
+		swiftui.ProgressViewValue(min(value, total), total).
 			Tint(swiftui.ColorRGBA(0.35, 0.65, 1.0, 1.0)),
 	).AccessibilityLabel(label).
 		AccessibilityValue(fmt.Sprintf("%.1f of %.1f %s", value, total, unit))

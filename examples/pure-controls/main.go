@@ -5,10 +5,9 @@ package main
 
 import (
 	"log"
-	"runtime"
 	"unicode/utf8"
 
-	pure "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui"
 )
 
 const (
@@ -17,22 +16,22 @@ const (
 )
 
 type form struct {
-	name          *pure.State[string]
-	password      *pure.State[string]
-	notifications *pure.State[bool]
-	volume        *pure.State[float64]
-	frequency     *pure.State[int]
+	name          *swiftui.State[string]
+	password      *swiftui.State[string]
+	notifications *swiftui.State[bool]
+	volume        *swiftui.State[float64]
+	frequency     *swiftui.State[int]
 }
 
 var frequencies = [...]string{"Daily", "Weekly", "Monthly"}
 
 func newForm() *form {
 	return &form{
-		name:          pure.NewState("Taylor"),
-		password:      pure.NewState(""),
-		notifications: pure.NewState(true),
-		volume:        pure.NewState(0.5),
-		frequency:     pure.NewState(0),
+		name:          swiftui.NewState("Taylor"),
+		password:      swiftui.NewState(""),
+		notifications: swiftui.NewState(true),
+		volume:        swiftui.NewState(0.5),
+		frequency:     swiftui.NewState(0),
 	}
 }
 
@@ -44,38 +43,47 @@ func (f *form) reset() {
 	f.frequency.Set(0)
 }
 
-func (f *form) view() pure.Viewable {
+func (f *form) view() swiftui.Viewable {
 	frequency := f.frequency.Get()
 	frequencyName := "None"
 	if frequency >= 0 && frequency < len(frequencies) {
 		frequencyName = frequencies[frequency]
 	}
-	return pure.List(
-		pure.Section("Account",
-			pure.TextField("Name", f.name.Binding()),
-			pure.SecureField("Password", f.password.Binding()),
+	return swiftui.List(
+		swiftui.Section("Account",
+			swiftui.TextField("Name", f.name.Binding()),
+			swiftui.SecureField("Password", f.password.Binding()),
 		),
-		pure.Section("Notifications",
-			pure.Toggle("Enable notifications", f.notifications.Binding()),
-			pure.Slider("Volume", f.volume.Binding(), 0, 1),
-			pure.Picker("Frequency", f.frequency.Binding(),
-				pure.Text(frequencies[0]).Tag(0),
-				pure.Text(frequencies[1]).Tag(1),
-				pure.Text(frequencies[2]).Tag(2),
+		swiftui.Section("Notifications",
+			swiftui.Toggle("Enable notifications", f.notifications.Binding()),
+			swiftui.Slider("Volume", f.volume.Binding(), 0, 1),
+			swiftui.Picker("Frequency", f.frequency.Binding(),
+				swiftui.Text(frequencies[0]).Tag(0),
+				swiftui.Text(frequencies[1]).Tag(1),
+				swiftui.Text(frequencies[2]).Tag(2),
 			),
 		),
-		pure.Section("Summary",
-			pure.Textf("%s · Notifications: %t · Volume: %.0f%%", f.name.Get(), f.notifications.Get(), 100*f.volume.Get()),
-			pure.Textf("Password: %d characters · Frequency: %s", utf8.RuneCountInString(f.password.Get()), frequencyName),
-			pure.Button("Reset", f.reset),
+		swiftui.Section("Summary",
+			swiftui.Textf("%s · Notifications: %t · Volume: %.0f%%", f.name.Get(), f.notifications.Get(), 100*f.volume.Get()),
+			swiftui.Textf("Password: %d characters · Frequency: %s", utf8.RuneCountInString(f.password.Get()), frequencyName),
+			swiftui.Button("Reset", f.reset),
 		),
 	).FrameSize(formWidth, formHeight)
 }
 
 func main() {
-	runtime.LockOSThread()
-	f := newForm()
-	if err := pure.RunWindow("Profile Controls", formWidth, formHeight, f.view); err != nil {
-		log.Fatal(err)
-	}
+	swiftui.Main(func() {
+		f := newForm()
+		if err := swiftui.Run(swiftui.App{
+			StandardMenus: true,
+			Windows: []swiftui.WindowConfig{{
+				Title:  "Profile Controls",
+				Width:  formWidth,
+				Height: formHeight,
+				Render: f.view,
+			}},
+		}); err != nil {
+			log.Fatal(err)
+		}
+	})
 }

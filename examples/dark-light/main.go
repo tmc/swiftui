@@ -9,29 +9,43 @@ import (
 	"github.com/tmc/swiftui"
 )
 
+const (
+	darkLightWidth  = 520
+	darkLightHeight = 620
+)
+
 func main() {
 	darkMode := swiftui.NewState(false)
 	swiftui.Main(func() {
 		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
 			Title:  "Dark & Light Styles",
-			Width:  520,
-			Height: 620,
+			Width:  darkLightWidth,
+			Height: darkLightHeight,
 			Render: func() swiftui.Viewable {
-				return swiftui.ScrollView(
-					swiftui.VStack(
-						swiftui.Text("Theme Showcase").
-							Font(swiftui.FontLargeTitle).
-							FontWeight(swiftui.WeightBold),
-						swiftui.Toggle("Dark palette", darkMode.Binding()),
-						swiftui.Divider(),
-						swiftui.If(darkMode.Get(), darkPalette(), lightPalette()),
-					).Spacing(16).Padding(24),
-				)
+				return darkLightView(darkMode)
 			},
 		}}}); err != nil {
 			log.Fatal(err)
 		}
 	})
+}
+
+func darkLightView(darkMode *swiftui.State[bool]) swiftui.View {
+	isDark := darkMode.Get()
+	scheme := swiftui.ColorSchemeLight
+	if isDark {
+		scheme = swiftui.ColorSchemeDark
+	}
+	return swiftui.ScrollView(
+		swiftui.VStack(
+			swiftui.Text("Theme Showcase").
+				Font(swiftui.FontLargeTitle).
+				FontWeight(swiftui.WeightBold),
+			swiftui.Toggle("Dark palette", darkMode.Binding()),
+			swiftui.Divider(),
+			swiftui.If(isDark, darkPalette(), lightPalette()),
+		).Spacing(16).Padding(24),
+	).BackgroundStyle(swiftui.BackgroundWindow).ColorScheme(scheme)
 }
 
 func lightPalette() swiftui.View {
@@ -47,8 +61,8 @@ func lightPalette() swiftui.View {
 				styledRow("quaternary", "Quaternary — minimal"),
 			).Spacing(8).View,
 		).BackgroundStyle(swiftui.BackgroundRegularMaterial),
-		materialCard("Material Backgrounds", 0.95, 0.95, 0.97),
-		colorCard("Semantic Colors — Light", 0.96, 0.96, 0.98),
+		materialCard("Material Backgrounds"),
+		colorCard("Semantic Colors — Light"),
 	).Spacing(14).View
 }
 
@@ -65,19 +79,15 @@ func darkPalette() swiftui.View {
 				styledRow("quaternary", "Quaternary — minimal"),
 			).Spacing(8).View,
 		).BackgroundStyle(swiftui.BackgroundThinMaterial),
-		materialCard("Material Backgrounds", 0.15, 0.15, 0.18),
-		colorCard("Semantic Colors — Dark", 0.12, 0.12, 0.14),
+		materialCard("Material Backgrounds"),
+		colorCard("Semantic Colors — Dark"),
 	).Spacing(14).View
 }
 
 func applyNamedForeground(v swiftui.View, style string) swiftui.View {
 	switch style {
-	case "secondary":
-		return v.ForegroundStyleNamed("secondary")
-	case "tertiary":
-		return v.ForegroundStyleNamed("tertiary")
-	case "quaternary":
-		return v.ForegroundStyleNamed("tertiary").Opacity(0.6)
+	case "secondary", "tertiary", "quaternary":
+		return v.ForegroundStyleNamed(style)
 	default:
 		return v
 	}
@@ -95,7 +105,7 @@ func styleCard(title string, content swiftui.View) swiftui.View {
 	return swiftui.GroupBox(title, content).FillWidth()
 }
 
-func materialCard(title string, bgR, bgG, bgB float64) swiftui.View {
+func materialCard(title string) swiftui.View {
 	materials := []struct {
 		style swiftui.BackgroundStyle
 		label string
@@ -120,11 +130,11 @@ func materialCard(title string, bgR, bgG, bgB float64) swiftui.View {
 	return swiftui.GroupBox(title,
 		swiftui.VStack(rows...).Spacing(6).Padding(4),
 	).FillWidth().
-		BackgroundColor(swiftui.ColorRGBA(bgR, bgG, bgB, 1.0)).
+		BackgroundStyle(swiftui.BackgroundRegularMaterial).
 		CornerRadius(12)
 }
 
-func colorCard(title string, bgR, bgG, bgB float64) swiftui.View {
+func colorCard(title string) swiftui.View {
 	styles := []struct {
 		name  string
 		label string
@@ -147,6 +157,6 @@ func colorCard(title string, bgR, bgG, bgB float64) swiftui.View {
 	return swiftui.GroupBox(title,
 		swiftui.VStack(rows...).Spacing(6).Padding(4),
 	).FillWidth().
-		BackgroundColor(swiftui.ColorRGBA(bgR, bgG, bgB, 1.0)).
+		BackgroundStyle(swiftui.BackgroundRegularMaterial).
 		CornerRadius(12)
 }

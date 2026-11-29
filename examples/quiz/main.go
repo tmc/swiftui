@@ -7,6 +7,7 @@ package main
 import (
 	"fmt"
 	"log"
+	"math"
 	"sync"
 	"time"
 
@@ -32,39 +33,57 @@ var questions = []question{
 	{text: "How do you make a buffered channel of size 5?", options: [4]string{"make(chan int, 5)", "chan(int, 5)", "new(chan int, 5)", "chan int{5}"}, answer: 0},
 }
 
+type quizApp struct {
+	screen      *swiftui.State[int]
+	questionIdx *swiftui.State[int]
+	score       *swiftui.State[int]
+	selected    *swiftui.State[int]
+	correctMask *swiftui.State[int]
+	total       int
+
+	mu        sync.Mutex
+	answering bool
+}
+
+func newQuizApp() *quizApp {
+	return &quizApp{
+		screen:      swiftui.NewState(0),
+		questionIdx: swiftui.NewState(0),
+		score:       swiftui.NewState(0),
+		selected:    swiftui.NewState(-1),
+		correctMask: swiftui.NewState(0),
+		total:       len(questions),
+	}
+}
+
+func (a *quizApp) root() swiftui.View {
+	return swiftui.AnimatedDynamicViewByValue(a.screen, swiftui.TransitionPush, func(s int) swiftui.View {
+		switch s {
+		case 0:
+			return a.startScreen()
+		case 1:
+			return a.playScreen()
+		default:
+			return a.resultsScreen()
+		}
+	})
+}
+
 func main() {
-	screen := swiftui.NewState(0)
-	questionIdx := swiftui.NewState(0)
-	score := swiftui.NewState(0)
-	selected := swiftui.NewState(-1)
-	correctMask := swiftui.NewState(0)
-	total := len(questions)
-
-	var mu sync.Mutex
-	answering := false
-
+	app := newQuizApp()
 	swiftui.Main(func() {
 		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
 			Title:  "Go Quiz",
 			Width:  500,
 			Height: 650,
-			Root: swiftui.AnimatedDynamicViewByValue(screen, swiftui.TransitionPush, func(s int) swiftui.View {
-				switch s {
-				case 0:
-					return startScreen(screen)
-				case 1:
-					return playScreen(questionIdx, score, selected, screen, correctMask, total, &mu, &answering)
-				default:
-					return resultsScreen(score, correctMask, screen, questionIdx, selected, total, &mu, &answering)
-				}
-			}),
+			Root:   app.root(),
 		}}}); err != nil {
 			log.Fatal(err)
 		}
 	})
 }
 
-func startScreen(screen *swiftui.State[int]) swiftui.View {
+func (a *quizApp) startScreen() swiftui.View {
 	return swiftui.VStack(
 		swiftui.Spacer(),
 		swiftui.ImageSystem("brain.head.profile").
@@ -81,35 +100,31 @@ func startScreen(screen *swiftui.State[int]) swiftui.View {
 			ForegroundStyleNamed("secondary"),
 		swiftui.Spacer(),
 		swiftui.Button("Start Quiz", func() {
-			screen.Set(1)
+			a.screen.Set(1)
 		}).ButtonStyle(swiftui.ButtonStyleBorderedProminent).
-			ControlSize(swiftui.ControlSizeLarge),
+			ControlSize(swiftui.ControlSizeLarge).
+			KeyboardShortcut(swiftui.KeyReturn, swiftui.ModifierNone),
 		swiftui.Spacer(),
 	).Spacing(16).Padding(30)
 }
 
-func playScreen(
-	questionIdx, score, selected, screen, correctMask *swiftui.State[int],
-	total int,
-	mu *sync.Mutex, answering *bool,
-) swiftui.View {
-	return swiftui.DynamicView(questionIdx, func(qi int) swiftui.View {
-		if qi >= total {
-			screen.Set(2)
+func (a *quizApp) playScreen() swiftui.View {
+	return swiftui.DynamicView(a.questionIdx, func(qi int) swiftui.View {
+		if qi < 0 || qi >= a.total {
 			return swiftui.Empty()
 		}
 		q := questions[qi]
-		return swiftui.DynamicView(selected, func(sel int) swiftui.View {
+		return swiftui.DynamicView(a.selected, func(sel int) swiftui.View {
 			answered := sel >= 0
 			return swiftui.VStack(
-				swiftui.ProgressViewValue(float64(qi+1), float64(total)).
+				swiftui.ProgressViewValue(float64(qi+1), float64(a.total)).
 					Tint(swiftui.ColorRGBA(0.3, 0.6, 1.0, 1.0)),
 				swiftui.HStack(
-					swiftui.Textf("Question %d of %d", qi+1, total).
+					swiftui.Textf("Question %d of %d", qi+1, a.total).
 						Font(swiftui.FontCaption).
 						ForegroundStyleNamed("secondary"),
 					swiftui.Spacer(),
-					swiftui.Textf("Score: %d/%d", score.Get(), qi).
+					swiftui.Textf("Score: %d/%d", a.score.Get(), qi).
 						Font(swiftui.FontCaption).
 						FontWeight(swiftui.WeightMedium),
 				),
@@ -118,26 +133,21 @@ func playScreen(
 					FontWeight(swiftui.WeightSemibold).
 					FillWidth(),
 				swiftui.Spacer(),
-				answerButton(q, 0, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, mu, answering),
-				answerButton(q, 1, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, mu, answering),
-				answerButton(q, 2, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, mu, answering),
-				answerButton(q, 3, sel, answered, q.answer, score, selected, questionIdx, correctMask, qi, mu, answering),
+				a.answerButton(q, 0, sel, answered, qi),
+				a.answerButton(q, 1, sel, answered, qi),
+				a.answerButton(q, 2, sel, answered, qi),
+				a.answerButton(q, 3, sel, answered, qi),
 				swiftui.Spacer(),
 			).Spacing(12).Padding(30)
 		})
 	})
 }
 
-func answerButton(
-	q question, idx, sel int, answered bool, correct int,
-	score, selected, questionIdx, correctMask *swiftui.State[int],
-	qi int,
-	mu *sync.Mutex, answering *bool,
-) swiftui.View {
+func (a *quizApp) answerButton(q question, idx, sel int, answered bool, qi int) swiftui.View {
 	label := fmt.Sprintf("  %s  %s", string(rune('A'+idx)), q.options[idx])
 	if answered {
 		switch idx {
-		case correct:
+		case q.answer:
 			label = "  \u2713  " + q.options[idx]
 		case sel:
 			label = "  \u2717  " + q.options[idx]
@@ -145,34 +155,39 @@ func answerButton(
 	}
 
 	btn := swiftui.Button(label, func() {
-		mu.Lock()
-		if *answering {
-			mu.Unlock()
+		a.mu.Lock()
+		if a.answering {
+			a.mu.Unlock()
 			return
 		}
-		*answering = true
-		mu.Unlock()
+		a.answering = true
+		a.mu.Unlock()
 
-		selected.Set(idx)
-		if idx == correct {
-			score.Update(func(v int) int { return v + 1 })
-			correctMask.Update(func(v int) int { return v | (1 << qi) })
+		a.selected.Set(idx)
+		if idx == q.answer {
+			a.score.Update(func(v int) int { return v + 1 })
+			a.correctMask.Update(func(v int) int { return v | (1 << qi) })
 		}
 
 		go func() {
 			time.Sleep(1500 * time.Millisecond)
-			selected.Set(-1)
-			questionIdx.Set(qi + 1)
-			mu.Lock()
-			*answering = false
-			mu.Unlock()
+			a.selected.Set(-1)
+			if qi+1 >= a.total {
+				a.screen.Set(2)
+			} else {
+				a.questionIdx.Set(qi + 1)
+			}
+			a.mu.Lock()
+			a.answering = false
+			a.mu.Unlock()
 		}()
 	}).ButtonStyle(swiftui.ButtonStyleBordered).
 		ControlSize(swiftui.ControlSizeLarge).
 		FillWidth().
-		Disabled(answered)
+		Disabled(answered).
+		KeyboardShortcut(swiftui.KeyChar(rune('1'+idx)), swiftui.ModifierNone)
 
-	if answered && idx == correct {
+	if answered && idx == q.answer {
 		btn = btn.ForegroundStyle(swiftui.ColorRGBA(0.2, 0.75, 0.3, 1.0))
 	} else if answered && idx == sel {
 		btn = btn.ForegroundStyle(swiftui.ColorRGBA(0.9, 0.25, 0.2, 1.0))
@@ -180,19 +195,34 @@ func answerButton(
 	return btn
 }
 
-func resultsScreen(
-	score, correctMask, screen, questionIdx, selected *swiftui.State[int],
-	total int,
-	mu *sync.Mutex, answering *bool,
-) swiftui.View {
-	s := score.Get()
-	pct := float64(s) / float64(total)
-	grade := gradeFor(pct)
-	pctText := fmt.Sprintf("%d%%", int(pct*100))
+func buildScoreRing(pct float64) *swiftui.CanvasState {
+	ops := swiftui.NewCanvasOps()
+	track := swiftui.NewPath().Arc(60, 60, 52, 0, 2*math.Pi, false)
+	ops.Stroke(track, swiftui.RGBA{Red: 0.85, Green: 0.85, Blue: 0.85, Alpha: 0.3}, 8, nil)
+	clamped := min(max(pct, 0), 1)
+	if clamped > 0 {
+		start := -math.Pi / 2
+		end := start + 2*math.Pi*clamped
+		arc := swiftui.NewPath().Arc(60, 60, 52, start, end, false)
+		ops.Stroke(arc, swiftui.RGBA{
+			Red:   scoreColor(pct, 0),
+			Green: scoreColor(pct, 1),
+			Blue:  scoreColor(pct, 2),
+			Alpha: 1.0,
+		}, 8, nil)
+	}
+	return swiftui.NewCanvasState(ops)
+}
 
-	resultRows := make([]swiftui.Viewable, total)
-	mask := correctMask.Get()
-	for i := 0; i < total; i++ {
+func (a *quizApp) resultsScreen() swiftui.View {
+	s := a.score.Get()
+	pct := float64(s) / float64(a.total)
+	grade := gradeFor(pct)
+	pctText := fmt.Sprintf("%d%%", int(math.Round(pct*100)))
+
+	resultRows := make([]swiftui.Viewable, a.total)
+	mask := a.correctMask.Get()
+	for i := range a.total {
 		correct := (mask & (1 << i)) != 0
 		dot := "\u25cf"
 		c := swiftui.ColorRGBA(0.9, 0.25, 0.2, 1.0)
@@ -211,14 +241,13 @@ func resultsScreen(
 		swiftui.VStack(
 			swiftui.Spacer(),
 			swiftui.ZStack(
-				swiftui.Circle().Stroke(swiftui.ColorRGBA(0.85, 0.85, 0.85, 0.3), 8).FrameSize(120, 120),
-				swiftui.Circle().Stroke(sc, 8).FrameSize(120, 120),
+				swiftui.Canvas(buildScoreRing(pct), 120, 120),
 				swiftui.VStack(
 					swiftui.Text(pctText).Font(swiftui.FontTitle).FontWeight(swiftui.WeightBold),
 					swiftui.Text(grade).Font(swiftui.FontLargeTitle).FontWeight(swiftui.WeightHeavy).ForegroundStyle(sc),
 				),
 			),
-			swiftui.Textf("%d out of %d correct", s, total).
+			swiftui.Textf("%d out of %d correct", s, a.total).
 				Font(swiftui.FontTitle2).
 				FontWeight(swiftui.WeightSemibold),
 			swiftui.Divider(),
@@ -226,16 +255,17 @@ func resultsScreen(
 			swiftui.VStack(resultRows...).Spacing(4),
 			swiftui.Spacer(),
 			swiftui.Button("Play Again", func() {
-				score.Set(0)
-				correctMask.Set(0)
-				questionIdx.Set(0)
-				selected.Set(-1)
-				mu.Lock()
-				*answering = false
-				mu.Unlock()
-				screen.Set(0)
+				a.score.Set(0)
+				a.correctMask.Set(0)
+				a.questionIdx.Set(0)
+				a.selected.Set(-1)
+				a.mu.Lock()
+				a.answering = false
+				a.mu.Unlock()
+				a.screen.Set(0)
 			}).ButtonStyle(swiftui.ButtonStyleBorderedProminent).
-				ControlSize(swiftui.ControlSizeLarge),
+				ControlSize(swiftui.ControlSizeLarge).
+				KeyboardShortcut(swiftui.KeyReturn, swiftui.ModifierNone),
 			swiftui.Spacer(),
 		).Spacing(16).Padding(30),
 	).View

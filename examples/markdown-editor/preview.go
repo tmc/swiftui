@@ -1,8 +1,10 @@
+//go:build darwin && arm64
+
 package main
 
 import "strings"
 
-const initialText = "# Welcome\n\nThis is a **markdown** editor.\n\n- Item one\n- Item two\n\n# Another Section\n\nWrite here and press Refresh to preview."
+const initialText = "# Welcome\n\nThis is a **markdown** editor.\n\n- Item one\n- Item two\n\n# Another Section\n\nEdit on the left to see the live preview on the right."
 
 type lineKind uint8
 

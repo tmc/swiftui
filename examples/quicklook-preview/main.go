@@ -1,11 +1,12 @@
-//go:build darwin
+//go:build darwin && arm64
 
-// Command quicklook-preview displays file metadata and a native Quick Look panel.
-// Without a file argument it uses a temporary local text sample.
+// Command quicklook-preview displays file metadata and presents a native
+// Quick Look preview using the quicklook overlay package. Without a file
+// argument it uses a temporary local text sample.
 //
 // Usage:
 //
-//	go run . [file]
+//	CGO_ENABLED=0 go run ./examples/quicklook-preview [file]
 package main
 
 import (
@@ -13,25 +14,27 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 
-	"github.com/ebitengine/purego"
-	"github.com/ebitengine/purego/objc"
-	"github.com/tmc/swiftui/quicklook/native"
+	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/quicklook"
+)
+
+const (
+	windowWidth  = 780
+	windowHeight = 460
 )
 
 type document struct {
 	path, name, kind, size, modified string
 }
 
-// Lock during initialization so AppKit runs on the process's first thread.
-func init() { runtime.LockOSThread() }
-
 func main() {
-	if err := run(os.Args[1:]); err != nil {
-		log.Fatal(err)
-	}
+	ui.Main(func() {
+		if err := run(os.Args[1:]); err != nil {
+			log.Fatal(err)
+		}
+	})
 }
 
 func run(args []string) error {
@@ -40,7 +43,20 @@ func run(args []string) error {
 		return err
 	}
 	defer cleanup()
-	return showDocument(doc)
+
+	previewPath := ui.NewState("")
+	return ui.Run(ui.App{
+		StandardMenus: true,
+		Windows: []ui.WindowConfig{{
+			ID:     "quicklook-preview",
+			Title:  "QuickLook Preview",
+			Width:  windowWidth,
+			Height: windowHeight,
+			Render: func() ui.Viewable {
+				return buildPreviewView(doc, previewPath)
+			},
+		}},
+	})
 }
 
 func openDocument(args []string) (document, func(), error) {
@@ -104,204 +120,60 @@ func fmtBytes(n int64) string {
 	return strconv.FormatFloat(size, 'f', 1, 64) + " GB"
 }
 
-type rect struct{ X, Y, Width, Height float64 }
-type point struct{ X, Y float64 }
-
-func send(id objc.ID, name string, args ...any) objc.ID {
-	return objc.Send[objc.ID](id, objc.RegisterName(name), args...)
+func metadataRow(label, value string) ui.View {
+	return ui.HStack(
+		ui.Text(label).
+			Font(ui.FontSubheadline).
+			ForegroundStyleNamed("secondary").
+			Frame(ui.FrameOptions{Width: 84, Alignment: ui.AlignLeading}),
+		ui.Text(value).
+			Font(ui.FontSubheadline).
+			FontWeight(ui.WeightMedium).
+			LineLimit(1),
+		ui.Spacer(),
+	).Spacing(10).View
 }
 
-func class(name string) objc.ID { return objc.ID(objc.GetClass(name)) }
-
-func stringObject(s string) objc.ID {
-	return send(class("NSString"), "stringWithUTF8String:", s)
-}
-
-type previewSession struct {
-	app, controller, panel objc.ID
-	path, title            string
-	preview                *native.Preview
-	closing                bool
-}
-
-func showDocument(doc document) error {
-	const appKit = "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit"
-	if _, err := purego.Dlopen(appKit, purego.RTLD_NOW|purego.RTLD_GLOBAL); err != nil {
-		return fmt.Errorf("open AppKit: %w", err)
-	}
-	pool := send(class("NSAutoreleasePool"), "new")
-	defer send(pool, "drain")
-	app := send(class("NSApplication"), "sharedApplication")
-	send(app, "setActivationPolicy:", 0)
-	send(app, "finishLaunching")
-
-	window := send(send(class("NSWindow"), "alloc"), "initWithContentRect:styleMask:backing:defer:",
-		rect{Width: 800, Height: 600}, uint(1|2|4), uint(2), false)
-	if window == 0 {
-		return fmt.Errorf("create Quick Look window")
-	}
-	defer send(window, "release")
-	send(window, "setReleasedWhenClosed:", false)
-	send(window, "setTitle:", stringObject("QuickLook Preview"))
-
-	session := &previewSession{app: app, path: doc.path, title: doc.name}
-	controller, err := session.newController(window)
-	if err != nil {
-		return err
-	}
-	defer send(controller, "release")
-	send(window, "setWindowController:", controller)
-	defer send(window, "setWindowController:", objc.ID(0))
-	send(window, "setDelegate:", controller)
-	defer send(window, "setDelegate:", objc.ID(0))
-	defer session.closePanel()
-
-	content := send(window, "contentView")
-	fillWindow(content, controller, doc)
-	send(window, "center")
-	send(controller, "showWindow:", objc.ID(0))
-	send(app, "activateIgnoringOtherApps:", true)
-	var previewErr error
-	if err := onMainQueue(func() {
-		previewErr = session.showPanel()
-		if previewErr != nil {
-			send(window, "close")
-		}
-	}); err != nil {
-		send(window, "close")
-		return err
-	}
-	send(app, "run")
-	return previewErr
-}
-
-// Queue presentation after AppKit starts serving the window responder chain.
-func onMainQueue(fn func()) error {
-	queue, err := purego.Dlsym(purego.RTLD_DEFAULT, "_dispatch_main_q")
-	if err != nil {
-		return err
-	}
-	var dispatch func(uintptr, uintptr, uintptr)
-	purego.RegisterLibFunc(&dispatch, purego.RTLD_DEFAULT, "dispatch_async_f")
-	callback := purego.NewCallback(func(uintptr) { fn() })
-	dispatch(queue, 0, callback)
-	return nil
-}
-
-func (s *previewSession) newController(window objc.ID) (objc.ID, error) {
-	sel := objc.RegisterName
-	typ, err := objc.RegisterClass("TMCQuickLookPreviewWindowController", objc.GetClass("NSWindowController"),
-		nil, nil, []objc.MethodDef{
-			{Cmd: sel("openPreview:"), Fn: func(_ objc.ID, _ objc.SEL, _ objc.ID) {
-				if err := s.showPanel(); err != nil {
-					log.Print(err)
-				}
-			}},
-			{Cmd: sel("windowWillClose:"), Fn: func(_ objc.ID, _ objc.SEL, notice objc.ID) {
-				if send(notice, "object") == s.panel {
-					if err := s.preview.SetActive(false); err != nil {
-						log.Print(err)
-					}
-					return
-				}
-				s.closePanel()
-				send(s.app, "stop:", objc.ID(0))
-				// Wake AppKit's event loop if it is waiting after stop:.
-				event := send(class("NSEvent"), "otherEventWithType:location:modifierFlags:timestamp:windowNumber:context:subtype:data1:data2:",
-					uint(15), point{}, uint(0), float64(0), 0, objc.ID(0), int16(0), 0, 0)
-				if event != 0 {
-					send(s.app, "postEvent:atStart:", event, true)
-				}
-			}},
-		})
-	if err != nil {
-		return 0, fmt.Errorf("register preview window controller: %w", err)
-	}
-	s.controller = send(send(objc.ID(typ), "alloc"), "initWithWindow:", window)
-	if s.controller == 0 {
-		return 0, fmt.Errorf("create preview window controller")
-	}
-	return s.controller, nil
-}
-
-func (s *previewSession) showPanel() error {
-	if s.closing {
-		return fmt.Errorf("quicklook: session is closing")
-	}
-	if s.panel == 0 {
-		const width, height = 800, 540
-		frame := rect{Width: width, Height: height}
-		panel := send(send(class("NSPanel"), "alloc"), "initWithContentRect:styleMask:backing:defer:", frame, uint(1|2|8), uint(2), false)
-		if panel == 0 {
-			return fmt.Errorf("create native Quick Look panel")
-		}
-		preview, err := native.Open(s.path)
-		if err != nil {
-			send(panel, "release")
-			return err
-		}
-		if err := preview.WithNSView(func(view objc.ID) error {
-			send(view, "setFrame:", frame)
-			send(panel, "setContentView:", view)
-			return nil
-		}); err != nil {
-			_ = preview.Close()
-			send(panel, "release")
-			return err
-		}
-		s.panel, s.preview = panel, preview
-		send(panel, "setReleasedWhenClosed:", false)
-		send(panel, "setDelegate:", s.controller)
-		send(panel, "setTitle:", stringObject(s.title))
-		send(panel, "center")
-	} else if err := s.preview.SetActive(true); err != nil {
-		return err
-	}
-	send(s.panel, "makeKeyAndOrderFront:", objc.ID(0))
-	return nil
-}
-
-func (s *previewSession) closePanel() {
-	if s.closing {
-		return
-	}
-	s.closing = true
-	if s.panel != 0 {
-		send(s.panel, "setDelegate:", objc.ID(0))
-		if err := s.preview.Close(); err != nil {
-			log.Print(err)
-		}
-		send(s.panel, "close")
-		send(s.panel, "release")
-		s.preview, s.panel = nil, 0
-	}
-}
-
-func fillWindow(view, controller objc.ID, doc document) {
-	label := func(text string, frame rect, size float64, bold bool) {
-		field := send(class("NSTextField"), "labelWithString:", stringObject(text))
-		font := "systemFontOfSize:"
-		if bold {
-			font = "boldSystemFontOfSize:"
-		}
-		send(field, "setFont:", send(class("NSFont"), font, size))
-		send(field, "setFrame:", frame)
-		send(field, "setLineBreakMode:", int(5)) // NSLineBreakByTruncatingMiddle
-		send(view, "addSubview:", field)
+func buildPreviewView(doc document, previewPath *ui.State[string]) ui.View {
+	active := previewPath.Get() != ""
+	statusText := "Panel closed"
+	if active {
+		statusText = "Previewing " + doc.name
 	}
 
-	label("File Preview", rect{28, 535, 732, 34}, 26, true)
-	label("Selection", rect{28, 458, 238, 25}, 17, true)
-	for i, row := range [][2]string{{"Name", doc.name}, {"Type", doc.kind}, {"Size", doc.size}, {"Modified", doc.modified}} {
-		y := 412 - float64(i)*36
-		label(row[0], rect{28, y, 80, 23}, 13, false)
-		label(row[1], rect{111, y, 175, 23}, 13, true)
-	}
-	label("Preview", rect{321, 458, 450, 25}, 17, true)
-	label(doc.name, rect{321, 374, 450, 35}, 24, true)
-	label(doc.path, rect{321, 344, 450, 24}, 12, false)
-	button := send(class("NSButton"), "buttonWithTitle:target:action:", stringObject("Open Quick Look"),
-		controller, objc.RegisterName("openPreview:"))
-	send(button, "setFrame:", rect{321, 285, 154, 34})
-	send(view, "addSubview:", button)
+	details := ui.GroupBox("Selection",
+		ui.VStack(
+			metadataRow("Name", doc.name),
+			metadataRow("Type", doc.kind),
+			metadataRow("Size", doc.size),
+			metadataRow("Modified", doc.modified),
+		).Alignment(ui.HorizontalLeading).Spacing(10).Padding(8),
+	)
+
+	actions := ui.GroupBox("Preview",
+		ui.VStack(
+			ui.Text(doc.name).Font(ui.FontTitle2).FontWeight(ui.WeightBold).LineLimit(1),
+			ui.Text(doc.path).Font(ui.FontCaption).ForegroundStyleNamed("secondary").LineLimit(2),
+			ui.HStack(
+				ui.Button("Open Quick Look", func() {
+					previewPath.Set(doc.path)
+				}),
+				ui.Button("Dismiss Preview", func() {
+					previewPath.Set("")
+				}).Disabled(!active),
+				ui.CopyButton("Copy Path", doc.path),
+			).Spacing(10),
+			ui.Text(statusText).Font(ui.FontCaption).ForegroundStyleNamed("secondary"),
+		).Alignment(ui.HorizontalLeading).Spacing(12).Padding(8),
+	)
+
+	return ui.VStack(
+		ui.Text("File Preview").Font(ui.FontTitle).FontWeight(ui.WeightBold),
+		ui.HStack(
+			details,
+			actions,
+		).Alignment(ui.VerticalTop).Spacing(16),
+		ui.Spacer(),
+	).Alignment(ui.HorizontalLeading).Spacing(18).Padding(24).
+		Apply(quicklook.PreviewModifier(previewPath.Binding()))
 }

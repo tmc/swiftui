@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"log"
 	"math"
-	"sync"
 
 	"github.com/tmc/swiftui"
 )
@@ -16,130 +15,137 @@ type savedColor struct {
 	r, g, b float64
 }
 
-var (
-	palette   []savedColor
-	paletteMu sync.Mutex
-)
+type colorLabApp struct {
+	colorState *swiftui.State[swiftui.RGBA]
+	palette    *swiftui.State[[]savedColor]
+}
 
-func main() {
-	colorState := swiftui.NewState(swiftui.RGBA{Red: 0.2, Green: 0.5, Blue: 0.8, Alpha: 1.0})
-	paletteVer := swiftui.NewState(0)
+func newColorLabApp() *colorLabApp {
+	return &colorLabApp{
+		colorState: swiftui.NewState(swiftui.RGBA{Red: 0.2, Green: 0.5, Blue: 0.8, Alpha: 1.0}),
+		palette:    swiftui.NewStateFunc([]savedColor(nil), nil),
+	}
+}
 
-	channelBinding := func(get func(swiftui.RGBA) float64, set func(swiftui.RGBA, float64) swiftui.RGBA) swiftui.Binding[float64] {
-		return swiftui.NewBinding(
-			func() float64 { return get(colorState.Get()) },
-			func(v float64) { colorState.Update(func(c swiftui.RGBA) swiftui.RGBA { return set(c, v) }) },
-		)
+func (a *colorLabApp) channelBinding(get func(swiftui.RGBA) float64, set func(swiftui.RGBA, float64) swiftui.RGBA) swiftui.Binding[float64] {
+	return swiftui.NewBinding(
+		func() float64 { return get(a.colorState.Get()) },
+		func(v float64) { a.colorState.Update(func(c swiftui.RGBA) swiftui.RGBA { return set(c, v) }) },
+	)
+}
+
+func (a *colorLabApp) render() swiftui.Viewable {
+	rBind := a.channelBinding(func(c swiftui.RGBA) float64 { return c.Red }, func(c swiftui.RGBA, v float64) swiftui.RGBA { c.Red = v; return c })
+	gBind := a.channelBinding(func(c swiftui.RGBA) float64 { return c.Green }, func(c swiftui.RGBA, v float64) swiftui.RGBA { c.Green = v; return c })
+	bBind := a.channelBinding(func(c swiftui.RGBA) float64 { return c.Blue }, func(c swiftui.RGBA, v float64) swiftui.RGBA { c.Blue = v; return c })
+	aBind := a.channelBinding(func(c swiftui.RGBA) float64 { return c.Alpha }, func(c swiftui.RGBA, v float64) swiftui.RGBA { c.Alpha = v; return c })
+
+	c := a.colorState.Get()
+	r, g, b, alpha := c.Red, c.Green, c.Blue, c.Alpha
+	items := a.palette.Get()
+
+	var paletteView swiftui.View
+	if len(items) == 0 {
+		paletteView = swiftui.Text("No saved colors").ForegroundStyleNamed("secondary").Font(swiftui.FontCaption)
+	} else {
+		var views []swiftui.Viewable
+		for _, sc := range items {
+			views = append(views,
+				swiftui.VStack(
+					swiftui.RoundedRectangle(6).ForegroundStyle(swiftui.ColorRGBA(sc.r, sc.g, sc.b, 1)).FrameSize(32, 32),
+					swiftui.Text(hexString(sc.r, sc.g, sc.b)).Font(swiftui.FontCaption2).ForegroundStyleNamed("secondary"),
+				),
+			)
+		}
+		paletteView = swiftui.ScrollView(swiftui.HStack(views...).Spacing(6)).
+			Axes(swiftui.AxisHorizontal).View
 	}
 
-	rBind := channelBinding(func(c swiftui.RGBA) float64 { return c.Red }, func(c swiftui.RGBA, v float64) swiftui.RGBA { c.Red = v; return c })
-	gBind := channelBinding(func(c swiftui.RGBA) float64 { return c.Green }, func(c swiftui.RGBA, v float64) swiftui.RGBA { c.Green = v; return c })
-	bBind := channelBinding(func(c swiftui.RGBA) float64 { return c.Blue }, func(c swiftui.RGBA, v float64) swiftui.RGBA { c.Blue = v; return c })
-	aBind := channelBinding(func(c swiftui.RGBA) float64 { return c.Alpha }, func(c swiftui.RGBA, v float64) swiftui.RGBA { c.Alpha = v; return c })
+	hex := hexString(r, g, b)
+	cr, cg, cb := 0.9, 0.3, 0.2
+	leftColumn := swiftui.VStack(
+		swiftui.GroupBox("Color Mixer",
+			swiftui.VStack(
+				swiftui.Slider("Red", rBind, 0, 1),
+				swiftui.Slider("Green", gBind, 0, 1),
+				swiftui.Slider("Blue", bBind, 0, 1),
+				swiftui.Slider("Alpha", aBind, 0, 1),
+				swiftui.ColorPicker("Pick Color", a.colorState.Binding(), true),
+			).Spacing(8).Padding(4),
+		),
+		swiftui.GroupBox("Preview",
+			swiftui.VStack(
+				swiftui.RoundedRectangle(16).
+					ForegroundStyle(swiftui.ColorRGBA(r, g, b, alpha)).
+					FrameSize(200, 200).
+					Overlay(swiftui.RoundedRectangle(16).Stroke(swiftui.ColorRGBA(0.5, 0.5, 0.5, 0.3), 1)),
+				swiftui.HStack(
+					swiftui.Text(hex).
+						Font(swiftui.SystemFont(16)).
+						FontWeight(swiftui.WeightMedium).
+						Monospaced(true).
+						ForegroundStyleNamed("secondary"),
+					swiftui.CopyButton("Copy Hex", hex).ControlSize(swiftui.ControlSizeSmall),
+				).Spacing(8),
+			).Spacing(8).Padding(4),
+		),
+	).Spacing(12).FillWidth()
 
+	rightColumn := swiftui.VStack(
+		swiftui.GroupBox("Related Colors",
+			swiftui.VStack(
+				colorRow("Complementary", []savedColor{{1 - r, 1 - g, 1 - b}}),
+				colorRow("Analogous", analogous(r, g, b)),
+				colorRow("Triadic", triadic(r, g, b)),
+			).Spacing(10),
+		),
+		swiftui.GroupBox("Palette",
+			swiftui.VStack(
+				swiftui.Button("Save to Palette", func() {
+					cur := a.colorState.Get()
+					a.palette.Update(func(prev []savedColor) []savedColor {
+						next := append([]savedColor(nil), prev...)
+						return append(next, savedColor{cur.Red, cur.Green, cur.Blue})
+					})
+				}).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
+				paletteView,
+			).Spacing(8).Padding(4),
+		),
+		swiftui.GroupBox("Contrast Checker",
+			swiftui.VStack(
+				contrastSample("On Color", r, g, b, contrastText(r, g, b), contrastText(r, g, b), contrastText(r, g, b)),
+				contrastSample("On White", 1, 1, 1, r, g, b),
+				contrastSample("On Black", 0, 0, 0, r, g, b),
+			).Spacing(6),
+		),
+		swiftui.GroupBox("Blend Modes",
+			swiftui.VStack(
+				swiftui.HStack(
+					blendSwatch("Current", r, g, b),
+					blendSwatch("Compare", cr, cg, cb),
+				).Spacing(8),
+				swiftui.HStack(
+					blendSwatch("Multiply", r*cr, g*cg, b*cb),
+					blendSwatch("Screen", screen(r, cr), screen(g, cg), screen(b, cb)),
+					blendSwatch("Overlay", overlay(r, cr), overlay(g, cg), overlay(b, cb)),
+				).Spacing(8),
+			).Spacing(6),
+		),
+	).Spacing(12).FillWidth()
+
+	return swiftui.ScrollView(
+		swiftui.HStack(leftColumn, rightColumn).Spacing(16).Padding(20),
+	)
+}
+
+func main() {
+	app := newColorLabApp()
 	swiftui.Main(func() {
 		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
 			Title:  "Color Laboratory",
 			Width:  800,
 			Height: 600,
-			Render: func() swiftui.Viewable {
-				c := colorState.Get()
-				r, g, b, a := c.Red, c.Green, c.Blue, c.Alpha
-				_ = paletteVer.Get()
-
-				paletteMu.Lock()
-				items := make([]savedColor, len(palette))
-				copy(items, palette)
-				paletteMu.Unlock()
-
-				var paletteView swiftui.View
-				if len(items) == 0 {
-					paletteView = swiftui.Text("No saved colors").ForegroundStyleNamed("secondary").Font(swiftui.FontCaption)
-				} else {
-					var views []swiftui.Viewable
-					for _, sc := range items {
-						views = append(views,
-							swiftui.VStack(
-								swiftui.RoundedRectangle(6).ForegroundStyle(swiftui.ColorRGBA(sc.r, sc.g, sc.b, 1)).FrameSize(32, 32),
-								swiftui.Text(hexString(sc.r, sc.g, sc.b)).Font(swiftui.FontCaption2).ForegroundStyleNamed("secondary"),
-							),
-						)
-					}
-					paletteView = swiftui.ScrollView(swiftui.HStack(views...).Spacing(6)).View
-				}
-
-				cr, cg, cb := 0.9, 0.3, 0.2
-				leftColumn := swiftui.VStack(
-					swiftui.GroupBox("Color Mixer",
-						swiftui.VStack(
-							swiftui.Slider("Red", rBind, 0, 1),
-							swiftui.Slider("Green", gBind, 0, 1),
-							swiftui.Slider("Blue", bBind, 0, 1),
-							swiftui.Slider("Alpha", aBind, 0, 1),
-							swiftui.ColorPicker("Pick Color", colorState.Binding(), true),
-						).Spacing(8).Padding(4),
-					),
-					swiftui.GroupBox("Preview",
-						swiftui.VStack(
-							swiftui.RoundedRectangle(16).
-								ForegroundStyle(swiftui.ColorRGBA(r, g, b, a)).
-								FrameSize(200, 200).
-								Border(swiftui.ColorRGBA(0.5, 0.5, 0.5, 0.3), 1),
-							swiftui.Text(hexString(r, g, b)).
-								Font(swiftui.SystemFont(16)).
-								FontWeight(swiftui.WeightMedium).
-								Monospaced(true).
-								ForegroundStyleNamed("secondary"),
-						).Spacing(8).Padding(4),
-					),
-				).Spacing(12).FillWidth()
-
-				rightColumn := swiftui.VStack(
-					swiftui.GroupBox("Related Colors",
-						swiftui.VStack(
-							colorRow("Complementary", []savedColor{{1 - r, 1 - g, 1 - b}}),
-							colorRow("Analogous", analogous(r, g, b)),
-							colorRow("Triadic", triadic(r, g, b)),
-						).Spacing(10),
-					),
-					swiftui.GroupBox("Palette",
-						swiftui.VStack(
-							swiftui.Button("Save to Palette", func() {
-								cur := colorState.Get()
-								paletteMu.Lock()
-								palette = append(palette, savedColor{cur.Red, cur.Green, cur.Blue})
-								paletteMu.Unlock()
-								paletteVer.Update(func(v int) int { return v + 1 })
-							}).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
-							paletteView,
-						).Spacing(8).Padding(4),
-					),
-					swiftui.GroupBox("Contrast Checker",
-						swiftui.VStack(
-							contrastSample("On Color", r, g, b, contrastText(r, g, b), contrastText(r, g, b), contrastText(r, g, b)),
-							contrastSample("On White", 1, 1, 1, r, g, b),
-							contrastSample("On Black", 0, 0, 0, r, g, b),
-						).Spacing(6),
-					),
-					swiftui.GroupBox("Blend Modes",
-						swiftui.VStack(
-							swiftui.HStack(
-								blendSwatch("Current", r, g, b),
-								blendSwatch("Compare", cr, cg, cb),
-							).Spacing(8),
-							swiftui.HStack(
-								blendSwatch("Multiply", r*cr, g*cg, b*cb),
-								blendSwatch("Screen", screen(r, cr), screen(g, cg), screen(b, cb)),
-								blendSwatch("Overlay", overlay(r, cr), overlay(g, cg), overlay(b, cb)),
-							).Spacing(8),
-						).Spacing(6),
-					),
-				).Spacing(12).FillWidth()
-
-				return swiftui.ScrollView(
-					swiftui.HStack(leftColumn, rightColumn).Spacing(16).Padding(20),
-				)
-			},
+			Render: app.render,
 		}}}); err != nil {
 			log.Fatal(err)
 		}
@@ -192,7 +198,13 @@ func contrastSample(label string, bgR, bgG, bgB, fgR, fgG, fgB float64) swiftui.
 	cl := contrastLabel([3]float64{fgR, fgG, fgB}, [3]float64{bgR, bgG, bgB})
 	cr, cg, cb, ca := contrastColor(cl)
 	return swiftui.HStack(
-		swiftui.RoundedRectangle(6).ForegroundStyle(swiftui.ColorRGBA(bgR, bgG, bgB, 1)).FrameSize(80, 30),
+		swiftui.ZStack(
+			swiftui.RoundedRectangle(6).ForegroundStyle(swiftui.ColorRGBA(bgR, bgG, bgB, 1)).FrameSize(80, 30),
+			swiftui.Text("Aa").
+				Font(swiftui.FontBody).
+				FontWeight(swiftui.WeightBold).
+				ForegroundStyle(swiftui.ColorRGBA(fgR, fgG, fgB, 1)),
+		),
 		swiftui.Textf("%s: %s", label, cl).
 			Font(swiftui.FontCaption).
 			FontWeight(swiftui.WeightBold).
@@ -213,19 +225,19 @@ func contrastColor(label string) (float64, float64, float64, float64) {
 }
 
 func rgbToHSL(r, g, b float64) (h, s, l float64) {
-	max := math.Max(r, math.Max(g, b))
-	min := math.Min(r, math.Min(g, b))
-	l = (max + min) / 2
-	if max == min {
+	maxC := math.Max(r, math.Max(g, b))
+	minC := math.Min(r, math.Min(g, b))
+	l = (maxC + minC) / 2
+	if maxC == minC {
 		return 0, 0, l
 	}
-	d := max - min
+	d := maxC - minC
 	if l > 0.5 {
-		s = d / (2 - max - min)
+		s = d / (2 - maxC - minC)
 	} else {
-		s = d / (max + min)
+		s = d / (maxC + minC)
 	}
-	switch max {
+	switch maxC {
 	case r:
 		h = (g - b) / d
 		if g < b {

@@ -18,92 +18,119 @@ import (
 
 const maxHistory = 10
 
-var (
+type dashboardApp struct {
 	mu          sync.Mutex
 	heapHistory []float64
 	ballast     [][]byte
 	chartTicks  atomic.Int64
 
-	autoRefreshState *swiftui.State[bool]
-	refreshRateState *swiftui.State[float64]
-)
+	goroutines   *swiftui.State[int]
+	heapMB       *swiftui.State[int]
+	sysMB        *swiftui.State[int]
+	numGC        *swiftui.State[int]
+	chartVersion *swiftui.State[int]
+	memStats     *swiftui.State[runtime.MemStats]
 
-func main() {
-	goroutines := swiftui.NewState(runtime.NumGoroutine())
-	heapMB := swiftui.NewState(0)
-	sysMB := swiftui.NewState(0)
-	numGC := swiftui.NewState(0)
-	chartVersion := swiftui.NewState(0)
+	spawnCount  *swiftui.State[int]
+	autoRefresh *swiftui.State[bool]
+	refreshRate *swiftui.State[float64]
+	lastUpdate  *swiftui.State[int]
+}
 
-	spawnCount := swiftui.NewState(10)
-	autoRefreshState = swiftui.NewState(true)
-	refreshRateState = swiftui.NewState(2.0)
-	lastUpdate := swiftui.NewState(0)
+func newDashboardApp() *dashboardApp {
+	app := &dashboardApp{
+		goroutines:   swiftui.NewState(runtime.NumGoroutine()),
+		heapMB:       swiftui.NewState(0),
+		sysMB:        swiftui.NewState(0),
+		numGC:        swiftui.NewState(0),
+		chartVersion: swiftui.NewState(0),
+		memStats:     swiftui.NewStateFunc(runtime.MemStats{}, nil),
+		spawnCount:   swiftui.NewState(10),
+		autoRefresh:  swiftui.NewState(true),
+		refreshRate:  swiftui.NewState(2.0),
+		lastUpdate:   swiftui.NewState(0),
+	}
+	app.sample()
+	return app
+}
 
-	var ms runtime.MemStats
-	runtime.ReadMemStats(&ms)
-	heap := float64(ms.HeapAlloc) / (1 << 20)
-	heapMB.Set(int(heap))
-	sysMB.Set(int(ms.Sys / (1 << 20)))
-	numGC.Set(int(ms.NumGC))
-	mu.Lock()
-	heapHistory = append(heapHistory, heap)
-	mu.Unlock()
-	lastUpdate.Set(int(time.Now().Unix()))
+func (a *dashboardApp) sample() {
+	var m runtime.MemStats
+	runtime.ReadMemStats(&m)
+	h := float64(m.HeapAlloc) / (1 << 20)
 
+	a.goroutines.Set(runtime.NumGoroutine())
+	a.heapMB.Set(int(h))
+	a.sysMB.Set(int(m.Sys / (1 << 20)))
+	a.numGC.Set(int(m.NumGC))
+	a.memStats.Set(m)
+	a.lastUpdate.Set(int(time.Now().Unix()))
+
+	a.mu.Lock()
+	a.heapHistory = append(a.heapHistory, h)
+	if len(a.heapHistory) > maxHistory {
+		a.heapHistory = a.heapHistory[len(a.heapHistory)-maxHistory:]
+	}
+	a.mu.Unlock()
+	a.chartVersion.Set(int(a.chartTicks.Add(1)))
+}
+
+func (a *dashboardApp) startSampler() func() {
+	stop := make(chan struct{})
 	go func() {
 		for {
-			rate := refreshRateState.Get()
-			if autoRefreshState.Get() {
-				var m runtime.MemStats
-				runtime.ReadMemStats(&m)
-				h := float64(m.HeapAlloc) / (1 << 20)
-
-				goroutines.Set(runtime.NumGoroutine())
-				heapMB.Set(int(h))
-				sysMB.Set(int(m.Sys / (1 << 20)))
-				numGC.Set(int(m.NumGC))
-				lastUpdate.Set(int(time.Now().Unix()))
-
-				mu.Lock()
-				heapHistory = append(heapHistory, h)
-				if len(heapHistory) > maxHistory {
-					heapHistory = heapHistory[len(heapHistory)-maxHistory:]
+			rate := max(a.refreshRate.Get(), 0.25)
+			timer := time.NewTimer(time.Duration(rate*1000) * time.Millisecond)
+			select {
+			case <-stop:
+				timer.Stop()
+				return
+			case <-timer.C:
+				if a.autoRefresh.Get() {
+					a.sample()
 				}
-				mu.Unlock()
-				chartVersion.Set(int(chartTicks.Add(1)))
 			}
-			time.Sleep(time.Duration(rate*1000) * time.Millisecond)
 		}
 	}()
+	return func() { close(stop) }
+}
+
+func (a *dashboardApp) root() swiftui.View {
+	return swiftui.TabView(
+		a.overviewTab(),
+		a.detailsTab(),
+		a.controlsTab(),
+	)
+}
+
+func main() {
+	app := newDashboardApp()
+	stop := app.startSampler()
+	defer stop()
 
 	swiftui.Main(func() {
 		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
 			Title:  "Dashboard",
 			Width:  750,
 			Height: 650,
-			Root: swiftui.TabView(
-				overviewTab(goroutines, heapMB, sysMB, numGC, chartVersion, autoRefreshState, lastUpdate),
-				detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate),
-				controlsTab(spawnCount, autoRefreshState, refreshRateState, goroutines, heapMB, sysMB, numGC, chartVersion),
-			),
+			Root:   app.root(),
 		}}}); err != nil {
 			log.Fatal(err)
 		}
 	})
 }
 
-func overviewTab(goroutines, heapMB, sysMB, numGC, chartVersion *swiftui.State[int], autoRefresh *swiftui.State[bool], lastUpdate *swiftui.State[int]) swiftui.View {
+func (a *dashboardApp) overviewTab() swiftui.View {
 	return swiftui.ScrollView(
 		swiftui.VStack(
 			swiftui.HStack(
 				swiftui.Text("Dashboard").Font(swiftui.FontTitle).FontWeight(swiftui.WeightBold),
 				swiftui.Spacer(),
-				swiftui.DynamicView(autoRefresh, func(active bool) swiftui.View {
+				swiftui.DynamicView(a.autoRefresh, func(active bool) swiftui.View {
 					if active {
 						return swiftui.HStack(
 							swiftui.ProgressView().ControlSize(swiftui.ControlSizeSmall),
-							swiftui.DynamicView(lastUpdate, func(ts int) swiftui.View {
+							swiftui.DynamicView(a.lastUpdate, func(ts int) swiftui.View {
 								return swiftui.Text(time.Unix(int64(ts), 0).Format("15:04:05")).
 									Font(swiftui.FontCaption).
 									ForegroundStyleNamed("secondary").
@@ -115,27 +142,23 @@ func overviewTab(goroutines, heapMB, sysMB, numGC, chartVersion *swiftui.State[i
 				}),
 			),
 			swiftui.HStack(
-				metricCard("bolt.fill", "Goroutines", goroutines, 0.35, 0.65, 1.0),
-				metricCard("memorychip.fill", "Heap MB", heapMB, 0.9, 0.5, 0.2),
-				metricCard("cpu", "Sys MB", sysMB, 0.3, 0.7, 1.0),
-				metricCard("arrow.triangle.2.circlepath", "GC Cycles", numGC, 0.3, 0.8, 0.4),
+				metricCard("bolt.fill", "Goroutines", a.goroutines, 0.35, 0.65, 1.0),
+				metricCard("memorychip.fill", "Heap MB", a.heapMB, 0.9, 0.5, 0.2),
+				metricCard("cpu", "Sys MB", a.sysMB, 0.3, 0.7, 1.0),
+				metricCard("arrow.triangle.2.circlepath", "GC Cycles", a.numGC, 0.3, 0.8, 0.4),
 			).Spacing(12),
 			swiftui.GroupBox("Heap History (last 10 readings)",
-				swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
-					return heapChart(125)
+				swiftui.DynamicView(a.chartVersion, func(_ int) swiftui.View {
+					return a.heapChart(125)
 				}),
 			).FillWidth(),
 			swiftui.HStack(
 				swiftui.GroupBox("Runtime Signals",
-					swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
-						return runtimeSignalsPanel(goroutines.Get(), heapMB.Get(), sysMB.Get(), numGC.Get())
+					swiftui.DynamicView(a.chartVersion, func(_ int) swiftui.View {
+						return runtimeSignalsPanel(a.goroutines.Get(), a.heapMB.Get(), a.sysMB.Get(), a.numGC.Get())
 					}),
 				).FillWidth(),
-				swiftui.GroupBox("Session",
-					swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
-						return sessionPanel(autoRefresh.Get(), lastUpdate.Get())
-					}),
-				).FillWidth(),
+				swiftui.GroupBox("Session", a.sessionPanel()).FillWidth(),
 			).Spacing(12),
 		).Spacing(16).Padding(24),
 	).TabItem("Overview", "gauge.with.dots.needle.33percent")
@@ -187,23 +210,28 @@ func signalRow(label, icon, value string, ratio, r, g, b float64) swiftui.View {
 	).Spacing(6).View
 }
 
-func sessionPanel(autoRefresh bool, lastUpdate int) swiftui.View {
-	modeLabel, modeIcon := "Paused", "pause.circle.fill"
-	modeColor := [3]float64{0.9, 0.5, 0.2}
-	if autoRefresh {
-		modeLabel, modeIcon = "Automatic", "play.circle.fill"
-		modeColor = [3]float64{0.3, 0.8, 0.4}
-	}
-	lastSample := "Waiting for sample"
-	if lastUpdate > 0 {
-		lastSample = time.Unix(int64(lastUpdate), 0).Format("15:04:05")
-	}
-	trend, tr, tg, tb := heapTrend()
+func (a *dashboardApp) sessionPanel() swiftui.View {
 	return swiftui.VStack(
-		noteRow("clock.arrow.circlepath", "Cadence", fmt.Sprintf("Every %.1fs", refreshRateState.Get()), 0.35, 0.65, 1.0),
-		noteRow(modeIcon, "Mode", modeLabel, modeColor[0], modeColor[1], modeColor[2]),
-		noteRow("clock", "Last Sample", lastSample, 0.6, 0.6, 0.75),
-		noteRow("chart.line.uptrend.xyaxis", "Trend", trend, tr, tg, tb),
+		swiftui.DynamicView(a.refreshRate, func(rate float64) swiftui.View {
+			return noteRow("clock.arrow.circlepath", "Cadence", fmt.Sprintf("Every %.1fs", rate), 0.35, 0.65, 1.0)
+		}),
+		swiftui.DynamicView(a.autoRefresh, func(active bool) swiftui.View {
+			if active {
+				return noteRow("play.circle.fill", "Mode", "Automatic", 0.3, 0.8, 0.4)
+			}
+			return noteRow("pause.circle.fill", "Mode", "Paused", 0.9, 0.5, 0.2)
+		}),
+		swiftui.DynamicView(a.lastUpdate, func(ts int) swiftui.View {
+			lastSample := "Waiting for sample"
+			if ts > 0 {
+				lastSample = time.Unix(int64(ts), 0).Format("15:04:05")
+			}
+			return noteRow("clock", "Last Sample", lastSample, 0.6, 0.6, 0.75)
+		}),
+		swiftui.DynamicView(a.chartVersion, func(_ int) swiftui.View {
+			trend, tr, tg, tb := a.heapTrend()
+			return noteRow("chart.line.uptrend.xyaxis", "Trend", trend, tr, tg, tb)
+		}),
 	).Spacing(8).Padding(8)
 }
 
@@ -216,11 +244,11 @@ func noteRow(icon, label, value string, r, g, b float64) swiftui.View {
 	).View
 }
 
-func heapTrend() (string, float64, float64, float64) {
-	mu.Lock()
-	history := make([]float64, len(heapHistory))
-	copy(history, heapHistory)
-	mu.Unlock()
+func (a *dashboardApp) heapTrend() (string, float64, float64, float64) {
+	a.mu.Lock()
+	history := make([]float64, len(a.heapHistory))
+	copy(history, a.heapHistory)
+	a.mu.Unlock()
 	if len(history) < 2 {
 		return "Collecting window", 0.6, 0.6, 0.75
 	}
@@ -244,11 +272,11 @@ func clamp(v float64) float64 {
 	return v
 }
 
-func heapChart(maxHeight float64) swiftui.View {
-	mu.Lock()
-	history := make([]float64, len(heapHistory))
-	copy(history, heapHistory)
-	mu.Unlock()
+func (a *dashboardApp) heapChart(maxHeight float64) swiftui.View {
+	a.mu.Lock()
+	history := make([]float64, len(a.heapHistory))
+	copy(history, a.heapHistory)
+	a.mu.Unlock()
 	if len(history) == 0 {
 		return swiftui.Text("No data yet").ForegroundStyleNamed("secondary").Padding(20)
 	}
@@ -274,14 +302,14 @@ func heapChart(maxHeight float64) swiftui.View {
 	return swiftui.HStack(columns...).Spacing(4).FillWidth().Padding(12)
 }
 
-func detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate *swiftui.State[int]) swiftui.View {
+func (a *dashboardApp) detailsTab() swiftui.View {
 	return swiftui.ScrollView(
 		swiftui.VStack(
 			swiftui.VStack(
 				swiftui.HStack(
 					swiftui.Text("Runtime Details").Font(swiftui.FontTitle2).FontWeight(swiftui.WeightBold),
 					swiftui.Spacer(),
-					swiftui.DynamicView(lastUpdate, func(ts int) swiftui.View {
+					swiftui.DynamicView(a.lastUpdate, func(ts int) swiftui.View {
 						return swiftui.Text("Updated " + time.Unix(int64(ts), 0).Format("15:04:05")).
 							Font(swiftui.FontCaption).ForegroundStyleNamed("secondary").MonospacedDigit()
 					}),
@@ -294,27 +322,27 @@ func detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate *swif
 			).Spacing(4),
 			swiftui.HStack(
 				swiftui.GroupBox("Runtime Snapshot",
-					swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
-						return swiftui.VStack(
-							infoRow("Version", runtime.Version()),
-							infoRow("OS / Arch", runtime.GOOS+"/"+runtime.GOARCH),
-							infoRow("CPUs", fmt.Sprintf("%d", runtime.NumCPU())),
-							infoRow("Goroutines", fmt.Sprintf("%d", goroutines.Get())),
-							infoRow("Refresh", fmt.Sprintf("%.1fs", refreshRateState.Get())),
-						).Spacing(10).Padding(10)
-					}),
+					swiftui.VStack(
+						infoRow("Version", runtime.Version()),
+						infoRow("OS / Arch", runtime.GOOS+"/"+runtime.GOARCH),
+						infoRow("CPUs", fmt.Sprintf("%d", runtime.NumCPU())),
+						swiftui.DynamicView(a.goroutines, func(g int) swiftui.View {
+							return infoRow("Goroutines", fmt.Sprintf("%d", g))
+						}),
+						swiftui.DynamicView(a.refreshRate, func(rate float64) swiftui.View {
+							return infoRow("Refresh", fmt.Sprintf("%.1fs", rate))
+						}),
+					).Spacing(10).Padding(10),
 				).FillWidth(),
 				swiftui.GroupBox("Pressure Signals",
-					swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
-						return runtimeSignalsPanel(goroutines.Get(), heapMB.Get(), sysMB.Get(), numGC.Get())
+					swiftui.DynamicView(a.chartVersion, func(_ int) swiftui.View {
+						return runtimeSignalsPanel(a.goroutines.Get(), a.heapMB.Get(), a.sysMB.Get(), a.numGC.Get())
 					}),
 				).FillWidth(),
 			).Spacing(12),
 			swiftui.HStack(
 				swiftui.GroupBox("Memory Layout",
-					swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
-						var ms runtime.MemStats
-						runtime.ReadMemStats(&ms)
+					swiftui.DynamicView(a.memStats, func(ms runtime.MemStats) swiftui.View {
 						return swiftui.VStack(
 							infoRow("Heap Alloc", fmtBytes(ms.HeapAlloc)),
 							infoRow("Heap Sys", fmtBytes(ms.HeapSys)),
@@ -326,14 +354,12 @@ func detailsTab(goroutines, heapMB, sysMB, numGC, chartVersion, lastUpdate *swif
 					}),
 				).FillWidth(),
 				swiftui.GroupBox("Garbage Collection",
-					swiftui.DynamicView(chartVersion, func(_ int) swiftui.View {
-						var ms runtime.MemStats
-						runtime.ReadMemStats(&ms)
+					swiftui.DynamicView(a.memStats, func(ms runtime.MemStats) swiftui.View {
 						lastGC := "N/A"
 						if ms.LastGC > 0 {
 							lastGC = time.Unix(0, int64(ms.LastGC)).Format("15:04:05")
 						}
-						trend, _, _, _ := heapTrend()
+						trend, _, _, _ := a.heapTrend()
 						return swiftui.VStack(
 							infoRow("Cycles", fmt.Sprintf("%d", ms.NumGC)),
 							infoRow("Pause Total", fmt.Sprintf("%.2f ms", float64(ms.PauseTotalNs)/1e6)),
@@ -368,7 +394,7 @@ func fmtBytes(b uint64) string {
 	return fmt.Sprintf("%.2f MB", float64(b)/(1<<20))
 }
 
-func controlsTab(spawnCount *swiftui.State[int], autoRefresh *swiftui.State[bool], refreshRate *swiftui.State[float64], goroutines, heapMB, sysMB, numGC, chartVersion *swiftui.State[int]) swiftui.View {
+func (a *dashboardApp) controlsTab() swiftui.View {
 	return swiftui.ScrollView(
 		swiftui.VStack(
 			swiftui.VStack(
@@ -383,57 +409,70 @@ func controlsTab(spawnCount *swiftui.State[int], autoRefresh *swiftui.State[bool
 				),
 			).Spacing(4),
 			swiftui.HStack(
-				metricCard("bolt.fill", "Goroutines", goroutines, 0.35, 0.65, 1.0),
-				metricCard("memorychip.fill", "Heap MB", heapMB, 0.9, 0.5, 0.2),
-				metricCard("cpu", "Sys MB", sysMB, 0.3, 0.7, 1.0),
-				metricCard("arrow.triangle.2.circlepath", "GC Cycles", numGC, 0.3, 0.8, 0.4),
+				metricCard("bolt.fill", "Goroutines", a.goroutines, 0.35, 0.65, 1.0),
+				metricCard("memorychip.fill", "Heap MB", a.heapMB, 0.9, 0.5, 0.2),
+				metricCard("cpu", "Sys MB", a.sysMB, 0.3, 0.7, 1.0),
+				metricCard("arrow.triangle.2.circlepath", "GC Cycles", a.numGC, 0.3, 0.8, 0.4),
 			).Spacing(12),
 			swiftui.HStack(
 				swiftui.GroupBox("Load Injection",
 					swiftui.VStack(
 						swiftui.Text("Create visible movement in the sampler by forcing collection, allocating heap, or adding temporary workers.").
 							Font(swiftui.FontCaption).ForegroundStyleNamed("secondary"),
-						swiftui.Button("Force GC", func() { runtime.GC() }).
-							ButtonStyle(swiftui.ButtonStyleBorderedProminent).
+						swiftui.Button("Force GC", func() {
+							go func() {
+								runtime.GC()
+								a.sample()
+							}()
+						}).ButtonStyle(swiftui.ButtonStyleBorderedProminent).
 							ControlSize(swiftui.ControlSizeLarge),
 						swiftui.Button("Allocate 10 MB", func() {
-							b := make([]byte, 10<<20)
-							for i := range b {
-								b[i] = byte(i)
-							}
-							mu.Lock()
-							ballast = append(ballast, b)
-							mu.Unlock()
+							go func() {
+								b := make([]byte, 10<<20)
+								for i := range b {
+									b[i] = byte(i)
+								}
+								a.mu.Lock()
+								a.ballast = append(a.ballast, b)
+								a.mu.Unlock()
+								a.sample()
+							}()
 						}).ButtonStyle(swiftui.ButtonStyleBordered),
 						swiftui.Button("Release Ballast", func() {
-							mu.Lock()
-							ballast = nil
-							mu.Unlock()
-							runtime.GC()
+							go func() {
+								a.mu.Lock()
+								a.ballast = nil
+								a.mu.Unlock()
+								runtime.GC()
+								a.sample()
+							}()
 						}).ButtonStyle(swiftui.ButtonStyleBordered),
-						swiftui.Stepper("Spawn Count", spawnCount.Binding(), 1, 100),
+						swiftui.Stepper("Spawn Count", a.spawnCount.Binding(), 1, 100),
 						swiftui.Button("Spawn Goroutines", func() {
-							for range spawnCount.Get() {
+							for range a.spawnCount.Get() {
 								go func() { time.Sleep(30 * time.Second) }()
 							}
+							go a.sample()
 						}).ButtonStyle(swiftui.ButtonStyleBordered),
 					).Spacing(12).Padding(10),
 				).FillWidth(),
 				swiftui.GroupBox("Refresh Loop",
 					swiftui.VStack(
-						swiftui.Toggle("Auto-Refresh", autoRefresh.Binding()),
-						swiftui.Slider("Refresh Rate (s)", refreshRate.Binding(), 0.5, 5.0),
-						swiftui.DynamicView(autoRefresh, func(active bool) swiftui.View {
-							mode := "Paused"
-							if active {
-								mode = "Running"
-							}
-							return swiftui.VStack(
-								infoRow("Mode", mode),
-								infoRow("Cadence", fmt.Sprintf("%.1fs", refreshRate.Get())),
-								infoRow("Recommended Flow", "Force load, then inspect Overview"),
-							).Spacing(10).Padding(10)
-						}),
+						swiftui.Toggle("Auto-Refresh", a.autoRefresh.Binding()),
+						swiftui.Slider("Refresh Rate (s)", a.refreshRate.Binding(), 0.5, 5.0),
+						swiftui.VStack(
+							swiftui.DynamicView(a.autoRefresh, func(active bool) swiftui.View {
+								mode := "Paused"
+								if active {
+									mode = "Running"
+								}
+								return infoRow("Mode", mode)
+							}),
+							swiftui.DynamicView(a.refreshRate, func(rate float64) swiftui.View {
+								return infoRow("Cadence", fmt.Sprintf("%.1fs", rate))
+							}),
+							infoRow("Recommended Flow", "Force load, then inspect Overview"),
+						).Spacing(10).Padding(10),
 					).Spacing(12).Padding(10),
 				).FillWidth(),
 			).Spacing(12),

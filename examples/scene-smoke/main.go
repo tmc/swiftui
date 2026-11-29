@@ -9,11 +9,10 @@
 // after the window that prompted it is gone, and whether reopening a window
 // focuses the existing one instead of stacking duplicates.
 //
-// Checks that need a real click are listed on stdout and tallied live, so
-// run the smoke test from this example's Go 1.27 module:
+// Usage:
 //
-//	cd examples/scene-smoke
-//	go run .
+//	CGO_ENABLED=0 go run ./examples/scene-smoke
+//	CGO_ENABLED=0 go run ./examples/scene-smoke -auto
 //
 // Pass -auto to run only the unattended checks and exit non-zero on failure.
 package main
@@ -22,11 +21,10 @@ import (
 	"flag"
 	"fmt"
 	"os"
-	"runtime"
 	"sync/atomic"
-)
 
-func init() { runtime.LockOSThread() }
+	ui "github.com/tmc/swiftui"
+)
 
 var (
 	actionFired    atomic.Int64 // menu actions that reached Go
@@ -34,26 +32,57 @@ var (
 	afterTeardown  atomic.Int64 // callbacks fired once windows were dismissed
 	aboutOpened    atomic.Int64 // OpenWindow("about") calls that returned nil
 	windowsGone    atomic.Bool
+	failed         atomic.Bool
 )
 
 func main() {
 	auto := flag.Bool("auto", false, "run only unattended checks, then exit")
 	flag.Parse()
 
-	app := sceneApp{
-		Windows: []sceneWindow{{
+	ui.Main(func() {
+		app := buildSceneApp()
+
+		// OpenWindow before Run returns ErrAppNotRunning without touching AppKit.
+		if err := checkPreRunOpenWindow(); err != nil {
+			fail("%v", err)
+		} else {
+			report("OpenWindow before Run refused: %v", ui.ErrAppNotRunning)
+		}
+
+		if *auto {
+			summary()
+			return
+		}
+		fmt.Print(checklist)
+
+		if err := runSceneApp(app); err != nil {
+			fmt.Fprintln(os.Stderr, "run:", err)
+			os.Exit(1)
+		}
+	})
+}
+
+func checkPreRunOpenWindow() error {
+	if err := ui.OpenWindow("about"); err != ui.ErrAppNotRunning {
+		return fmt.Errorf("OpenWindow before Run returned %v, want ErrAppNotRunning", err)
+	}
+	return nil
+}
+
+func buildSceneApp() ui.App {
+	return ui.App{
+		Windows: []ui.WindowConfig{{
 			ID:     "main",
 			Title:  "Scene Smoke",
 			Width:  520,
 			Height: 320,
-			Root: sceneVStackSpaced(14,
-				sceneText("Scene smoke harness").Font(sceneTitleFont),
-				sceneText("Work through the checklist printed on stdout."),
-				sceneButton("Run window checks", windowChecks),
-			).Padding(24),
+			Root: ui.VStack(
+				ui.Text("Scene smoke harness").Font(ui.FontTitle),
+				ui.Text("Work through the checklist printed on stdout."),
+				ui.Button("Run window checks", windowChecks),
+			).Spacing(14).Padding(24),
 		}, {
-			// Fixed size, centered every time, and drawing its own header:
-			// the About panel shape the bridge could not express before.
+			// Fixed size, centered every time, with a hidden title bar (About panel shape).
 			ID:             "about",
 			Title:          "About Scene Smoke",
 			Width:          360,
@@ -61,9 +90,9 @@ func main() {
 			FixedSize:      true,
 			HiddenTitleBar: true,
 			Centered:       true,
-			Root: sceneVStack(
-				sceneText("Scene Smoke").Font(sceneTitleFont),
-				sceneText("Fixed 360x200, no title bar, always centered."),
+			Root: ui.VStack(
+				ui.Text("Scene Smoke").Font(ui.FontTitle),
+				ui.Text("Fixed 360x200, no title bar, always centered."),
 			).Padding(24),
 		}, {
 			// Floating utility panel, below the 300x200 floor that used to be
@@ -73,16 +102,16 @@ func main() {
 			Width:   260,
 			Height:  180,
 			Utility: true,
-			Root: sceneVStack(
-				sceneText("Utility"),
-				sceneText("260x180"),
+			Root: ui.VStack(
+				ui.Text("Utility"),
+				ui.Text("260x180"),
 			).Padding(16),
 		}},
-		Commands: []sceneCommandGroup{{
+		Commands: []ui.CommandGroup{{
 			// AppMenu puts these items in the application's menu.
 			Title:   appName(),
 			AppMenu: true,
-			Items: []sceneCommandItem{{
+			Items: []ui.CommandItem{{
 				Title: "About Scene Smoke",
 				Action: func() {
 					actionFired.Add(1)
@@ -112,7 +141,7 @@ func main() {
 				},
 			}, {
 				Title: "Nested",
-				Children: []sceneCommandItem{{
+				Children: []ui.CommandItem{{
 					Title: "Nested Action",
 					Action: func() {
 						actionFired.Add(1)
@@ -122,12 +151,12 @@ func main() {
 			}},
 		}, {
 			Title: "Smoke",
-			Items: []sceneCommandItem{{
+			Items: []ui.CommandItem{{
 				Title:       "Open Tools",
 				ShortcutKey: "t",
 				Action: func() {
 					actionFired.Add(1)
-					if err := sceneOpenWindow("tools"); err != nil {
+					if err := ui.OpenWindow("tools"); err != nil {
 						fail("OpenWindow(tools): %v", err)
 						return
 					}
@@ -136,31 +165,30 @@ func main() {
 			}},
 		}},
 	}
+}
 
-	// OpenWindow before Run crosses no bridge call, so this one check is
-	// safe to make here, off the AppKit main thread.
-	if err := sceneOpenWindow("about"); err == errSceneNotRunning {
-		report("OpenWindow before Run refused: %v", err)
-	} else {
-		fail("OpenWindow before Run returned %v, want ErrAppNotRunning", err)
+func runSceneApp(app ui.App) error {
+	app.AlternateQuit = true
+	for i := range app.Windows {
+		w := &app.Windows[i]
+		w.RestoreFrame = true
+		root, render := w.Root, w.Render
+		width, height := w.Width, w.Height
+		w.Render = func() ui.Viewable {
+			content := root
+			if render != nil {
+				content = render()
+			}
+			return ui.Group(content).MinFrame(width, height)
+		}
 	}
-
-	if *auto {
-		summary()
-		return
-	}
-	fmt.Print(checklist)
-
-	if err := runSceneApp(app); err != nil {
-		fmt.Fprintln(os.Stderr, "run:", err)
-		os.Exit(1)
-	}
+	return ui.Run(app)
 }
 
 // windowChecks runs on the AppKit main thread in the button action.
 func windowChecks() {
-	for i := 0; i < 5; i++ {
-		if err := sceneOpenWindow("about"); err != nil {
+	for i := range 5 {
+		if err := ui.OpenWindow("about"); err != nil {
 			fail("OpenWindow(about) #%d: %v", i+1, err)
 		} else {
 			aboutOpened.Add(1)
@@ -172,13 +200,13 @@ func windowChecks() {
 		fail("repeated About activation: %d/5 returned nil", got)
 	}
 
-	if err := sceneOpenWindow("nonexistent"); err == errSceneNoWindow {
+	if err := ui.OpenWindow("nonexistent"); err == ui.ErrNoWindow {
 		report("OpenWindow of an unknown id refused: %v", err)
 	} else {
 		fail("OpenWindow(nonexistent) returned %v, want ErrNoWindow", err)
 	}
 
-	if err := sceneOpenWindow("tools"); err != nil {
+	if err := ui.OpenWindow("tools"); err != nil {
 		fail("OpenWindow(tools): %v", err)
 	} else {
 		report("utility panel opened")
@@ -208,7 +236,7 @@ Press Ctrl-C when done.
 `
 
 func openAbout() {
-	if err := sceneOpenWindow("about"); err != nil {
+	if err := ui.OpenWindow("about"); err != nil {
 		fail("OpenWindow(about): %v", err)
 	}
 }
@@ -225,8 +253,6 @@ func appName() string {
 	}
 	return name
 }
-
-var failed atomic.Bool
 
 func report(format string, args ...any) {
 	fmt.Printf("pass: "+format+"\n", args...)

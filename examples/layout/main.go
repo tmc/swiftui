@@ -10,37 +10,47 @@ import (
 	"github.com/tmc/swiftui"
 )
 
+const (
+	layoutWidth  = 720
+	layoutHeight = 600
+)
+
 func main() {
+	status := swiftui.NewState("Ready.")
 	swiftui.Main(func() {
 		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
 			Title:  "Layout Demo",
-			Width:  720,
-			Height: 600,
-			Root: swiftui.ZStack(
-				background(),
-				swiftui.ScrollView(
-					swiftui.VStack(
-						header(),
-						swiftui.HStack(
-							statCard("Active Users", "42", "This week", "person.2.fill", 0.27, 0.62, 1.0),
-							statCard("Open Events", "128", "Current total", "bolt.fill", 0.96, 0.47, 0.29),
-							statCard("Monthly Revenue", "$9.8k", "Month to date", "banknote.fill", 0.28, 0.78, 0.44),
-						).Spacing(12),
-						swiftui.HStack(
-							trafficPanel().FillWidth(),
-							checklistPanel().FillWidth(),
-						).Spacing(12),
-						swiftui.HStack(
-							activityPanel().FillWidth(),
-							actionsPanel().FillWidth(),
-						).Spacing(12),
-					).Spacing(12).Padding(16),
-				),
-			).View,
+			Width:  layoutWidth,
+			Height: layoutHeight,
+			Root:   layoutView(status),
 		}}}); err != nil {
 			log.Fatal(err)
 		}
 	})
+}
+
+func layoutView(status *swiftui.State[string]) swiftui.View {
+	return swiftui.ZStack(
+		background(),
+		swiftui.ScrollView(
+			swiftui.VStack(
+				header(),
+				swiftui.HStack(
+					statCard("Active Users", "42", "This week", "person.2.fill", 0.27, 0.62, 1.0),
+					statCard("Open Events", "128", "Current total", "bolt.fill", 0.96, 0.47, 0.29),
+					statCard("Monthly Revenue", "$9.8k", "Month to date", "banknote.fill", 0.28, 0.78, 0.44),
+				).Spacing(12),
+				swiftui.HStack(
+					trafficPanel().FillWidth(),
+					checklistPanel().FillWidth(),
+				).Spacing(12),
+				swiftui.HStack(
+					activityPanel().FillWidth(),
+					actionsPanel(status).FillWidth(),
+				).Spacing(12),
+			).Spacing(12).Padding(16),
+		),
+	).ColorScheme(swiftui.ColorSchemeDark)
 }
 
 func background() swiftui.View {
@@ -201,17 +211,31 @@ func activityRow(label, icon string) swiftui.View {
 	).Spacing(10).View
 }
 
-func actionsPanel() swiftui.View {
+func actionsPanel(status *swiftui.State[string]) swiftui.View {
 	return panel("Quick Actions",
-		swiftui.HStack(
-			actionButton("Export"),
-			actionButton("Status"),
+		swiftui.VStack(
+			swiftui.HStack(
+				actionButton("Export", func() {
+					status.Set("Exported weekly snapshot (42 users, 128 events).")
+				}),
+				actionButton("Status", func() {
+					status.Set("All systems operational — 99.98% uptime.")
+				}),
+			).Spacing(8),
+			swiftui.HStack(
+				swiftui.DynamicView(status, func(msg string) swiftui.View {
+					return swiftui.Text(msg).
+						Font(swiftui.FontCaption).
+						ForegroundStyleNamed("secondary")
+				}),
+				swiftui.Spacer(),
+			),
 		).Spacing(8).View,
 	)
 }
 
-func actionButton(title string) swiftui.View {
-	return swiftui.Button(title, func() {}).
+func actionButton(title string, action func()) swiftui.View {
+	return swiftui.Button(title, action).
 		ButtonStyle(swiftui.ButtonStyleBordered).
 		ControlSize(swiftui.ControlSizeRegular).
 		FillWidth()

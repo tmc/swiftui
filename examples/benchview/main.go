@@ -8,7 +8,7 @@
 //
 // Usage:
 //
-//	go test -bench=. -count=10 | tee bench2.txt | benchview bench1.txt
+//	go test -bench=. -count=10 | tee bench2.txt | CGO_ENABLED=0 go -C examples/benchview run . bench1.txt
 package main
 
 import (

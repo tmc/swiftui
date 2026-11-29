@@ -1,207 +1,203 @@
-//go:build darwin
+//go:build darwin && arm64
 
-// Command video-player displays an AVPlayer in a native AppKit window.
+// Command video-player displays an AVPlayer in a native SwiftUI window using
+// the avkit overlay package.
 //
 // Usage:
 //
-//	go run . [url]
+//	CGO_ENABLED=0 go run ./examples/video-player [url-or-file]
 package main
 
 import (
 	"fmt"
 	"log"
+	"math"
+	"net/url"
 	"os"
-	"runtime"
+	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
-	"github.com/tmc/swiftui/avkit/native"
+	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/avkit"
 )
 
 const defaultURL = "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_ts/master.m3u8"
 
-type point struct{ X, Y float64 }
-type size struct{ Width, Height float64 }
-type rect struct {
-	Origin point
-	Size   size
-}
-
 const (
-	viewWidthSizable  = 1 << 1
-	viewMinYMargin    = 1 << 3
-	viewHeightSizable = 1 << 4
-	viewMinXMargin    = 1
+	windowWidth  = 840
+	windowHeight = 620
 )
 
-var sel = objc.RegisterName
-
-func init() { runtime.LockOSThread() }
+var loadAVFoundation = sync.OnceValue(func() error {
+	_, err := purego.Dlopen("/System/Library/Frameworks/AVFoundation.framework/AVFoundation", purego.RTLD_LAZY|purego.RTLD_LOCAL)
+	return err
+})
 
 func main() {
-	url := defaultURL
+	rawURL := defaultURL
 	if len(os.Args) > 1 {
-		url = os.Args[1]
+		rawURL = os.Args[1]
 	}
-	if err := run(url); err != nil {
-		log.Fatal(err)
-	}
+	ui.Main(func() {
+		if err := run(rawURL); err != nil {
+			log.Fatal(err)
+		}
+	})
 }
 
-func run(url string) error {
-	const appKit = "/System/Library/Frameworks/AppKit.framework/AppKit"
-	if _, err := purego.Dlopen(appKit, purego.RTLD_LAZY|purego.RTLD_LOCAL); err != nil {
-		return fmt.Errorf("load AppKit: %w", err)
+func run(rawURL string) error {
+	avPlayer, err := openAVPlayer(rawURL)
+	if err != nil {
+		return err
 	}
-	pool := newObject("NSAutoreleasePool")
-	defer pool.Send(sel("drain"))
+	defer func() {
+		avPlayer.Send(objc.RegisterName("pause"))
+		avPlayer.Send(objc.RegisterName("replaceCurrentItemWithPlayerItem:"), objc.ID(0))
+		avPlayer.Send(objc.RegisterName("release"))
+	}()
 
-	app := objc.ID(objc.GetClass("NSApplication")).Send(sel("sharedApplication"))
-	if app == 0 {
-		return fmt.Errorf("get native application")
+	source := sourceLabel(rawURL)
+	video, err := avkit.NewVideoPlayerWithOverlay(avPlayer, overlayBadge(source))
+	if err != nil {
+		return fmt.Errorf("create video player: %w", err)
 	}
-	const regular = 0
-	if objc.Send[int](app, sel("activationPolicy")) != regular &&
-		!objc.Send[bool](app, sel("setActivationPolicy:"), regular) {
-		return fmt.Errorf("set regular AppKit activation policy")
+	defer func() {
+		if closeErr := video.Close(); closeErr != nil {
+			log.Print(closeErr)
+		}
+	}()
+
+	playing := ui.NewState(true)
+	avPlayer.Send(objc.RegisterName("play"))
+
+	onPlay := func() {
+		avPlayer.Send(objc.RegisterName("play"))
+		playing.Set(true)
 	}
-	var player *native.Player
-	class, err := objc.RegisterClass("TMCVideoPlayerDemoDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
-		{Cmd: sel("applicationShouldTerminateAfterLastWindowClosed:"), Fn: func(objc.ID, objc.SEL, objc.ID) bool { return true }},
-		{Cmd: sel("windowWillClose:"), Fn: func(objc.ID, objc.SEL, objc.ID) {
-			if err := player.Close(); err != nil {
-				log.Print(err)
-			}
+	onPause := func() {
+		avPlayer.Send(objc.RegisterName("pause"))
+		playing.Set(false)
+	}
+
+	return ui.Run(ui.App{
+		StandardMenus: true,
+		Windows: []ui.WindowConfig{{
+			ID:     "video-player",
+			Title:  "Video Player",
+			Width:  windowWidth,
+			Height: windowHeight,
+			Render: func() ui.Viewable {
+				return buildPlayerView(rawURL, video, playing.Get(), onPlay, onPause)
+			},
 		}},
 	})
-	if err != nil {
-		return err
-	}
-	delegate := objc.ID(class).Send(sel("new"))
-	defer delegate.Send(sel("release"))
-	app.Send(sel("setDelegate:"), delegate)
-	defer app.Send(sel("setDelegate:"), objc.ID(0))
-	app.Send(sel("finishLaunching"))
-
-	player, err = native.Open(url)
-	if err != nil {
-		return err
-	}
-	defer player.Close()
-	window, err := newPlaybackWindow(url, player)
-	if err != nil {
-		return err
-	}
-	defer window.Send(sel("release"))
-	window.Send(sel("setDelegate:"), delegate)
-	defer window.Send(sel("setDelegate:"), objc.ID(0))
-	window.Send(sel("center"))
-	window.Send(sel("makeKeyAndOrderFront:"), objc.ID(0))
-	app.Send(sel("activateIgnoringOtherApps:"), true)
-	if err := player.Play(); err != nil {
-		return err
-	}
-	app.Send(sel("run"))
-	return nil
 }
 
-func newPlaybackWindow(rawURL string, player *native.Player) (objc.ID, error) {
-	// Titled, closable, miniaturizable, resizable, with buffered backing.
-	window := objc.ID(objc.GetClass("NSWindow")).Send(sel("alloc")).Send(
-		sel("initWithContentRect:styleMask:backing:defer:"),
-		frame(0, 0, 800, 600), uint(15), uint(2), true,
+func openAVPlayer(rawURL string) (objc.ID, error) {
+	if rawURL == "" || strings.ContainsRune(rawURL, 0) {
+		return 0, fmt.Errorf("invalid media URL %q", rawURL)
+	}
+	if err := loadAVFoundation(); err != nil {
+		return 0, fmt.Errorf("load AVFoundation: %w", err)
+	}
+	sel := objc.RegisterName
+	nsStr := objc.ID(objc.GetClass("NSString")).Send(sel("stringWithUTF8String:"), rawURL)
+	var nsURL objc.ID
+	if parsed, err := url.Parse(rawURL); err == nil && parsed.IsAbs() {
+		nsURL = objc.ID(objc.GetClass("NSURL")).Send(sel("URLWithString:"), nsStr)
+	} else {
+		abs, err := filepath.Abs(rawURL)
+		if err != nil {
+			return 0, fmt.Errorf("resolve media path: %w", err)
+		}
+		pathStr := objc.ID(objc.GetClass("NSString")).Send(sel("stringWithUTF8String:"), abs)
+		nsURL = objc.ID(objc.GetClass("NSURL")).Send(sel("fileURLWithPath:"), pathStr)
+	}
+	if nsURL == 0 {
+		return 0, fmt.Errorf("create media URL for %q", rawURL)
+	}
+	player := objc.ID(objc.GetClass("AVPlayer")).Send(sel("alloc")).Send(sel("initWithURL:"), nsURL)
+	if player == 0 {
+		return 0, fmt.Errorf("create AVPlayer for %q", rawURL)
+	}
+	return player, nil
+}
+
+func sourceLabel(rawURL string) string {
+	s := strings.TrimSpace(rawURL)
+	if s == "" {
+		return "Untitled"
+	}
+	if i := strings.LastIndexByte(s, '/'); i >= 0 && i < len(s)-1 {
+		return s[i+1:]
+	}
+	return s
+}
+
+func overlayBadge(source string) ui.View {
+	return ui.HStack(
+		ui.ImageSystem("film"),
+		ui.Text(source).Font(ui.FontCaption).LineLimit(1),
+	).Spacing(6).
+		PaddingEdges(ui.EdgeHorizontal, 10).
+		PaddingEdges(ui.EdgeVertical, 4).
+		BackgroundRoundedRect(ui.ColorBlack.Opacity(0.55), 8).
+		ForegroundStyle(ui.ColorWhite)
+}
+
+func infoCard(title, value string) ui.View {
+	return ui.GroupBox(title,
+		ui.Text(value).
+			Font(ui.FontCaption).
+			LineLimit(1).
+			FillWidthAligned(ui.AlignLeading),
 	)
-	if window == 0 {
-		return 0, fmt.Errorf("create video player window")
+}
+
+func buildPlayerView(rawURL string, video *avkit.VideoPlayer, playing bool, onPlay, onPause func()) ui.View {
+	statusText := "Paused"
+	statusColor := ui.ColorOrange
+	if playing {
+		statusText = "Playing"
+		statusColor = ui.ColorGreen
 	}
-	window.Send(sel("setTitle:"), nsString("Video Player"))
-	window.Send(sel("setReleasedWhenClosed:"), false)
-	window.Send(sel("setContentMinSize:"), size{640, 460})
-	content := window.Send(sel("contentView"))
 
-	title := label("Playback Demo", 21, true, frame(20, 548, 480, 32))
-	addSubview(content, title, viewWidthSizable|viewMinYMargin)
-	status := label("▶ Streaming", 12, false, frame(682, 551, 98, 24))
-	status.Send(sel("setTextColor:"), objc.ID(objc.GetClass("NSColor")).Send(sel("systemGreenColor")))
-	addSubview(content, status, viewMinXMargin|viewMinYMargin)
-	detail := label("AVPlayer with native AVKit controls and live playback.", 13, false, frame(20, 520, 760, 24))
-	detail.Send(sel("setTextColor:"), objc.ID(objc.GetClass("NSColor")).Send(sel("secondaryLabelColor")))
-	addSubview(content, detail, viewWidthSizable|viewMinYMargin)
+	header := ui.HStack(
+		ui.VStack(
+			ui.Text("Playback Demo").Font(ui.FontTitle2).FontWeight(ui.WeightBold),
+			ui.Text("AVPlayer hosted in SwiftUI via avkit.NewVideoPlayerWithOverlay.").
+				Font(ui.FontSubheadline).
+				ForegroundStyleNamed("secondary"),
+		).Alignment(ui.HorizontalLeading).Spacing(4),
+		ui.Spacer(),
+		ui.Text(statusText).
+			Font(ui.FontCaption).
+			FontWeight(ui.WeightSemibold).
+			ForegroundStyle(statusColor),
+	).Spacing(12)
 
-	box := newView("NSBox", frame(20, 88, 760, 420))
-	box.Send(sel("setTitle:"), nsString("Player"))
-	if err := player.WithNSView(func(video objc.ID) error {
-		video.Send(sel("setFrame:"), frame(0, 0, 720, 400))
-		video.Send(sel("setAutoresizingMask:"), uint(viewWidthSizable|viewHeightSizable))
-		box.Send(sel("setContentView:"), video)
-		return nil
-	}); err != nil {
-		box.Send(sel("release"))
-		window.Send(sel("release"))
-		return 0, err
-	}
-	addSubview(content, box, viewWidthSizable|viewHeightSizable)
-	box.Send(sel("release"))
+	controls := ui.HStack(
+		ui.Button("Play", onPlay).Disabled(playing),
+		ui.Button("Pause", onPause).Disabled(!playing),
+		ui.Spacer(),
+		ui.CopyButton("Copy URL", rawURL),
+	).Spacing(10)
 
-	source := rawURL
-	if i := strings.LastIndexByte(source, '/'); i >= 0 && i < len(source)-1 {
-		source = source[i+1:]
-	}
-	cards := newView("NSStackView", frame(20, 16, 760, 60))
-	cards.Send(sel("setOrientation:"), int(0)) // NSUserInterfaceLayoutOrientationHorizontal
-	cards.Send(sel("setSpacing:"), float64(12))
-	const fillEqually = 1
-	cards.Send(sel("setDistribution:"), int(fillEqually))
-	for _, card := range []struct{ title, value string }{
-		{"Source", source},
-		{"Transport", "Native AVKit controls"},
-		{"Mode", "Autoplay on launch"},
-	} {
-		border := newView("NSBox", frame(0, 0, 240, 60))
-		border.Send(sel("setTitle:"), nsString(card.title))
-		field := label(card.value, 12, false, frame(4, 4, 216, 22))
-		addSubview(border.Send(sel("contentView")), field, viewWidthSizable)
-		cards.Send(sel("addArrangedSubview:"), border)
-		border.Send(sel("heightAnchor")).Send(sel("constraintEqualToConstant:"), float64(58)).
-			Send(sel("setActive:"), true)
-		border.Send(sel("release"))
-	}
-	addSubview(content, cards, viewWidthSizable)
-	cards.Send(sel("release"))
-	return window, nil
-}
+	cards := ui.HStack(
+		infoCard("Source", sourceLabel(rawURL)),
+		infoCard("Transport", "Native AVKit controls"),
+		infoCard("Overlay", "SwiftUI VideoOverlay"),
+	).Spacing(12)
 
-func newObject(name string) objc.ID {
-	return objc.ID(objc.GetClass(name)).Send(sel("new"))
-}
-
-func newView(name string, bounds rect) objc.ID {
-	return objc.ID(objc.GetClass(name)).Send(sel("alloc")).Send(sel("initWithFrame:"), bounds)
-}
-
-func nsString(s string) objc.ID {
-	return objc.ID(objc.GetClass("NSString")).Send(sel("stringWithUTF8String:"), s)
-}
-
-func frame(x, y, width, height float64) rect {
-	return rect{point{x, y}, size{width, height}}
-}
-
-func label(text string, points float64, bold bool, bounds rect) objc.ID {
-	field := objc.ID(objc.GetClass("NSTextField")).Send(sel("labelWithString:"), nsString(text))
-	fontSelector := "systemFontOfSize:"
-	if bold {
-		fontSelector = "boldSystemFontOfSize:"
-	}
-	font := objc.ID(objc.GetClass("NSFont")).Send(sel(fontSelector), points)
-	field.Send(sel("setFont:"), font)
-	field.Send(sel("setFrame:"), bounds)
-	field.Send(sel("setLineBreakMode:"), int(4)) // NSLineBreakByTruncatingTail
-	return field
-}
-
-func addSubview(parent, child objc.ID, mask uint) {
-	child.Send(sel("setAutoresizingMask:"), mask)
-	parent.Send(sel("addSubview:"), child)
+	return ui.VStack(
+		header,
+		video.View().
+			MaxFrame(math.Inf(1), math.Inf(1)).
+			CornerRadius(10),
+		controls,
+		cards,
+	).Alignment(ui.HorizontalLeading).Spacing(14).Padding(20)
 }

@@ -124,14 +124,15 @@ frameworks:
 
 ## Examples
 
-Run any example from the repository root with `CGO_ENABLED=0`:
+See [examples/README.md](examples/README.md) for the full catalog of all 32
+examples. Run any root-module example with `CGO_ENABLED=0`:
 
 ```sh
 CGO_ENABLED=0 go run ./examples/hello-world
-CGO_ENABLED=0 go run ./examples/pure-controls
-CGO_ENABLED=0 go run ./examples/counter
+CGO_ENABLED=0 go run ./examples/glass
 CGO_ENABLED=0 go run ./examples/charts
-CGO_ENABLED=0 go run ./examples/multi-window
+CGO_ENABLED=0 go run ./examples/web-browser
+CGO_ENABLED=0 go -C examples/benchview run .
 ```
 
 ## Packaging check

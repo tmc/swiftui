@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin && arm64
 
 package main
 
@@ -16,7 +16,7 @@ const (
 	operationsCountsTitle    = "Counts And Capacity"
 	operationsCountsSummary  = "Counts, percentiles, and queue growth demonstrate that the package supports common operational review patterns with readable scale choices."
 	matrixTitle              = "Model Score Matrix"
-	matrixSummary            = "Rectangle marks render a heatmap-like score matrix while deterministic numeric axes keep the bridge native and predictable."
+	matrixSummary            = "Rectangle marks render a heatmap-like score matrix while deterministic numeric axes keep the native rendering crisp and predictable."
 	matrixFeatures           = "RectangleMark, explicit numeric axes, Opacity, CornerRadius, Shadow, Annotation."
 	matrixModelLegend        = "Model index: 1 Atlas-XL, 2 Nova-2, 3 Reasoner, 4 Fast-Base"
 	matrixTaskLegend         = "Task index: 5 MMLU, 4 GPQA, 3 Code, 2 Retrieval, 1 Safety"

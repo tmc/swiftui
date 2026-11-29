@@ -21,27 +21,12 @@ const (
 )
 
 type Card struct {
+	ID          int
 	Title       string
 	Description string
 	Priority    Priority
 	CreatedAt   time.Time
 }
-
-var (
-	mu      sync.Mutex
-	columns = [3][]Card{
-		{
-			{Title: "Design mockups", Description: "Create wireframes for new feature", Priority: PriorityHigh, CreatedAt: time.Now()},
-			{Title: "Write tests", Description: "Add unit tests for auth module", Priority: PriorityMedium, CreatedAt: time.Now()},
-		},
-		{
-			{Title: "API endpoints", Description: "Implement REST handlers", Priority: PriorityHigh, CreatedAt: time.Now()},
-		},
-		{
-			{Title: "Setup CI", Description: "Configure GitHub Actions", Priority: PriorityLow, CreatedAt: time.Now()},
-		},
-	}
-)
 
 func priorityColor(p Priority) (r, g, b float64) {
 	switch p {
@@ -67,36 +52,124 @@ func priorityLabel(p Priority) string {
 
 var columnNames = [3]string{"To Do", "In Progress", "Done"}
 
-func main() {
-	versions := [3]*swiftui.State[int]{
-		swiftui.NewState(0),
-		swiftui.NewState(0),
-		swiftui.NewState(0),
-	}
-	sheetCol := swiftui.NewState(-1)
-	sheetPresented := swiftui.NewState(false)
-	titleInput := swiftui.NewState("")
-	descInput := swiftui.NewState("")
-	priorityPick := swiftui.NewState(1)
-	totalState := swiftui.NewState(0)
+type kanbanApp struct {
+	mu      sync.Mutex
+	nextID  int
+	columns [3][]Card
 
+	versions       [3]*swiftui.State[int]
+	sheetCol       *swiftui.State[int]
+	sheetPresented *swiftui.State[bool]
+	titleInput     *swiftui.State[string]
+	descInput      *swiftui.State[string]
+	priorityPick   *swiftui.State[int]
+	totalState     *swiftui.State[int]
+}
+
+func newKanbanApp() *kanbanApp {
+	now := time.Now()
+	return &kanbanApp{
+		nextID: 5,
+		columns: [3][]Card{
+			{
+				{ID: 1, Title: "Design mockups", Description: "Create wireframes for new feature", Priority: PriorityHigh, CreatedAt: now},
+				{ID: 2, Title: "Write tests", Description: "Add unit tests for auth module", Priority: PriorityMedium, CreatedAt: now},
+			},
+			{
+				{ID: 3, Title: "API endpoints", Description: "Implement REST handlers", Priority: PriorityHigh, CreatedAt: now},
+			},
+			{
+				{ID: 4, Title: "Setup CI", Description: "Configure GitHub Actions", Priority: PriorityLow, CreatedAt: now},
+			},
+		},
+		versions: [3]*swiftui.State[int]{
+			swiftui.NewState(0),
+			swiftui.NewState(0),
+			swiftui.NewState(0),
+		},
+		sheetCol:       swiftui.NewState(-1),
+		sheetPresented: swiftui.NewState(false),
+		titleInput:     swiftui.NewState(""),
+		descInput:      swiftui.NewState(""),
+		priorityPick:   swiftui.NewState(1),
+		totalState:     swiftui.NewState(0),
+	}
+}
+
+func (a *kanbanApp) bumpStats() {
+	a.totalState.Update(func(v int) int { return v + 1 })
+}
+
+func (a *kanbanApp) addCard(col int, title, desc string, p Priority) {
+	a.mu.Lock()
+	card := Card{
+		ID:          a.nextID,
+		Title:       title,
+		Description: desc,
+		Priority:    p,
+		CreatedAt:   time.Now(),
+	}
+	a.nextID++
+	a.columns[col] = append(a.columns[col], card)
+	a.mu.Unlock()
+	a.versions[col].Update(func(v int) int { return v + 1 })
+	a.bumpStats()
+}
+
+func (a *kanbanApp) moveCardByID(from, to, cardID int) {
+	a.mu.Lock()
+	idx := -1
+	for i, c := range a.columns[from] {
+		if c.ID == cardID {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		a.mu.Unlock()
+		return
+	}
+	card := a.columns[from][idx]
+	a.columns[from] = append(a.columns[from][:idx], a.columns[from][idx+1:]...)
+	a.columns[to] = append(a.columns[to], card)
+	a.mu.Unlock()
+	a.versions[from].Update(func(v int) int { return v + 1 })
+	a.versions[to].Update(func(v int) int { return v + 1 })
+	a.bumpStats()
+}
+
+func (a *kanbanApp) deleteCardByID(col, cardID int) {
+	a.mu.Lock()
+	idx := -1
+	for i, c := range a.columns[col] {
+		if c.ID == cardID {
+			idx = i
+			break
+		}
+	}
+	if idx < 0 {
+		a.mu.Unlock()
+		return
+	}
+	a.columns[col] = append(a.columns[col][:idx], a.columns[col][idx+1:]...)
+	a.mu.Unlock()
+	a.versions[col].Update(func(v int) int { return v + 1 })
+	a.bumpStats()
+}
+
+func (a *kanbanApp) root() swiftui.View {
 	headerColors := [3][3]float64{
 		{0.3, 0.55, 0.95},
 		{0.9, 0.6, 0.2},
 		{0.3, 0.75, 0.45},
 	}
 
-	bumpStats := func() {
-		totalState.Update(func(v int) int { return v + 1 })
+	cols := make([]swiftui.Viewable, 3)
+	for col := range 3 {
+		cols[col] = a.buildColumn(col, headerColors[col])
 	}
 
-	var cols []swiftui.Viewable
-	for i := 0; i < 3; i++ {
-		col := i
-		cols = append(cols, buildColumn(col, headerColors[col], versions, sheetCol, sheetPresented, bumpStats))
-	}
-
-	sheetContent := swiftui.DynamicView(sheetCol, func(colIdx int) swiftui.View {
+	sheetContent := swiftui.DynamicView(a.sheetCol, func(colIdx int) swiftui.View {
 		if colIdx < 0 || colIdx > 2 {
 			return swiftui.Empty()
 		}
@@ -104,49 +177,42 @@ func main() {
 			swiftui.Textf("Add Card to %s", columnNames[colIdx]).
 				Font(swiftui.FontTitle2).
 				FontWeight(swiftui.WeightBold),
-			swiftui.TextField("Title", titleInput.Binding()),
-			swiftui.TextField("Description", descInput.Binding()),
-			swiftui.Picker("Priority", priorityPick.Binding(),
+			swiftui.TextField("Title", a.titleInput.Binding()),
+			swiftui.TextField("Description", a.descInput.Binding()),
+			swiftui.Picker("Priority", a.priorityPick.Binding(),
 				swiftui.Text("High").Tag(0),
 				swiftui.Text("Medium").Tag(1),
 				swiftui.Text("Low").Tag(2),
 			).PickerStyle(swiftui.PickerStyleSegmented),
 			swiftui.HStack(
 				swiftui.Button("Cancel", func() {
-					sheetPresented.Set(false)
-				}).ButtonStyle(swiftui.ButtonStyleBordered),
+					a.sheetPresented.Set(false)
+				}).ButtonStyle(swiftui.ButtonStyleBordered).
+					KeyboardShortcut(swiftui.KeyEscape, swiftui.ModifierNone),
 				swiftui.Button("Create", func() {
-					t := titleInput.Get()
+					t := a.titleInput.Get()
 					if t == "" {
 						return
 					}
-					d := descInput.Get()
-					p := Priority(priorityPick.Get())
-					mu.Lock()
-					columns[colIdx] = append(columns[colIdx], Card{
-						Title:       t,
-						Description: d,
-						Priority:    p,
-						CreatedAt:   time.Now(),
-					})
-					mu.Unlock()
-					titleInput.Set("")
-					descInput.Set("")
-					priorityPick.Set(1)
-					versions[colIdx].Update(func(v int) int { return v + 1 })
-					bumpStats()
-					sheetPresented.Set(false)
-				}).ButtonStyle(swiftui.ButtonStyleBorderedProminent),
+					d := a.descInput.Get()
+					p := Priority(a.priorityPick.Get())
+					a.addCard(colIdx, t, d, p)
+					a.titleInput.Set("")
+					a.descInput.Set("")
+					a.priorityPick.Set(1)
+					a.sheetPresented.Set(false)
+				}).ButtonStyle(swiftui.ButtonStyleBorderedProminent).
+					KeyboardShortcut(swiftui.KeyReturn, swiftui.ModifierNone),
 			).Spacing(12),
 			swiftui.Spacer(),
 		).Spacing(16).Padding(24).FrameSize(350, 300)
 	})
 
-	statsView := swiftui.DynamicView(totalState, func(_ int) swiftui.View {
-		mu.Lock()
-		counts := [3]int{len(columns[0]), len(columns[1]), len(columns[2])}
+	statsView := swiftui.DynamicView(a.totalState, func(_ int) swiftui.View {
+		a.mu.Lock()
+		counts := [3]int{len(a.columns[0]), len(a.columns[1]), len(a.columns[2])}
 		total := counts[0] + counts[1] + counts[2]
-		mu.Unlock()
+		a.mu.Unlock()
 		return swiftui.HStack(
 			swiftui.Label(fmt.Sprintf("%d cards total", total), "rectangle.stack.fill").
 				Font(swiftui.FontCaption).
@@ -164,7 +230,7 @@ func main() {
 		).Padding(12)
 	})
 
-	board := swiftui.VStack(
+	return swiftui.VStack(
 		swiftui.HStack(
 			swiftui.Label("Kanban Board", "square.grid.3x1.below.line.grid.1x2.fill").
 				Font(swiftui.FontTitle2).
@@ -175,21 +241,10 @@ func main() {
 		swiftui.HStack(cols...).Spacing(12).Padding(12).FillSize(),
 		swiftui.Divider(),
 		statsView,
-	).Sheet(sheetPresented.Binding(), sheetContent)
-
-	swiftui.Main(func() {
-		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
-			Title:  "Kanban Board",
-			Width:  900,
-			Height: 600,
-			Root:   board,
-		}}}); err != nil {
-			log.Fatal(err)
-		}
-	})
+	).Sheet(a.sheetPresented.Binding(), sheetContent)
 }
 
-func buildColumn(col int, hc [3]float64, versions [3]*swiftui.State[int], sheetCol *swiftui.State[int], sheetPresented *swiftui.State[bool], bumpStats func()) swiftui.View {
+func (a *kanbanApp) buildColumn(col int, hc [3]float64) swiftui.View {
 	header := swiftui.VStack(
 		swiftui.HStack(
 			swiftui.Circle().ForegroundStyle(swiftui.ColorRGBA(hc[0], hc[1], hc[2], 1)).FrameSize(10, 10),
@@ -198,18 +253,18 @@ func buildColumn(col int, hc [3]float64, versions [3]*swiftui.State[int], sheetC
 				FontWeight(swiftui.WeightSemibold),
 			swiftui.Spacer(),
 			swiftui.ButtonView(swiftui.ImageSystem("plus.circle.fill"), func() {
-				sheetCol.Set(col)
-				sheetPresented.Set(true)
+				a.sheetCol.Set(col)
+				a.sheetPresented.Set(true)
 			}).Help(fmt.Sprintf("Add card to %s", columnNames[col])),
 		),
 	).Padding(10).BackgroundColor(swiftui.ColorRGBA(hc[0], hc[1], hc[2], 0.12)).CornerRadius(8)
 
 	cardList := swiftui.ScrollView(
-		swiftui.AnimatedDynamicViewByValue(versions[col], swiftui.TransitionOpacity, func(_ int) swiftui.View {
-			mu.Lock()
-			snapshot := make([]Card, len(columns[col]))
-			copy(snapshot, columns[col])
-			mu.Unlock()
+		swiftui.AnimatedDynamicViewByValue(a.versions[col], swiftui.TransitionOpacity, func(_ int) swiftui.View {
+			a.mu.Lock()
+			snapshot := make([]Card, len(a.columns[col]))
+			copy(snapshot, a.columns[col])
+			a.mu.Unlock()
 
 			if len(snapshot) == 0 {
 				return swiftui.VStack(
@@ -225,8 +280,8 @@ func buildColumn(col int, hc [3]float64, versions [3]*swiftui.State[int], sheetC
 			}
 
 			var rows []swiftui.Viewable
-			for ci, card := range snapshot {
-				rows = append(rows, buildCard(card, col, ci, versions, bumpStats))
+			for _, card := range snapshot {
+				rows = append(rows, a.buildCard(card, col))
 			}
 			return swiftui.VStack(rows...).Spacing(8).View
 		}),
@@ -238,9 +293,10 @@ func buildColumn(col int, hc [3]float64, versions [3]*swiftui.State[int], sheetC
 	).FillSize()
 }
 
-func buildCard(card Card, col, idx int, versions [3]*swiftui.State[int], bumpStats func()) swiftui.View {
+func (a *kanbanApp) buildCard(card Card, col int) swiftui.View {
 	pr, pg, pb := priorityColor(card.Priority)
 	timeStr := card.CreatedAt.Format("3:04 PM")
+	cardID := card.ID
 
 	cardView := swiftui.VStack(
 		swiftui.HStack(
@@ -263,61 +319,53 @@ func buildCard(card Card, col, idx int, versions [3]*swiftui.State[int], bumpSta
 				ForegroundStyleNamed("tertiary"),
 		),
 	).Spacing(4).Padding(10).
-		BackgroundColor(swiftui.ColorRGBA(0.2, 0.2, 0.22, 0.6)).
+		BackgroundStyle(swiftui.BackgroundRegularMaterial).
 		CornerRadius(8).
-		Shadow(swiftui.ColorRGBA(0, 0, 0, 0.15), 3, 0, 1)
+		Overlay(swiftui.RoundedRectangle(8).Stroke(swiftui.ColorRGBA(0.5, 0.5, 0.5, 0.2), 1)).
+		Shadow(swiftui.ColorRGBA(0, 0, 0, 0.1), 2, 0, 1).
+		ID(cardID)
 
 	var menuItems []swiftui.Viewable
 	if col < 2 {
 		targetCol := col + 1
-		cardIdx := idx
 		menuItems = append(menuItems,
 			swiftui.Button(fmt.Sprintf("Move to %s →", columnNames[targetCol]), func() {
-				moveCard(col, targetCol, cardIdx, versions, bumpStats)
+				a.moveCardByID(col, targetCol, cardID)
 			}),
 		)
 	}
 	if col > 0 {
 		targetCol := col - 1
-		cardIdx := idx
 		menuItems = append(menuItems,
 			swiftui.Button(fmt.Sprintf("← Move to %s", columnNames[targetCol]), func() {
-				moveCard(col, targetCol, cardIdx, versions, bumpStats)
+				a.moveCardByID(col, targetCol, cardID)
 			}),
 		)
 	}
-	cardIdx := idx
 	menuItems = append(menuItems,
 		swiftui.Divider(),
 		swiftui.Button("Delete", func() {
-			mu.Lock()
-			if cardIdx < len(columns[col]) {
-				columns[col] = append(columns[col][:cardIdx], columns[col][cardIdx+1:]...)
-			}
-			mu.Unlock()
-			versions[col].Update(func(v int) int { return v + 1 })
-			bumpStats()
+			a.deleteCardByID(col, cardID)
 		}).ForegroundStyle(swiftui.ColorRGBA(0.9, 0.3, 0.3, 1)),
 	)
 
 	contextMenu := swiftui.VStack(menuItems...)
 	if col == 2 {
-		return cardView.Opacity(0.7).ContextMenu(contextMenu)
+		return cardView.Opacity(0.75).ContextMenu(contextMenu)
 	}
 	return cardView.ContextMenu(contextMenu)
 }
 
-func moveCard(from, to, idx int, versions [3]*swiftui.State[int], bumpStats func()) {
-	mu.Lock()
-	if idx >= len(columns[from]) {
-		mu.Unlock()
-		return
-	}
-	card := columns[from][idx]
-	columns[from] = append(columns[from][:idx], columns[from][idx+1:]...)
-	columns[to] = append(columns[to], card)
-	mu.Unlock()
-	versions[from].Update(func(v int) int { return v + 1 })
-	versions[to].Update(func(v int) int { return v + 1 })
-	bumpStats()
+func main() {
+	app := newKanbanApp()
+	swiftui.Main(func() {
+		if err := swiftui.Run(swiftui.App{StandardMenus: true, Windows: []swiftui.WindowConfig{{
+			Title:  "Kanban Board",
+			Width:  900,
+			Height: 600,
+			Root:   app.root(),
+		}}}); err != nil {
+			log.Fatal(err)
+		}
+	})
 }
