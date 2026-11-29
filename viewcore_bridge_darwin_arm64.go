@@ -57,5 +57,24 @@ func init() {
 			}
 			return align.materialize(scopeFromCore(cs))
 		},
+		ForEachHostingView: func(fn func(uintptr)) {
+			if fn == nil {
+				return
+			}
+			_ = runOnAppMain(func() {
+				run := runningApp.Load()
+				if run == nil {
+					return
+				}
+				for _, w := range run.windows {
+					if w == nil || w.host == nil {
+						continue
+					}
+					if hv, err := w.host.hostingView(); err == nil && hv != 0 {
+						fn(uintptr(hv))
+					}
+				}
+			})
+		},
 	})
 }

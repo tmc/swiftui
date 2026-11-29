@@ -13,11 +13,12 @@ import (
 // packages without creating an import cycle. Package swiftui registers these
 // hooks once at package initialization with zero I/O or dynamic library opens.
 type Hooks struct {
-	WrapView         func(BuildFunc) any
-	UnwrapView       func(any) BuildFunc
-	MaterializeColor func(*Scope, any) (*swiftuibind.Color, error)
-	MaterializeFont  func(*Scope, any) (*swiftuibind.Font, error)
-	MaterializeAlign func(*Scope, any) (*swiftuibind.Alignment, error)
+	WrapView           func(BuildFunc) any
+	UnwrapView         func(any) BuildFunc
+	MaterializeColor   func(*Scope, any) (*swiftuibind.Color, error)
+	MaterializeFont    func(*Scope, any) (*swiftuibind.Font, error)
+	MaterializeAlign   func(*Scope, any) (*swiftuibind.Alignment, error)
+	ForEachHostingView func(func(uintptr))
 }
 
 var registeredHooks atomic.Pointer[Hooks]
@@ -131,4 +132,17 @@ func MaterializeAlignment(s *Scope, align any) (*swiftuibind.Alignment, error) {
 		return nil, fmt.Errorf("viewcore: MaterializeAlign hook not registered")
 	}
 	return h.MaterializeAlign(s, align)
+}
+
+// ForEachHostingView invokes fn on the macOS main thread for each open
+// NSHostingView in the running application.
+func ForEachHostingView(fn func(uintptr)) {
+	if fn == nil {
+		return
+	}
+	h := registeredHooks.Load()
+	if h == nil || h.ForEachHostingView == nil {
+		return
+	}
+	h.ForEachHostingView(fn)
 }
