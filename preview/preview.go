@@ -222,6 +222,24 @@ type CompileOptions struct {
 	// Primary files can reference internal types in DepFiles without extra
 	// imports, and editing a primary file reuses the cached DepFiles objects.
 	DepFiles []string
+	// IncludeDirs lists additional Swift module search paths passed via -I.
+	IncludeDirs []string
+	// FrameworkDirs lists additional framework search paths passed via -F.
+	FrameworkDirs []string
+	// LibDirs lists additional library search paths passed via -L.
+	LibDirs []string
+	// RPaths lists runtime library search paths passed via -rpath.
+	RPaths []string
+	// VirtualFiles maps original file paths to unsaved in-memory Swift source
+	// contents. Matching primary or dependency paths are materialized into a
+	// per-compile temporary directory and hashed into the cache key without
+	// modifying files on disk.
+	VirtualFiles map[string]string
+	// AutoSPM enables zero-config Swift Package Manager discovery via
+	// [DiscoverSPM] for each input path, automatically adding sibling target
+	// sources to DepFiles and any existing .build artifact directories to
+	// IncludeDirs, LibDirs, and RPaths.
+	AutoSPM bool
 	// Jobs bounds swift-frontend parallelism via -num-threads when > 0.
 	// When 0, SWIFTPREVIEW_JOBS is consulted if set.
 	Jobs int
@@ -234,35 +252,118 @@ func CompileAndLoad(paths ...string) (*Bundle, error) {
 	return CompileAndLoadWithOptions(CompileOptions{}, paths...)
 }
 
+func dedupStrings(in []string) []string {
+	if len(in) == 0 {
+		return nil
+	}
+	seen := make(map[string]struct{}, len(in))
+	out := make([]string, 0, len(in))
+	for _, s := range in {
+		if s == "" {
+			continue
+		}
+		if _, ok := seen[s]; ok {
+			continue
+		}
+		seen[s] = struct{}{}
+		out = append(out, s)
+	}
+	return out
+}
+
 // CompileAndLoadWithOptions compiles the given .swift source files using opts
 // and discovers all SwiftUI #Preview blocks.
 func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, error) {
 	if len(paths) == 0 {
 		return nil, fmt.Errorf("preview: at least one .swift file is required")
 	}
-	tcFP := toolchainFingerprint()
+
+	var virtualAbs map[string][]byte
+	if len(opts.VirtualFiles) > 0 {
+		virtualAbs = make(map[string][]byte, len(opts.VirtualFiles))
+		for k, v := range opts.VirtualFiles {
+			abs, err := filepath.Abs(k)
+			if err != nil {
+				return nil, fmt.Errorf("preview: resolve virtual file %q: %w", k, err)
+			}
+			virtualAbs[abs] = []byte(v)
+		}
+	}
+	readSource := func(abs string) ([]byte, error) {
+		if data, ok := virtualAbs[abs]; ok {
+			return data, nil
+		}
+		return os.ReadFile(abs)
+	}
+
 	absPaths := make([]string, len(paths))
 	primarySet := make(map[string]struct{}, len(paths))
-	fileSources := make(map[string][]byte, len(paths)+len(opts.DepFiles))
+	for i, p := range paths {
+		abs, err := filepath.Abs(p)
+		if err != nil {
+			return nil, fmt.Errorf("preview: resolve %q: %w", p, err)
+		}
+		absPaths[i] = abs
+		primarySet[abs] = struct{}{}
+	}
+
+	depFiles := append([]string(nil), opts.DepFiles...)
+	includeDirs := append([]string(nil), opts.IncludeDirs...)
+	frameworkDirs := append([]string(nil), opts.FrameworkDirs...)
+	libDirs := append([]string(nil), opts.LibDirs...)
+	rpaths := append([]string(nil), opts.RPaths...)
+
+	if opts.AutoSPM {
+		for _, abs := range absPaths {
+			ctx, err := DiscoverSPM(abs)
+			if err != nil {
+				return nil, err
+			}
+			if ctx == nil {
+				continue
+			}
+			depFiles = append(depFiles, ctx.SiblingSources...)
+			includeDirs = append(includeDirs, ctx.IncludeDirs...)
+			libDirs = append(libDirs, ctx.LibDirs...)
+			rpaths = append(rpaths, ctx.RPaths...)
+		}
+	}
+	includeDirs = dedupStrings(includeDirs)
+	frameworkDirs = dedupStrings(frameworkDirs)
+	libDirs = dedupStrings(libDirs)
+	rpaths = dedupStrings(rpaths)
+
+	tcFP := toolchainFingerprint()
+	fileSources := make(map[string][]byte, len(absPaths)+len(depFiles))
 	h := sha256.New()
-	_, _ = h.Write([]byte("swiftui-preview-v3\x00"))
+	_, _ = h.Write([]byte("swiftui-preview-v4\x00"))
 	_, _ = h.Write([]byte(tcFP))
 	_, _ = h.Write([]byte{0})
 	_, _ = h.Write([]byte(opts.ModuleName))
 	_, _ = h.Write([]byte{0})
 	_, _ = h.Write([]byte(opts.Salt))
 	_, _ = h.Write([]byte{0})
-	for i, p := range paths {
-		abs, err := filepath.Abs(p)
-		if err != nil {
-			return nil, fmt.Errorf("preview: resolve %q: %w", p, err)
+	writeHashList := func(w interface{ Write([]byte) (int, error) }, label string, items []string) {
+		if len(items) == 0 {
+			return
 		}
-		data, err := os.ReadFile(abs)
-		if err != nil {
-			return nil, fmt.Errorf("preview: read %q: %w", p, err)
+		_, _ = w.Write([]byte(label))
+		_, _ = w.Write([]byte{0})
+		for _, item := range items {
+			_, _ = w.Write([]byte(item))
+			_, _ = w.Write([]byte{0})
 		}
-		absPaths[i] = abs
-		primarySet[abs] = struct{}{}
+	}
+	writeHashList(h, "inc", includeDirs)
+	writeHashList(h, "fwk", frameworkDirs)
+	writeHashList(h, "lib", libDirs)
+	writeHashList(h, "rpath", rpaths)
+
+	for i, abs := range absPaths {
+		data, err := readSource(abs)
+		if err != nil {
+			return nil, fmt.Errorf("preview: read %q: %w", paths[i], err)
+		}
 		fileSources[filepath.Base(abs)] = data
 		_, _ = h.Write([]byte(abs))
 		_, _ = h.Write([]byte{0})
@@ -272,14 +373,16 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 
 	var absDepPaths []string
 	var depTag string
-	if len(opts.DepFiles) > 0 {
-		depSeen := make(map[string]struct{}, len(opts.DepFiles))
+	if len(depFiles) > 0 {
+		depSeen := make(map[string]struct{}, len(depFiles))
 		depH := sha256.New()
-		_, _ = depH.Write([]byte("swiftui-preview-deps-v1\x00"))
+		_, _ = depH.Write([]byte("swiftui-preview-deps-v2\x00"))
 		_, _ = depH.Write([]byte(tcFP))
 		_, _ = depH.Write([]byte{0})
+		writeHashList(depH, "inc", includeDirs)
+		writeHashList(depH, "fwk", frameworkDirs)
 		_, _ = h.Write([]byte("deps\x00"))
-		for _, p := range opts.DepFiles {
+		for _, p := range depFiles {
 			abs, err := filepath.Abs(p)
 			if err != nil {
 				return nil, fmt.Errorf("preview: resolve dep %q: %w", p, err)
@@ -291,7 +394,7 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 				continue
 			}
 			depSeen[abs] = struct{}{}
-			data, err := os.ReadFile(abs)
+			data, err := readSource(abs)
 			if err != nil {
 				return nil, fmt.Errorf("preview: read dep %q: %w", p, err)
 			}
@@ -334,13 +437,18 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 
 	if _, err := os.Stat(dylibPath); err != nil {
 		cfg := compileConfig{
-			modName:     modName,
-			dylibPath:   dylibPath,
-			cacheDir:    cacheDir,
-			absPaths:    absPaths,
-			absDepPaths: absDepPaths,
-			depKey:      depTag,
-			jobs:        opts.Jobs,
+			modName:       modName,
+			dylibPath:     dylibPath,
+			cacheDir:      cacheDir,
+			absPaths:      absPaths,
+			absDepPaths:   absDepPaths,
+			includeDirs:   includeDirs,
+			frameworkDirs: frameworkDirs,
+			libDirs:       libDirs,
+			rpaths:        rpaths,
+			virtualFiles:  virtualAbs,
+			depKey:        depTag,
+			jobs:          opts.Jobs,
 		}
 		if err := compileDylib(cfg); err != nil {
 			return nil, err
