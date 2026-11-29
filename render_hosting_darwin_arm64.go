@@ -65,18 +65,65 @@ type RenderOptions struct {
 
 	// AccessibilityMode enables accessibility mode on the offscreen hosting
 	// view (high-contrast accessibility appearance when available) and
-	// automatically captures [RenderResult.AccessibilityTree].
+	// automatically captures [RenderResult.AccessibilityTree] and
+	// [RenderResult.AccessibilityNodes].
 	AccessibilityMode bool
+
+	// ProfileGraph samples AttributeGraph counters around the render pass
+	// and populates [RenderResult.GraphProfile].
+	ProfileGraph bool
+}
+
+// AccessibilityNode describes a single element in the rendered view's
+// accessibility tree in top-left root-relative points.
+type AccessibilityNode struct {
+	Role   string  `json:"role"`
+	Label  string  `json:"label,omitempty"`
+	Title  string  `json:"title,omitempty"`
+	Value  string  `json:"value,omitempty"`
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+	Depth  int     `json:"depth"`
+}
+
+// PreviewAction describes a single step in a headless interaction reel
+// executed by [RenderHostingActions].
+type PreviewAction struct {
+	// Kind selects the action: "snapshot", "click", "drag", or "wait".
+	Kind string
+
+	// Label targets an accessibility element by label, title, or value for
+	// "click" actions via accessibilityPerformPress.
+	Label string
+
+	// X and Y specify top-left root-relative points for coordinate "click"
+	// actions or the start of a "drag" action.
+	X, Y float64
+
+	// ToX and ToY specify the ending top-left root-relative points for a
+	// "drag" action.
+	ToX, ToY float64
+
+	// Duration specifies the runloop pump duration for "wait" or "drag"
+	// actions.
+	Duration time.Duration
+
+	// OutPath specifies the output PNG path for "snapshot" actions.
+	OutPath string
 }
 
 // RenderResult reports the actual dimensions, color space, and optional
-// textual trees of a rendered PNG.
+// textual trees, accessibility nodes, and graph profile of a render.
 type RenderResult struct {
 	Width, Height           float64
 	PixelWidth, PixelHeight int
 	ColorSpace              string
 	AccessibilityTree       string
+	AccessibilityNodes      []AccessibilityNode
 	ViewHierarchy           string
+	GraphProfile            *GraphProfile
 }
 
 // RenderHostingPNG renders root into a PNG file using an offscreen
@@ -150,6 +197,70 @@ func RenderHostingFrames(root Viewable, opts RenderOptions, offsets []time.Durat
 	return results, nil
 }
 
+// RenderHostingActions hosts root in a single offscreen window, executes
+// actions in sequence, and returns one [RenderResult] per "snapshot" action.
+//
+// Call RenderHostingActions on the macOS main thread via [Main], or while
+// [Run] is servicing the main queue.
+func RenderHostingActions(root Viewable, opts RenderOptions, actions []PreviewAction) ([]RenderResult, error) {
+	if root == nil {
+		return nil, fmt.Errorf("swiftui: render hosting actions: nil root view")
+	}
+	if len(actions) == 0 {
+		return nil, fmt.Errorf("swiftui: render hosting actions: no actions requested")
+	}
+	if err := validatePreviewActions(actions); err != nil {
+		return nil, fmt.Errorf("swiftui: render hosting actions: %w", err)
+	}
+	norm, err := normalizeRenderOptions(opts)
+	if err != nil {
+		return nil, fmt.Errorf("swiftui: render hosting actions: %w", err)
+	}
+	var results []RenderResult
+	if dispatchErr := runOnAppMain(func() {
+		results, err = renderHostingActions(root, norm, actions)
+	}); dispatchErr != nil {
+		err = dispatchErr
+	}
+	if err != nil {
+		return nil, fmt.Errorf("swiftui: render hosting actions: %w", err)
+	}
+	return results, nil
+}
+
+func validatePreviewActions(actions []PreviewAction) error {
+	for i, act := range actions {
+		switch act.Kind {
+		case "snapshot":
+			if act.OutPath == "" {
+				return fmt.Errorf("action %d (snapshot): empty output path", i)
+			}
+		case "click":
+			if act.Label == "" && (!isFiniteFloat(act.X) || !isFiniteFloat(act.Y)) {
+				return fmt.Errorf("action %d (click): coordinates must be finite", i)
+			}
+		case "drag":
+			if !isFiniteFloat(act.X) || !isFiniteFloat(act.Y) || !isFiniteFloat(act.ToX) || !isFiniteFloat(act.ToY) {
+				return fmt.Errorf("action %d (drag): coordinates must be finite", i)
+			}
+			if act.Duration < 0 {
+				return fmt.Errorf("action %d (drag): duration must be non-negative", i)
+			}
+		case "wait":
+			if act.Duration < 0 {
+				return fmt.Errorf("action %d (wait): duration must be non-negative", i)
+			}
+		default:
+			return fmt.Errorf("action %d: unsupported kind %q", i, act.Kind)
+		}
+	}
+	return nil
+}
+
+func isFiniteFloat(v float64) bool {
+	return !math.IsNaN(v) && !math.IsInf(v, 0)
+}
+
 type normalizedRenderOptions struct {
 	width                    float64
 	height                   float64
@@ -161,6 +272,7 @@ type normalizedRenderOptions struct {
 	includeAccessibilityTree bool
 	includeViewHierarchy     bool
 	accessibilityMode        bool
+	profileGraph             bool
 }
 
 func normalizeRenderOptions(opts RenderOptions) (normalizedRenderOptions, error) {
@@ -205,6 +317,7 @@ func normalizeRenderOptions(opts RenderOptions) (normalizedRenderOptions, error)
 		includeAccessibilityTree: opts.IncludeAccessibilityTree || opts.AccessibilityMode,
 		includeViewHierarchy:     opts.IncludeViewHierarchy,
 		accessibilityMode:        opts.AccessibilityMode,
+		profileGraph:             opts.ProfileGraph,
 	}, nil
 }
 
@@ -219,30 +332,43 @@ func normalizeColorSpace(name string) (string, error) {
 	}
 }
 
-func renderHostingFrames(root Viewable, opts normalizedRenderOptions, offsets []time.Duration, outPaths []string) (results []RenderResult, err error) {
+func withHostingPool(fn func(lib *swiftuibind.Library) error) (err error) {
 	lib, err := swiftuibind.Open()
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer func() { err = errors.Join(err, lib.Close()) }()
 
-	sel := objc.RegisterName
-	results, err = renderHostingFramesInPool(lib, root, opts, offsets, outPaths)
+	err = func() error {
+		sel := objc.RegisterName
+		pool := objc.ID(objc.GetClass("NSAutoreleasePool")).Send(sel("new"))
+		defer pool.Send(sel("drain"))
+		return fn(lib)
+	}()
+
 	// Flush CoreAnimation and run one brief runloop tick after the inner
 	// autorelease pool drains so AppKit finishes tearing down the closed
 	// offscreen window immediately.
+	sel := objc.RegisterName
 	if caTx := objc.ID(objc.GetClass("CATransaction")); caTx != 0 {
 		caTx.Send(sel("flush"))
 	}
 	pumpRunLoop(time.Millisecond)
-	return results, err
+	return err
 }
 
-func renderHostingFramesInPool(lib *swiftuibind.Library, root Viewable, opts normalizedRenderOptions, offsets []time.Duration, outPaths []string) (results []RenderResult, err error) {
-	sel := objc.RegisterName
-	pool := objc.ID(objc.GetClass("NSAutoreleasePool")).Send(sel("new"))
-	defer pool.Send(sel("drain"))
+type hostingSession struct {
+	host         *Host
+	window       objc.ID
+	view         objc.ID
+	nsColorSpace objc.ID
+	width        float64
+	height       float64
+	opts         normalizedRenderOptions
+}
 
+func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalizedRenderOptions, primeAX bool) (*hostingSession, error) {
+	sel := objc.RegisterName
 	app := sharedApplication()
 	if app == 0 {
 		return nil, fmt.Errorf("get shared AppKit application")
@@ -259,7 +385,12 @@ func renderHostingFramesInPool(lib *swiftuibind.Library, root Viewable, opts nor
 	if err != nil {
 		return nil, err
 	}
-	defer func() { err = errors.Join(err, host.Close()) }()
+	cleanupHost := true
+	defer func() {
+		if cleanupHost {
+			_ = host.Close()
+		}
+	}()
 
 	controller, err := host.controller().SwiftValue().As(func(ptr unsafe.Pointer) (objc.ID, error) {
 		return *(*objc.ID)(ptr), nil
@@ -293,12 +424,11 @@ func renderHostingFramesInPool(lib *swiftuibind.Library, root Viewable, opts nor
 		return nil, fmt.Errorf("create offscreen AppKit window")
 	}
 	window.Send(sel("setReleasedWhenClosed:"), false)
+	cleanupWindow := true
 	defer func() {
-		window.Send(sel("orderOut:"), objc.ID(0))
-		window.Send(sel("setContentViewController:"), objc.ID(0))
-		window.Send(sel("setContentView:"), objc.ID(0))
-		window.Send(sel("close"))
-		window.Send(sel("release"))
+		if cleanupWindow {
+			closeHostingWindow(window)
+		}
 	}()
 
 	appearance := hostingNSAppearance(opts.dark, opts.accessibilityMode)
@@ -325,7 +455,7 @@ func renderHostingFramesInPool(lib *swiftuibind.Library, root Viewable, opts nor
 	if err := host.Err(); err != nil {
 		return nil, err
 	}
-	if opts.includeAccessibilityTree {
+	if primeAX || opts.includeAccessibilityTree {
 		// Enable in-process accessibility tree generation on NSApplication
 		// (AXEnhancedUserInterface) and prime SwiftUI's lazy accessibility graph.
 		if selSetAttr := sel("accessibilitySetValue:forAttribute:"); objcRespondsTo(app, selSetAttr) {
@@ -338,40 +468,352 @@ func renderHostingFramesInPool(lib *swiftuibind.Library, root Viewable, opts nor
 		view.Send(sel("layoutSubtreeIfNeeded"))
 	}
 
+	sess := &hostingSession{
+		host:         host,
+		window:       window,
+		view:         view,
+		nsColorSpace: nsColorSpace,
+		width:        w,
+		height:       h,
+		opts:         opts,
+	}
 	if opts.fit {
-		w, h = measureAndResizeHostingView(host, window, view, w, h)
+		sess.fitToContent()
 	}
+	cleanupHost = false
+	cleanupWindow = false
+	return sess, nil
+}
 
-	t0 := time.Now()
-	results = make([]RenderResult, len(offsets))
-	for i, offset := range offsets {
-		if i == 0 && offset == 0 {
-			pumpRunLoop(defaultHostingWait)
-		} else if remaining := time.Until(t0.Add(offset)); remaining > 0 {
-			pumpRunLoop(remaining)
-		} else {
-			pumpRunLoop(5 * time.Millisecond)
-		}
-		if opts.fit && i == 0 {
-			w, h = measureAndResizeHostingView(host, window, view, w, h)
-		}
-		view.Send(sel("layoutSubtreeIfNeeded"))
-		window.Send(sel("displayIfNeeded"))
-		view.Send(sel("displayIfNeeded"))
+func closeHostingWindow(window objc.ID) {
+	sel := objc.RegisterName
+	window.Send(sel("orderOut:"), objc.ID(0))
+	window.Send(sel("setContentViewController:"), objc.ID(0))
+	window.Send(sel("setContentView:"), objc.ID(0))
+	window.Send(sel("close"))
+	window.Send(sel("release"))
+}
 
-		res, err := captureHostingViewPNG(view, outPaths[i], w, h, opts.scale, opts.colorSpace, nsColorSpace)
+func (s *hostingSession) close() error {
+	if s.window != 0 {
+		closeHostingWindow(s.window)
+		s.window = 0
+	}
+	if s.host != nil {
+		err := s.host.Close()
+		s.host = nil
+		return err
+	}
+	return nil
+}
+
+func (s *hostingSession) fitToContent() {
+	s.width, s.height = measureAndResizeHostingView(s.host, s.window, s.view, s.width, s.height)
+}
+
+func (s *hostingSession) prepareForCapture() {
+	if s.host != nil && s.host.Dirty() {
+		_ = s.host.Render()
+	}
+	sel := objc.RegisterName
+	s.view.Send(sel("layoutSubtreeIfNeeded"))
+	s.window.Send(sel("displayIfNeeded"))
+	s.view.Send(sel("displayIfNeeded"))
+}
+
+func (s *hostingSession) populateMetadata(res *RenderResult, beforeAG agSample) {
+	if s.opts.includeAccessibilityTree {
+		res.AccessibilityTree, res.AccessibilityNodes = captureAccessibility(s.view)
+	}
+	if s.opts.includeViewHierarchy {
+		res.ViewHierarchy = captureViewHierarchy(s.view)
+	}
+	if s.opts.profileGraph {
+		afterAG := sampleAGGraph(s.view)
+		res.GraphProfile = buildGraphProfile(beforeAG, afterAG)
+	}
+}
+
+func renderHostingFrames(root Viewable, opts normalizedRenderOptions, offsets []time.Duration, outPaths []string) ([]RenderResult, error) {
+	var results []RenderResult
+	err := withHostingPool(func(lib *swiftuibind.Library) (err error) {
+		sess, err := openHostingSession(lib, root, opts, false)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		if opts.includeAccessibilityTree {
-			res.AccessibilityTree = captureAccessibilityTree(view)
+		defer func() { err = errors.Join(err, sess.close()) }()
+
+		t0 := time.Now()
+		results = make([]RenderResult, len(offsets))
+		for i, offset := range offsets {
+			var beforeAG agSample
+			if opts.profileGraph {
+				beforeAG = sampleAGGraph(sess.view)
+			}
+			if i == 0 && offset == 0 {
+				pumpRunLoop(defaultHostingWait)
+			} else if remaining := time.Until(t0.Add(offset)); remaining > 0 {
+				pumpRunLoop(remaining)
+			} else {
+				pumpRunLoop(5 * time.Millisecond)
+			}
+			if opts.fit && i == 0 {
+				sess.fitToContent()
+			}
+			sess.prepareForCapture()
+
+			res, err := captureHostingViewPNG(sess.view, outPaths[i], sess.width, sess.height, opts.scale, opts.colorSpace, sess.nsColorSpace)
+			if err != nil {
+				return err
+			}
+			sess.populateMetadata(&res, beforeAG)
+			results[i] = res
 		}
-		if opts.includeViewHierarchy {
-			res.ViewHierarchy = captureViewHierarchy(view)
+		return nil
+	})
+	return results, err
+}
+
+func renderHostingActions(root Viewable, opts normalizedRenderOptions, actions []PreviewAction) ([]RenderResult, error) {
+	primeAX := opts.includeAccessibilityTree
+	for _, act := range actions {
+		if act.Kind == "click" && act.Label != "" {
+			primeAX = true
+			break
 		}
-		results[i] = res
 	}
-	return results, nil
+	var results []RenderResult
+	err := withHostingPool(func(lib *swiftuibind.Library) (err error) {
+		sess, err := openHostingSession(lib, root, opts, primeAX)
+		if err != nil {
+			return err
+		}
+		defer func() { err = errors.Join(err, sess.close()) }()
+
+		var beforeAG agSample
+		if opts.profileGraph {
+			beforeAG = sampleAGGraph(sess.view)
+		}
+		pumpRunLoop(opts.wait)
+		if opts.fit {
+			sess.fitToContent()
+		}
+
+		for i, act := range actions {
+			switch act.Kind {
+			case "wait":
+				d := act.Duration
+				if d == 0 {
+					d = defaultHostingWait
+				}
+				pumpRunLoop(d)
+				if sess.host != nil && sess.host.Dirty() {
+					_ = sess.host.Render()
+				}
+			case "click":
+				if err := sess.performClick(act); err != nil {
+					return fmt.Errorf("action %d (click): %w", i, err)
+				}
+			case "drag":
+				sess.performDrag(act)
+			case "snapshot":
+				sess.prepareForCapture()
+				res, err := captureHostingViewPNG(sess.view, act.OutPath, sess.width, sess.height, opts.scale, opts.colorSpace, sess.nsColorSpace)
+				if err != nil {
+					return fmt.Errorf("action %d (snapshot): %w", i, err)
+				}
+				sess.populateMetadata(&res, beforeAG)
+				results = append(results, res)
+				if opts.profileGraph {
+					beforeAG = sampleAGGraph(sess.view)
+				}
+			}
+		}
+		return nil
+	})
+	return results, err
+}
+
+func (s *hostingSession) performClick(act PreviewAction) error {
+	sel := objc.RegisterName
+	if act.Label != "" {
+		s.view.Send(sel("layoutSubtreeIfNeeded"))
+		el := findAccessibilityElement(s.view, act.Label)
+		if el == 0 {
+			return fmt.Errorf("accessibility element %q not found", act.Label)
+		}
+		pressed := false
+		selPress := sel("accessibilityPerformPress")
+		if objcRespondsTo(el, selPress) {
+			pressed = objc.Send[bool](el, selPress)
+		}
+		if !pressed {
+			// Fall back to a synthetic mouse click at the element's center.
+			loc, ok := s.elementCenterInWindow(el)
+			if !ok {
+				return fmt.Errorf("accessibility element %q does not support press and has no valid frame", act.Label)
+			}
+			sendMouseClick(s.window, loc)
+		}
+	} else {
+		loc := appkitbind.CGPoint{X: act.X, Y: s.height - act.Y}
+		sendMouseClick(s.window, loc)
+	}
+	pumpRunLoop(10 * time.Millisecond)
+	if s.host != nil && s.host.Dirty() {
+		_ = s.host.Render()
+		pumpRunLoop(10 * time.Millisecond)
+	}
+	s.view.Send(sel("layoutSubtreeIfNeeded"))
+	return nil
+}
+
+func (s *hostingSession) elementCenterInWindow(el objc.ID) (appkitbind.CGPoint, bool) {
+	selFrame := objc.RegisterName("accessibilityFrame")
+	if !objcRespondsTo(s.view, selFrame) || !objcRespondsTo(el, selFrame) {
+		return appkitbind.CGPoint{}, false
+	}
+	rootFrame := objc.Send[appkitbind.CGRect](s.view, selFrame)
+	elFrame := objc.Send[appkitbind.CGRect](el, selFrame)
+	if !isFiniteRect(rootFrame) || !isFiniteRect(elFrame) || elFrame.Size.Width <= 0 || elFrame.Size.Height <= 0 {
+		return appkitbind.CGPoint{}, false
+	}
+	return appkitbind.CGPoint{
+		X: (elFrame.Origin.X - rootFrame.Origin.X) + elFrame.Size.Width/2,
+		Y: (elFrame.Origin.Y - rootFrame.Origin.Y) + elFrame.Size.Height/2,
+	}, true
+}
+
+func (s *hostingSession) performDrag(act PreviewAction) {
+	const (
+		mouseDown    = uint(1) // NSEventTypeLeftMouseDown
+		mouseUp      = uint(2) // NSEventTypeLeftMouseUp
+		mouseDragged = uint(6) // NSEventTypeLeftMouseDragged
+		dragSteps    = 10
+	)
+	dur := act.Duration
+	if dur == 0 {
+		dur = 100 * time.Millisecond
+	}
+	start := appkitbind.CGPoint{X: act.X, Y: s.height - act.Y}
+	end := appkitbind.CGPoint{X: act.ToX, Y: s.height - act.ToY}
+
+	winNum := objc.Send[int](s.window, objc.RegisterName("windowNumber"))
+	selSend := objc.RegisterName("sendEvent:")
+	now := systemUptime()
+	if down := makeMouseEvent(mouseDown, start, now, winNum, 1, 1); down != 0 {
+		s.window.Send(selSend, down)
+	}
+	stepDur := dur / time.Duration(dragSteps)
+	for step := 1; step <= dragSteps; step++ {
+		t := float64(step) / float64(dragSteps)
+		pt := appkitbind.CGPoint{
+			X: start.X + (end.X-start.X)*t,
+			Y: start.Y + (end.Y-start.Y)*t,
+		}
+		if stepDur > 0 {
+			pumpRunLoop(stepDur)
+		}
+		if drag := makeMouseEvent(mouseDragged, pt, systemUptime(), winNum, 1, 1); drag != 0 {
+			s.window.Send(selSend, drag)
+		}
+	}
+	if up := makeMouseEvent(mouseUp, end, systemUptime(), winNum, 1, 0); up != 0 {
+		s.window.Send(selSend, up)
+	}
+	pumpRunLoop(10 * time.Millisecond)
+	if s.host != nil && s.host.Dirty() {
+		_ = s.host.Render()
+		pumpRunLoop(10 * time.Millisecond)
+	}
+	s.view.Send(objc.RegisterName("layoutSubtreeIfNeeded"))
+}
+
+func systemUptime() float64 {
+	procInfo := objc.ID(objc.GetClass("NSProcessInfo")).Send(objc.RegisterName("processInfo"))
+	return objc.Send[float64](procInfo, objc.RegisterName("systemUptime"))
+}
+
+func makeMouseEvent(kind uint, loc appkitbind.CGPoint, timestamp float64, windowNumber, clickCount int, pressure float32) objc.ID {
+	return objc.ID(objc.GetClass("NSEvent")).Send(
+		objc.RegisterName("mouseEventWithType:location:modifierFlags:timestamp:windowNumber:context:eventNumber:clickCount:pressure:"),
+		kind,
+		loc,
+		uint(0),
+		timestamp,
+		windowNumber,
+		objc.ID(0),
+		0,
+		clickCount,
+		pressure,
+	)
+}
+
+func sendMouseClick(window objc.ID, loc appkitbind.CGPoint) {
+	const (
+		mouseDown = uint(1) // NSEventTypeLeftMouseDown
+		mouseUp   = uint(2) // NSEventTypeLeftMouseUp
+	)
+	winNum := objc.Send[int](window, objc.RegisterName("windowNumber"))
+	now := systemUptime()
+	selSend := objc.RegisterName("sendEvent:")
+	if down := makeMouseEvent(mouseDown, loc, now, winNum, 1, 1); down != 0 {
+		window.Send(selSend, down)
+	}
+	if up := makeMouseEvent(mouseUp, loc, now+0.01, winNum, 1, 0); up != 0 {
+		window.Send(selSend, up)
+	}
+}
+
+func findAccessibilityElement(root objc.ID, target string) objc.ID {
+	if root == 0 || target == "" {
+		return 0
+	}
+	visited := make(map[objc.ID]bool)
+	selChildren := objc.RegisterName("accessibilityChildren")
+	selNavChildren := objc.RegisterName("accessibilityChildrenInNavigationOrder")
+	selPress := objc.RegisterName("accessibilityPerformPress")
+
+	var bestFallback objc.ID
+	var walk func(el objc.ID, depth int) objc.ID
+	walk = func(el objc.ID, depth int) objc.ID {
+		if el == 0 || visited[el] || depth > maxHostingTreeDepth {
+			return 0
+		}
+		visited[el] = true
+
+		label := objcStringProp(el, "accessibilityLabel")
+		title := objcStringProp(el, "accessibilityTitle")
+		value := objcStringProp(el, "accessibilityValue")
+		if label == target || title == target || value == target {
+			if objcRespondsTo(el, selPress) {
+				return el
+			}
+			if bestFallback == 0 {
+				bestFallback = el
+			}
+		}
+
+		var children objc.ID
+		if objcRespondsTo(el, selChildren) {
+			children = el.Send(selChildren)
+		}
+		n := objcArrayLen(children)
+		if n == 0 && objcRespondsTo(el, selNavChildren) {
+			children = el.Send(selNavChildren)
+			n = objcArrayLen(children)
+		}
+		for i := range n {
+			if found := walk(objcArrayAt(children, i), depth+1); found != 0 {
+				return found
+			}
+		}
+		return 0
+	}
+	if found := walk(root, 0); found != 0 {
+		return found
+	}
+	return bestFallback
 }
 
 func measureAndResizeHostingView(host *Host, window, view objc.ID, curW, curH float64) (float64, float64) {
@@ -583,11 +1025,12 @@ func formatRect(r appkitbind.CGRect) string {
 	)
 }
 
-func captureAccessibilityTree(root objc.ID) string {
+func captureAccessibility(root objc.ID) (string, []AccessibilityNode) {
 	if root == 0 {
-		return ""
+		return "", nil
 	}
 	var b strings.Builder
+	var axNodes []AccessibilityNode
 	visited := make(map[objc.ID]bool)
 	nodes := 0
 	truncated := false
@@ -596,10 +1039,10 @@ func captureAccessibilityTree(root objc.ID) string {
 	selChildren := objc.RegisterName("accessibilityChildren")
 	selNavChildren := objc.RegisterName("accessibilityChildrenInNavigationOrder")
 
-	var originX, originY float64
+	var originX, originY, rootH float64
 	if objcRespondsTo(root, selFrame) {
 		if rf := objc.Send[appkitbind.CGRect](root, selFrame); isFiniteRect(rf) {
-			originX, originY = rf.Origin.X, rf.Origin.Y
+			originX, originY, rootH = rf.Origin.X, rf.Origin.Y, rf.Size.Height
 		}
 	}
 
@@ -643,15 +1086,41 @@ func captureAccessibilityTree(root objc.ID) string {
 		if value != "" {
 			fmt.Fprintf(&b, " value=%q", value)
 		}
+
+		node := AccessibilityNode{
+			Role:  role,
+			Label: label,
+			Title: title,
+			Value: value,
+			Depth: depth,
+		}
 		if objcRespondsTo(el, selFrame) {
 			if frame := objc.Send[appkitbind.CGRect](el, selFrame); isFiniteRect(frame) {
-				frame.Origin.X -= originX
-				frame.Origin.Y -= originY
+				relX := frame.Origin.X - originX
+				relY := frame.Origin.Y - originY
+				node.X = relX
+				if rootH > 0 {
+					node.Y = rootH - relY - frame.Size.Height
+				} else {
+					node.Y = relY
+				}
+				if math.Abs(node.X) < 1e-9 {
+					node.X = 0
+				}
+				if math.Abs(node.Y) < 1e-9 {
+					node.Y = 0
+				}
+				node.Width = frame.Size.Width
+				node.Height = frame.Size.Height
+
+				frame.Origin.X = relX
+				frame.Origin.Y = relY
 				b.WriteByte(' ')
 				b.WriteString(formatRect(frame))
 			}
 		}
 		b.WriteByte('\n')
+		axNodes = append(axNodes, node)
 
 		var children objc.ID
 		if objcRespondsTo(el, selChildren) {
@@ -682,7 +1151,7 @@ func captureAccessibilityTree(root objc.ID) string {
 	if truncated {
 		b.WriteString("... (truncated)\n")
 	}
-	return strings.TrimRight(b.String(), "\n")
+	return strings.TrimRight(b.String(), "\n"), axNodes
 }
 
 func captureViewHierarchy(root objc.ID) string {

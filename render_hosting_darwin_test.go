@@ -348,6 +348,34 @@ func TestRenderHostingTrees(t *testing.T) {
 			t.Errorf("AccessibilityTree missing %q:\n%s", want, res.AccessibilityTree)
 		}
 	}
+	if len(res.AccessibilityNodes) == 0 {
+		t.Fatalf("AccessibilityNodes is empty")
+	}
+	var textY, buttonY, checkY float64
+	var foundText, foundButton, foundCheck bool
+	for _, n := range res.AccessibilityNodes {
+		if n.X < 0 || n.Y < 0 || n.Width <= 0 || n.Height <= 0 {
+			t.Errorf("invalid AccessibilityNode frame: %+v", n)
+		}
+		if n.Value == "Hello Accessibility" || n.Label == "Hello Accessibility" {
+			textY, foundText = n.Y, true
+		}
+		if n.Role == "AXButton" && n.Label == "Save" {
+			buttonY, foundButton = n.Y, true
+		}
+		if n.Label == "Notifications" {
+			checkY, foundCheck = n.Y, true
+		}
+	}
+	if !foundText || !foundButton || !foundCheck {
+		t.Errorf("AccessibilityNodes missing expected elements (text=%v button=%v check=%v): %+v",
+			foundText, foundButton, foundCheck, res.AccessibilityNodes)
+	} else if !(textY < buttonY && buttonY < checkY) {
+		t.Errorf("expected top-left Y ordering text(%.1f) < button(%.1f) < check(%.1f)", textY, buttonY, checkY)
+	}
+	if len(a11yRes.AccessibilityNodes) == 0 {
+		t.Errorf("AccessibilityMode did not populate AccessibilityNodes")
+	}
 
 	if res.ViewHierarchy == "" {
 		t.Fatalf("ViewHierarchy is empty")
@@ -375,8 +403,134 @@ func TestRenderHostingTrees(t *testing.T) {
 		if fr.AccessibilityTree == "" {
 			t.Errorf("frame %d AccessibilityTree is empty", i)
 		}
+		if len(fr.AccessibilityNodes) == 0 {
+			t.Errorf("frame %d AccessibilityNodes is empty", i)
+		}
 		if !strings.Contains(fr.ViewHierarchy, "NSHostingView") {
 			t.Errorf("frame %d ViewHierarchy missing NSHostingView:\n%s", i, fr.ViewHierarchy)
 		}
+	}
+}
+
+func TestRenderHostingPDF(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "card.pdf")
+
+	var res ui.RenderResult
+	runOnMain(t, func() error {
+		root := ui.VStack(
+			ui.Text("Vector PDF Card").Bold(true),
+			ui.Text("Crisp Quartz vector export from NSHostingView."),
+			ui.Button("Action", func() {}),
+		).Padding(16).FrameSize(320, 180)
+
+		var err error
+		res, err = ui.RenderHostingPDF(path, root, ui.RenderOptions{
+			Width:  320,
+			Height: 180,
+			Scale:  2,
+		})
+		return err
+	})
+
+	if res.Width != 320 || res.Height != 180 {
+		t.Errorf("pdf size = %gx%g, want 320x180", res.Width, res.Height)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read pdf %s: %v", path, err)
+	}
+	if !bytes.HasPrefix(raw, []byte("%PDF-")) {
+		t.Fatalf("pdf does not start with %%PDF- header (got %q)", raw[:min(16, len(raw))])
+	}
+	if len(raw) <= 1024 {
+		t.Errorf("pdf size = %d bytes, want > 1024", len(raw))
+	}
+}
+
+func TestRenderHostingActions(t *testing.T) {
+	dir := t.TempDir()
+	beforePath := filepath.Join(dir, "before.png")
+	afterPath := filepath.Join(dir, "after.png")
+
+	var results []ui.RenderResult
+	runOnMain(t, func() error {
+		count := ui.NewState(0)
+		root := ui.DynamicView(count, func(n int) ui.Viewable {
+			return ui.VStack(
+				ui.Textf("Count: %d", n).Bold(true),
+				ui.Button("Increment", func() {
+					count.Set(count.Get() + 1)
+				}),
+			).Padding(16).FrameSize(260, 140)
+		})
+
+		var err error
+		results, err = ui.RenderHostingActions(root, ui.RenderOptions{
+			Width:                    260,
+			Height:                   140,
+			Scale:                    1,
+			IncludeAccessibilityTree: true,
+		}, []ui.PreviewAction{
+			{Kind: "snapshot", OutPath: beforePath},
+			{Kind: "click", Label: "Increment"},
+			{Kind: "wait", Duration: 50 * time.Millisecond},
+			{Kind: "snapshot", OutPath: afterPath},
+		})
+		return err
+	})
+
+	if len(results) != 2 {
+		t.Fatalf("got %d snapshot results, want 2", len(results))
+	}
+	_, beforeBytes := decodePNGFile(t, beforePath)
+	_, afterBytes := decodePNGFile(t, afterPath)
+	if bytes.Equal(beforeBytes, afterBytes) {
+		t.Errorf("before and after PNGs are identical; expected button click to update UI")
+	}
+
+	hasNodeText := func(nodes []ui.AccessibilityNode, want string) bool {
+		for _, n := range nodes {
+			if n.Value == want || n.Label == want || n.Title == want {
+				return true
+			}
+		}
+		return false
+	}
+	if !hasNodeText(results[0].AccessibilityNodes, "Count: 0") {
+		t.Errorf("before snapshot AccessibilityNodes missing 'Count: 0': %+v", results[0].AccessibilityNodes)
+	}
+	if !hasNodeText(results[1].AccessibilityNodes, "Count: 1") {
+		t.Errorf("after snapshot AccessibilityNodes missing 'Count: 1': %+v", results[1].AccessibilityNodes)
+	}
+}
+
+func TestRenderHostingGraphProfile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "profile.png")
+
+	var res ui.RenderResult
+	runOnMain(t, func() error {
+		root := ui.VStack(
+			ui.Text("AttributeGraph Profiler").Bold(true),
+			ui.Button("Ping", func() {}),
+		).Padding(16).FrameSize(260, 140)
+
+		var err error
+		res, err = ui.RenderHostingPNG(path, root, ui.RenderOptions{
+			Width:        260,
+			Height:       140,
+			Scale:        1,
+			ProfileGraph: true,
+		})
+		return err
+	})
+
+	if res.GraphProfile == nil {
+		t.Fatalf("GraphProfile is nil")
+	}
+	t.Logf("GraphProfile: %+v", res.GraphProfile)
+	if res.GraphProfile.Nodes <= 0 {
+		t.Errorf("GraphProfile.Nodes = %d, want > 0 (warning=%q)", res.GraphProfile.Nodes, res.GraphProfile.Warning)
 	}
 }
