@@ -10,7 +10,7 @@ require (
 require (
 	github.com/aclements/go-moremath v0.0.0-20210112150236-f10218a38794 // indirect
 	github.com/ebitengine/purego v0.11.3 // indirect
-	github.com/tmc/swiftgo v0.1.0 // indirect
+	github.com/tmc/swiftgo v0.2.0 // indirect
 )
 
 replace github.com/tmc/swiftui => ../..

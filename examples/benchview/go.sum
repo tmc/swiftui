@@ -2,7 +2,7 @@ github.com/aclements/go-moremath v0.0.0-20210112150236-f10218a38794 h1:xlwdaKcTN
 github.com/aclements/go-moremath v0.0.0-20210112150236-f10218a38794/go.mod h1:7e+I0LQFUI9AXWxOfsQROs9xPhoJtbsyWcjJqDd4KPY=
 github.com/ebitengine/purego v0.11.3 h1:OB+JLpdm7ioymhyA+6s5kbb/uOuYycAgL8NNTFc5MLg=
 github.com/ebitengine/purego v0.11.3/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
-github.com/tmc/swiftgo v0.1.0 h1:wFdBm1VSVNBQDTQUoQ05k0LvQk/RHODnYB003p0SAMA=
-github.com/tmc/swiftgo v0.1.0/go.mod h1:QrgxxbFvvtz9fTZhIc7C+b2N328IbilUn7Q4fnLbqZI=
+github.com/tmc/swiftgo v0.2.0 h1:tF0adZvgzV26532SC7NY1lrhuof5rrrFw9kwMvcCHv0=
+github.com/tmc/swiftgo v0.2.0/go.mod h1:QrgxxbFvvtz9fTZhIc7C+b2N328IbilUn7Q4fnLbqZI=
 golang.org/x/perf v0.0.0-20260312031701-16a31bc5fbd0 h1:VgUwdbeBqkERh4BX46p4O2fSng7duMS+0V01EEAt2Vk=
 golang.org/x/perf v0.0.0-20260312031701-16a31bc5fbd0/go.mod h1:UWOuhEKaiVtLW8tca1eEwpuNy4tzUubUXNAnA51k48o=
