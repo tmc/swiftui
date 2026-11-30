@@ -18,7 +18,7 @@ import (
 	sdk "github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-//go:embed richcontrols_plans.gen.json
+//go:embed internal/gen/richcontrols_plans.gen.json
 var richControlPlanData []byte
 
 var richControlPlans = sync.OnceValues(func() (map[string]swiftcall.Plan, error) {

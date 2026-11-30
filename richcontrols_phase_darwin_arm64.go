@@ -17,7 +17,7 @@ import (
 	sdk "github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-//go:embed richcontrols_phase_plan.gen.json
+//go:embed internal/gen/richcontrols_phase_plan.gen.json
 var asyncPhasePlanData []byte
 
 var asyncPhasePlans = sync.OnceValues(func() (map[string]swiftcall.Plan, error) {

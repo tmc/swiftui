@@ -5,7 +5,7 @@ set -euo pipefail
 generator=${1:?usage: bash internal/gen/richcontrols_phase_generate.sh /path/to/swiftgen [output]}
 gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 module_dir=$(cd -- "$gen_dir/../.." && pwd)
-output=${2:-$module_dir/richcontrols_phase_plan.gen.json}
+output=${2:-$module_dir/internal/gen/richcontrols_phase_plan.gen.json}
 
 init='$s7SwiftUI10AsyncImageV3url5scale11transaction7contentACyxG10Foundation3URLVSg_12CoreGraphics7CGFloatVAA11TransactionVxAA0cD5PhaseOctcfC'
 image='$s7SwiftUI15AsyncImagePhaseO5imageAA0D0VSgvg'

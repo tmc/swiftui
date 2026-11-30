@@ -5,7 +5,7 @@ set -euo pipefail
 generator=${1:?usage: bash internal/gen/richcontrols_generate.sh /path/to/swiftgen [output]}
 gen_dir=$(cd -- "$(dirname -- "$0")" && pwd)
 module_dir=$(cd -- "$gen_dir/../.." && pwd)
-output=${2:-$module_dir/richcontrols_plans.gen.json}
+output=${2:-$module_dir/internal/gen/richcontrols_plans.gen.json}
 
 gauge='$s7SwiftUI5GaugeV5value2in5labelACyxAA9EmptyViewVA2HGqd___SNyqd__GxyXEtcAHRs_AHRs0_AHRs1_SBRd__lufC'
 link='$s7SwiftUI4LinkV11destination5labelACyxG10Foundation3URLV_xyXEtcfC'

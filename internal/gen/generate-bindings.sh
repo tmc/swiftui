@@ -72,7 +72,7 @@ stage=$temp/bindings
     go build -o "$temp/charts-swiftgen-bin" ./cmd/swiftgen
     "$temp/charts-swiftgen-bin" gen -framework Charts -import CoreFoundation -import SwiftUI -protocol Charts.ChartContent \
         -type Chart,PointMark,LineMark,AnyChartContent,PlottableValue,Chart3D,SurfacePlot,BarMark,MarkDimension,MarkStackingMethod,RuleMark,RectangleMark \
-        -pkg chartsbind -name-map "$module_dir/charts-name-reservations.json" -out-dir "$stage"
+        -pkg chartsbind -name-map "$gen_dir/charts-name-reservations.json" -out-dir "$stage"
     # Scope the View protocol extensions to the supported scales. Loading all
     # Charts View extensions would widen the independent Charts catalogue.
     "$temp/charts-swiftgen-bin" gen -framework Charts -interface "$gen_dir/testdata/charts-domain.swiftinterface" \
