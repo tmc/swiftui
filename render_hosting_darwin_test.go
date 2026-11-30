@@ -271,7 +271,9 @@ func TestRenderHostingValidation(t *testing.T) {
 		{"out.png", ui.View{}, ui.RenderOptions{Width: math.NaN()}, "finite"},
 		{"out.png", ui.View{}, ui.RenderOptions{Scale: math.Inf(1)}, "scale"},
 		{"out.png", ui.View{}, ui.RenderOptions{Wait: -time.Millisecond}, "wait"},
+		{"out.png", ui.View{}, ui.RenderOptions{Settle: -time.Millisecond}, "settle"},
 		{"out.png", ui.View{}, ui.RenderOptions{ColorSpace: "cmyk"}, "color space"},
+		{"out.png", ui.View{}, ui.RenderOptions{CaptureMode: "bogus"}, "capture mode"},
 	} {
 		if _, err := ui.RenderHostingPNG(tc.path, tc.root, tc.opts); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("RenderHostingPNG(%q, %+v) = %v, want %q", tc.path, tc.opts, err, tc.want)
@@ -533,4 +535,528 @@ func TestRenderHostingGraphProfile(t *testing.T) {
 	if res.GraphProfile.Nodes <= 0 {
 		t.Errorf("GraphProfile.Nodes = %d, want > 0 (warning=%q)", res.GraphProfile.Nodes, res.GraphProfile.Warning)
 	}
+}
+
+func countChromaticPixels(img image.Image) int {
+	b := img.Bounds()
+	n := 0
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			r, g, bl, a := img.At(x, y).RGBA()
+			if a == 0 {
+				continue
+			}
+			r8, g8, b8 := int(r>>8), int(g>>8), int(bl>>8)
+			hi := max(r8, max(g8, b8))
+			lo := min(r8, min(g8, b8))
+			if hi-lo >= 40 {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+func countNonBackgroundPixels(img image.Image) int {
+	b := img.Bounds()
+	bgR, bgG, bgB, bgA := img.At(b.Min.X, b.Min.Y).RGBA()
+	n := 0
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			r, g, bl, a := img.At(x, y).RGBA()
+			if r != bgR || g != bgG || bl != bgB || a != bgA {
+				n++
+			}
+		}
+	}
+	return n
+}
+
+func meanRegionLuminance(img image.Image, x0, y0, x1, y1 int) float64 {
+	var sum float64
+	var count int
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			r, g, bl, _ := img.At(x, y).RGBA()
+			r8, g8, b8 := float64(r>>8), float64(g>>8), float64(bl>>8)
+			sum += 0.2126*r8 + 0.7152*g8 + 0.0722*b8
+			count++
+		}
+	}
+	if count == 0 {
+		return 0
+	}
+	return sum / float64(count)
+}
+
+func hasLargeSolidBlackBar(img image.Image) bool {
+	b := img.Bounds()
+	w := b.Dx()
+	minWidth := int(float64(w) * 0.4)
+	consecutiveRows := 0
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		run := 0
+		bestRun := 0
+		for x := b.Min.X; x < b.Max.X; x++ {
+			r, g, bl, a := img.At(x, y).RGBA()
+			if a > 0 && (r>>8) < 12 && (g>>8) < 12 && (bl>>8) < 12 {
+				run++
+				if run > bestRun {
+					bestRun = run
+				}
+			} else {
+				run = 0
+			}
+		}
+		if bestRun >= minWidth {
+			consecutiveRows++
+			if consecutiveRows >= 10 {
+				return true
+			}
+		} else {
+			consecutiveRows = 0
+		}
+	}
+	return false
+}
+
+// TestRenderHostingKeyAppearance verifies C1: the offscreen window reports
+// active/key appearance by default so .borderedProminent buttons and switches
+// render with real accent tint colors instead of desaturated gray.
+func TestRenderHostingKeyAppearance(t *testing.T) {
+	dir := t.TempDir()
+	activePath := filepath.Join(dir, "active.png")
+	inactivePath := filepath.Join(dir, "inactive.png")
+
+	runOnMain(t, func() error {
+		on := ui.NewState(true)
+		root := ui.VStack(
+			ui.Button("Primary Action", func() {}).ButtonStyle(ui.ButtonStyleBorderedProminent),
+			ui.Toggle("Active Switch", on.Binding()).ToggleStyle(ui.ToggleStyleSwitch),
+		).Padding(16).FrameSize(260, 120)
+
+		if _, err := ui.RenderHostingPNG(activePath, root, ui.RenderOptions{
+			Width:  260,
+			Height: 120,
+			Scale:  2,
+		}); err != nil {
+			return err
+		}
+		if _, err := ui.RenderHostingPNG(inactivePath, root, ui.RenderOptions{
+			Width:          260,
+			Height:         120,
+			Scale:          2,
+			InactiveWindow: true,
+		}); err != nil {
+			return err
+		}
+		return nil
+	})
+
+	activeImg, _ := decodePNGFile(t, activePath)
+	inactiveImg, _ := decodePNGFile(t, inactivePath)
+	activeChromatic := countChromaticPixels(activeImg)
+	inactiveChromatic := countChromaticPixels(inactiveImg)
+	t.Logf("chromatic pixels: active=%d inactive=%d", activeChromatic, inactiveChromatic)
+	if activeChromatic < 500 {
+		t.Errorf("active key window produced only %d chromatic pixels (want >= 500); prominent button/switch may have drawn gray", activeChromatic)
+	}
+}
+
+// TestRenderHostingNavigationSplitViewDark verifies C3: NavigationSplitView
+// honors Dark: true across both sidebar and detail columns offscreen.
+func TestRenderHostingNavigationSplitViewDark(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "split_dark.png")
+
+	runOnMain(t, func() error {
+		sidebar := ui.List(
+			ui.Text("Inbox"),
+			ui.Text("Archive"),
+		)
+		detail := ui.VStack(
+			ui.Text("Detail Content").Bold(true),
+		)
+		root := ui.NavigationSplitView(sidebar, detail).FrameSize(480, 280)
+		_, err := ui.RenderHostingPNG(path, root, ui.RenderOptions{
+			Width:  480,
+			Height: 280,
+			Scale:  1,
+			Dark:   true,
+		})
+		return err
+	})
+
+	img, _ := decodePNGFile(t, path)
+	b := img.Bounds()
+	midX := b.Min.X + b.Dx()/2
+	sidebarLum := meanRegionLuminance(img, b.Min.X, b.Min.Y, midX, b.Max.Y)
+	detailLum := meanRegionLuminance(img, midX, b.Min.Y, b.Max.X, b.Max.Y)
+	t.Logf("NavigationSplitView dark mean luminance: sidebar=%.1f detail=%.1f", sidebarLum, detailLum)
+	if sidebarLum > 110 {
+		t.Errorf("sidebar mean luminance = %.1f, want <= 110 (dark appearance ignored)", sidebarLum)
+	}
+	if detailLum > 110 {
+		t.Errorf("detail mean luminance = %.1f, want <= 110 (dark appearance ignored)", detailLum)
+	}
+}
+
+// TestRenderHostingLazyVStackFit verifies C9: LazyVStack under Fit: true
+// produces non-degenerate dimensions and non-blank content.
+func TestRenderHostingLazyVStackFit(t *testing.T) {
+	dir := t.TempDir()
+	scrollPath := filepath.Join(dir, "lazy_scroll.png")
+	standalonePath := filepath.Join(dir, "lazy_standalone.png")
+
+	var scrollRes, standaloneRes ui.RenderResult
+	runOnMain(t, func() error {
+		scrollRoot := ui.ScrollView(
+			ui.LazyVStack(
+				ui.Text("Lazy Row 1").Padding(6),
+				ui.Text("Lazy Row 2").Padding(6),
+				ui.Text("Lazy Row 3").Padding(6),
+				ui.Text("Lazy Row 4").Padding(6),
+			),
+		)
+		var err error
+		scrollRes, err = ui.RenderHostingPNG(scrollPath, scrollRoot, ui.RenderOptions{
+			Fit:   true,
+			Scale: 1,
+		})
+		if err != nil {
+			return err
+		}
+
+		standaloneRoot := ui.LazyVStack(
+			ui.Text("Alpha Item").Padding(6),
+			ui.Text("Beta Item").Padding(6),
+			ui.Text("Gamma Item").Padding(6),
+		).Padding(12)
+		standaloneRes, err = ui.RenderHostingPNG(standalonePath, standaloneRoot, ui.RenderOptions{
+			Fit:   true,
+			Scale: 1,
+		})
+		return err
+	})
+
+	t.Logf("LazyVStack+ScrollView fit=%gx%g, standalone fit=%gx%g", scrollRes.Width, scrollRes.Height, standaloneRes.Width, standaloneRes.Height)
+	if scrollRes.Width <= 16 || scrollRes.Height <= 16 {
+		t.Errorf("LazyVStack+ScrollView collapsed to %gx%g", scrollRes.Width, scrollRes.Height)
+	}
+	if standaloneRes.Width <= 16 || standaloneRes.Height <= 16 {
+		t.Errorf("standalone LazyVStack collapsed to %gx%g", standaloneRes.Width, standaloneRes.Height)
+	}
+
+	scrollImg, _ := decodePNGFile(t, scrollPath)
+	if n := countNonBackgroundPixels(scrollImg); n < 100 {
+		t.Errorf("LazyVStack+ScrollView rendered blank (%d non-background pixels)", n)
+	}
+	standaloneImg, _ := decodePNGFile(t, standalonePath)
+	if n := countNonBackgroundPixels(standaloneImg); n < 100 {
+		t.Errorf("standalone LazyVStack rendered blank (%d non-background pixels)", n)
+	}
+}
+
+// TestRenderHostingCaptureModes verifies C2/C8/C11: hosting, layer, and window
+// capture modes on segmented Picker (including after a 1.5s wait) and List.
+// Window-server capture ("window") composites vibrancy/selection materials
+// cleanly without the black-bar artifacts produced by cacheDisplayInRect:.
+func TestRenderHostingCaptureModes(t *testing.T) {
+	dir := t.TempDir()
+	modes := []string{"hosting", "layer", "window"}
+
+	for _, mode := range modes {
+		t.Run("picker_"+mode, func(t *testing.T) {
+			path := filepath.Join(dir, "picker_"+mode+".png")
+			var res ui.RenderResult
+			runOnMain(t, func() error {
+				sel := ui.NewState(0)
+				root := ui.VStack(
+					ui.Picker("Segment", sel.Binding(),
+						ui.Text("First").Tag(0),
+						ui.Text("Second").Tag(1),
+						ui.Text("Third").Tag(2),
+					).PickerStyle(ui.PickerStyleSegmented),
+				).Padding(16).FrameSize(320, 80)
+
+				var err error
+				res, err = ui.RenderHostingPNG(path, root, ui.RenderOptions{
+					Width:       320,
+					Height:      80,
+					Scale:       1,
+					CaptureMode: mode,
+				})
+				return err
+			})
+			img, _ := decodePNGFile(t, path)
+			nonBg := countNonBackgroundPixels(img)
+			blackBar := hasLargeSolidBlackBar(img)
+			t.Logf("picker mode=%s size=%dx%d nonBg=%d blackBar=%v", mode, res.PixelWidth, res.PixelHeight, nonBg, blackBar)
+			if nonBg < 100 {
+				t.Errorf("picker mode=%s rendered blank (%d non-bg pixels)", mode, nonBg)
+			}
+			if mode == "window" && blackBar {
+				t.Errorf("picker mode=window has large solid black bar")
+			}
+		})
+	}
+
+	t.Run("picker_long_wait_window", func(t *testing.T) {
+		path := filepath.Join(dir, "picker_1500ms_window.png")
+		runOnMain(t, func() error {
+			sel := ui.NewState(0)
+			root := ui.VStack(
+				ui.Picker("Segment", sel.Binding(),
+					ui.Text("First").Tag(0),
+					ui.Text("Second").Tag(1),
+					ui.Text("Third").Tag(2),
+				).PickerStyle(ui.PickerStyleSegmented),
+			).Padding(16).FrameSize(320, 80)
+
+			_, err := ui.RenderHostingPNG(path, root, ui.RenderOptions{
+				Width:       320,
+				Height:      80,
+				Scale:       1,
+				Wait:        1500 * time.Millisecond,
+				CaptureMode: "window",
+			})
+			return err
+		})
+		img, _ := decodePNGFile(t, path)
+		if nonBg := countNonBackgroundPixels(img); nonBg < 100 {
+			t.Errorf("segmented picker after 1.5s wait rendered blank (%d non-bg pixels)", nonBg)
+		}
+		if hasLargeSolidBlackBar(img) {
+			t.Errorf("segmented picker after 1.5s wait in window mode rendered a solid black bar")
+		}
+	})
+
+	t.Run("list_window", func(t *testing.T) {
+		path := filepath.Join(dir, "list_window.png")
+		runOnMain(t, func() error {
+			root := ui.List(
+				ui.Text("Selected Row"),
+				ui.Text("Second Row"),
+				ui.Text("Third Row"),
+			).FrameSize(280, 140)
+			_, err := ui.RenderHostingPNG(path, root, ui.RenderOptions{
+				Width:       280,
+				Height:      140,
+				Scale:       1,
+				CaptureMode: "window",
+			})
+			return err
+		})
+		img, _ := decodePNGFile(t, path)
+		if nonBg := countNonBackgroundPixels(img); nonBg < 100 {
+			t.Errorf("list in window mode rendered blank (%d non-bg pixels)", nonBg)
+		}
+		if hasLargeSolidBlackBar(img) {
+			t.Errorf("list in window mode rendered a solid black bar")
+		}
+	})
+}
+
+// TestRenderHostingFramesActualOffset verifies C12: ActualOffset and
+// RequestedOffset are populated and monotonic across RenderHostingFrames.
+func TestRenderHostingFramesActualOffset(t *testing.T) {
+	dir := t.TempDir()
+	offsets := []time.Duration{
+		0,
+		80 * time.Millisecond,
+		160 * time.Millisecond,
+	}
+	outPaths := []string{
+		filepath.Join(dir, "f0.png"),
+		filepath.Join(dir, "f1.png"),
+		filepath.Join(dir, "f2.png"),
+	}
+
+	var results []ui.RenderResult
+	runOnMain(t, func() error {
+		root := ui.Text("Frame Timing").Padding(12).FrameSize(200, 80)
+		var err error
+		results, err = ui.RenderHostingFrames(root, ui.RenderOptions{
+			Width:  200,
+			Height: 80,
+			Scale:  1,
+		}, offsets, outPaths)
+		return err
+	})
+
+	if len(results) != 3 {
+		t.Fatalf("got %d results, want 3", len(results))
+	}
+	for i, r := range results {
+		t.Logf("frame %d: requested=%v actual=%v", i, r.RequestedOffset, r.ActualOffset)
+		if r.RequestedOffset != offsets[i] {
+			t.Errorf("frame %d RequestedOffset = %v, want %v", i, r.RequestedOffset, offsets[i])
+		}
+		if r.ActualOffset <= 0 {
+			t.Errorf("frame %d ActualOffset = %v, want > 0", i, r.ActualOffset)
+		}
+		if i > 0 && r.ActualOffset < results[i-1].ActualOffset {
+			t.Errorf("frame %d ActualOffset (%v) < frame %d (%v)", i, r.ActualOffset, i-1, results[i-1].ActualOffset)
+		}
+	}
+	if results[2].ActualOffset < 140*time.Millisecond {
+		t.Errorf("frame 2 ActualOffset = %v, want >= 140ms", results[2].ActualOffset)
+	}
+}
+
+// TestRenderHostingSettleAndDisableAnimations verifies C13: Settle converges
+// on static views and DisableAnimations renders deterministically.
+func TestRenderHostingSettleAndDisableAnimations(t *testing.T) {
+	dir := t.TempDir()
+	settlePath := filepath.Join(dir, "settle.png")
+	noAnimPath := filepath.Join(dir, "noanim.png")
+
+	var settleRes, noAnimRes ui.RenderResult
+	runOnMain(t, func() error {
+		root := ui.VStack(
+			ui.Text("Deterministic Still").Bold(true),
+			ui.Button("OK", func() {}),
+		).Padding(16).FrameSize(240, 120)
+
+		var err error
+		settleRes, err = ui.RenderHostingPNG(settlePath, root, ui.RenderOptions{
+			Width:  240,
+			Height: 120,
+			Scale:  1,
+			Settle: 400 * time.Millisecond,
+		})
+		if err != nil {
+			return err
+		}
+
+		noAnimRes, err = ui.RenderHostingPNG(noAnimPath, root, ui.RenderOptions{
+			Width:             240,
+			Height:            120,
+			Scale:             1,
+			DisableAnimations: true,
+		})
+		return err
+	})
+
+	if !settleRes.Settled {
+		t.Errorf("expected static view with Settle=400ms to report Settled=true")
+	}
+	if noAnimRes.PixelWidth != 240 || noAnimRes.PixelHeight != 120 {
+		t.Errorf("DisableAnimations pixel size = %dx%d, want 240x120", noAnimRes.PixelWidth, noAnimRes.PixelHeight)
+	}
+	img, _ := decodePNGFile(t, noAnimPath)
+	if n := countNonBackgroundPixels(img); n < 100 {
+		t.Errorf("DisableAnimations rendered blank (%d non-bg pixels)", n)
+	}
+}
+
+// TestRenderHostingIncludeWindowChrome verifies C4: IncludeWindowChrome hosts
+// the view in a titled NSWindow and captures the full window frame including
+// titlebar/toolbar height.
+func TestRenderHostingIncludeWindowChrome(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "chrome.png")
+
+	var res ui.RenderResult
+	runOnMain(t, func() error {
+		root := ui.VStack(
+			ui.Text("Window Chrome Body").Bold(true),
+		).
+			FrameSize(360, 200).
+			NavigationTitle("Chrome Title").
+			ToolbarItem(ui.ToolbarItemPlacementPrimaryAction, ui.Button("Add", func() {}))
+
+		var err error
+		res, err = ui.RenderHostingPNG(path, root, ui.RenderOptions{
+			Width:               360,
+			Height:              200,
+			Scale:               1,
+			IncludeWindowChrome: true,
+		})
+		return err
+	})
+
+	t.Logf("IncludeWindowChrome captured size=%gx%g (pixels=%dx%d)", res.Width, res.Height, res.PixelWidth, res.PixelHeight)
+	if res.Height <= 200 {
+		t.Errorf("IncludeWindowChrome height = %g, want > 200 (titlebar chrome height included)", res.Height)
+	}
+	img, _ := decodePNGFile(t, path)
+	if n := countNonBackgroundPixels(img); n < 200 {
+		t.Errorf("IncludeWindowChrome rendered blank (%d non-bg pixels)", n)
+	}
+}
+
+// TestRenderHostingOffscreenFindings logs empirical behavior for C5 (.Sheet),
+// C6 (TabView), and C7 (Capsule stroke) across hosting and window capture modes.
+func TestRenderHostingOffscreenFindings(t *testing.T) {
+	dir := t.TempDir()
+
+	t.Run("C5_sheet", func(t *testing.T) {
+		for _, mode := range []string{"hosting", "window"} {
+			path := filepath.Join(dir, "sheet_"+mode+".png")
+			var res ui.RenderResult
+			runOnMain(t, func() error {
+				presented := ui.NewState(true)
+				root := ui.VStack(
+					ui.Text("Presenter Base"),
+				).FrameSize(320, 200).Sheet(presented.Binding(), ui.Text("Sheet Body").Padding(20))
+				var err error
+				res, err = ui.RenderHostingPNG(path, root, ui.RenderOptions{
+					Width:                320,
+					Height:               200,
+					Scale:                1,
+					CaptureMode:          mode,
+					IncludeViewHierarchy: true,
+				})
+				return err
+			})
+			img, _ := decodePNGFile(t, path)
+			t.Logf("C5 sheet mode=%s nonBg=%d hierarchyLines=%d", mode, countNonBackgroundPixels(img), strings.Count(res.ViewHierarchy, "\n")+1)
+		}
+	})
+
+	t.Run("C6_tabview", func(t *testing.T) {
+		for _, mode := range []string{"hosting", "window"} {
+			path := filepath.Join(dir, "tabview_"+mode+".png")
+			var res ui.RenderResult
+			runOnMain(t, func() error {
+				root := ui.TabView(
+					ui.Text("Tab One Body").TabItem("One", "1.circle"),
+					ui.Text("Tab Two Body").TabItem("Two", "2.circle"),
+				).FrameSize(340, 200)
+				var err error
+				res, err = ui.RenderHostingPNG(path, root, ui.RenderOptions{
+					Width:                    340,
+					Height:                   200,
+					Scale:                    1,
+					CaptureMode:              mode,
+					IncludeAccessibilityTree: true,
+				})
+				return err
+			})
+			img, _ := decodePNGFile(t, path)
+			t.Logf("C6 tabview mode=%s nonBg=%d hasOne=%v hasTwo=%v",
+				mode, countNonBackgroundPixels(img),
+				strings.Contains(res.AccessibilityTree, "One"),
+				strings.Contains(res.AccessibilityTree, "Two"))
+		}
+	})
+
+	t.Run("C7_capsule", func(t *testing.T) {
+		for _, mode := range []string{"hosting", "window"} {
+			path := filepath.Join(dir, "capsule_"+mode+".png")
+			runOnMain(t, func() error {
+				root := ui.Capsule().StrokeBorder(2).FrameSize(180, 44).Padding(16)
+				_, err := ui.RenderHostingPNG(path, root, ui.RenderOptions{
+					Width:       220,
+					Height:      80,
+					Scale:       2,
+					CaptureMode: mode,
+				})
+				return err
+			})
+			img, _ := decodePNGFile(t, path)
+			t.Logf("C7 capsule mode=%s nonBg=%d chromatic=%d", mode, countNonBackgroundPixels(img), countChromaticPixels(img))
+		}
+	})
 }

@@ -5,11 +5,15 @@ package swiftui
 import (
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"math"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 	"unsafe"
 
+	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftui/internal/appkitbind"
 	"github.com/tmc/swiftui/internal/swiftuibind"
@@ -72,6 +76,32 @@ type RenderOptions struct {
 	// ProfileGraph samples AttributeGraph counters around the render pass
 	// and populates [RenderResult.GraphProfile].
 	ProfileGraph bool
+
+	// InactiveWindow disables the active/key offscreen window appearance.
+	// By default, the offscreen window reports key and active control
+	// state (without stealing desktop focus) so .borderedProminent buttons,
+	// toggles, tints, and segmented controls render with active accent colors.
+	InactiveWindow bool
+
+	// CaptureMode selects the bitmap capture backend:
+	//   - "" or "hosting" (default): NSView.cacheDisplayInRect:toBitmapImageRep:
+	//   - "layer": CALayer.renderInContext: into a bitmap graphics context
+	//   - "window": CoreGraphics window-server capture (CGWindowListCreateImage)
+	//     which composites Metal layers (Chart3D) and vibrancy/selection materials.
+	CaptureMode string
+
+	// IncludeWindowChrome hosts the view in a titled NSWindow and captures
+	// the window's frame view (including titlebar, navigationTitle, and
+	// toolbar chrome) rather than only the content view.
+	IncludeWindowChrome bool
+
+	// Settle, when positive, polls consecutive frames up to this maximum
+	// duration after the initial wait until two consecutive captures match.
+	Settle time.Duration
+
+	// DisableAnimations disables implicit CoreAnimation and AppKit
+	// animations during layout and capture for deterministic still renders.
+	DisableAnimations bool
 }
 
 // AccessibilityNode describes a single element in the rendered view's
@@ -124,6 +154,9 @@ type RenderResult struct {
 	AccessibilityNodes      []AccessibilityNode
 	ViewHierarchy           string
 	GraphProfile            *GraphProfile
+	RequestedOffset         time.Duration
+	ActualOffset            time.Duration
+	Settled                 bool
 }
 
 // RenderHostingPNG renders root into a PNG file using an offscreen
@@ -273,6 +306,11 @@ type normalizedRenderOptions struct {
 	includeViewHierarchy     bool
 	accessibilityMode        bool
 	profileGraph             bool
+	inactiveWindow           bool
+	captureMode              string
+	includeWindowChrome      bool
+	settle                   time.Duration
+	disableAnimations        bool
 }
 
 func normalizeRenderOptions(opts RenderOptions) (normalizedRenderOptions, error) {
@@ -286,7 +324,14 @@ func normalizeRenderOptions(opts RenderOptions) (normalizedRenderOptions, error)
 	if opts.Wait < 0 {
 		return normalizedRenderOptions{}, fmt.Errorf("wait duration must be non-negative")
 	}
+	if opts.Settle < 0 {
+		return normalizedRenderOptions{}, fmt.Errorf("settle duration must be non-negative")
+	}
 	cs, err := normalizeColorSpace(opts.ColorSpace)
+	if err != nil {
+		return normalizedRenderOptions{}, err
+	}
+	mode, err := normalizeCaptureMode(opts.CaptureMode)
 	if err != nil {
 		return normalizedRenderOptions{}, err
 	}
@@ -318,7 +363,25 @@ func normalizeRenderOptions(opts RenderOptions) (normalizedRenderOptions, error)
 		includeViewHierarchy:     opts.IncludeViewHierarchy,
 		accessibilityMode:        opts.AccessibilityMode,
 		profileGraph:             opts.ProfileGraph,
+		inactiveWindow:           opts.InactiveWindow,
+		captureMode:              mode,
+		includeWindowChrome:      opts.IncludeWindowChrome,
+		settle:                   opts.Settle,
+		disableAnimations:        opts.DisableAnimations,
 	}, nil
+}
+
+func normalizeCaptureMode(mode string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(mode)) {
+	case "", "hosting":
+		return "hosting", nil
+	case "layer":
+		return "layer", nil
+	case "window":
+		return "window", nil
+	default:
+		return "", fmt.Errorf("unsupported capture mode %q", mode)
+	}
 }
 
 func normalizeColorSpace(name string) (string, error) {
@@ -357,14 +420,216 @@ func withHostingPool(fn func(lib *swiftuibind.Library) error) (err error) {
 	return err
 }
 
+var (
+	offscreenAppActiveOnce  sync.Once
+	offscreenAppActiveCount atomic.Int32
+	offscreenAppActiveOrig  uintptr
+	offscreenAppActiveReady atomic.Bool
+)
+
+func installOffscreenAppActiveOverride() {
+	offscreenAppActiveOnce.Do(func() {
+		handle, err := purego.Dlopen("/usr/lib/libobjc.A.dylib", purego.RTLD_LAZY|purego.RTLD_LOCAL)
+		if err != nil {
+			return
+		}
+		var (
+			classGetInstanceMethod func(cls objc.Class, sel objc.SEL) uintptr
+			methodGetIMP           func(m uintptr) uintptr
+			methodSetIMP           func(m uintptr, imp uintptr) uintptr
+		)
+		for _, spec := range []struct {
+			fn   any
+			name string
+		}{
+			{&classGetInstanceMethod, "class_getInstanceMethod"},
+			{&methodGetIMP, "method_getImplementation"},
+			{&methodSetIMP, "method_setImplementation"},
+		} {
+			addr, err := purego.Dlsym(handle, spec.name)
+			if err != nil {
+				return
+			}
+			purego.RegisterFunc(spec.fn, addr)
+		}
+		cls := objc.GetClass("NSApplication")
+		if cls == 0 {
+			return
+		}
+		m := classGetInstanceMethod(cls, objc.RegisterName("isActive"))
+		if m == 0 {
+			return
+		}
+		offscreenAppActiveOrig = methodGetIMP(m)
+		if offscreenAppActiveOrig == 0 {
+			return
+		}
+		imp := objc.NewIMP(func(self objc.ID, cmd objc.SEL) bool {
+			if offscreenAppActiveCount.Load() > 0 {
+				return true
+			}
+			r1, _, _ := purego.SyscallN(offscreenAppActiveOrig, uintptr(self), uintptr(cmd))
+			return byte(r1) != 0
+		})
+		methodSetIMP(m, uintptr(imp))
+		offscreenAppActiveReady.Store(true)
+	})
+}
+
+func pushOffscreenAppActive() func() {
+	installOffscreenAppActiveOverride()
+	if !offscreenAppActiveReady.Load() {
+		return func() {}
+	}
+	offscreenAppActiveCount.Add(1)
+	var once sync.Once
+	return func() {
+		once.Do(func() {
+			offscreenAppActiveCount.Add(-1)
+		})
+	}
+}
+
+var offscreenWindowClass = sync.OnceValues(registerOffscreenWindowClass)
+
+func registerOffscreenWindowClass() (objc.Class, error) {
+	sel := objc.RegisterName
+	alwaysTrue := func(objc.ID, objc.SEL) bool { return true }
+	return objc.RegisterClass("TMCPureSwiftUIOffscreenWindow", objc.GetClass("NSWindow"), nil, nil, []objc.MethodDef{
+		{Cmd: sel("canBecomeKeyWindow"), Fn: alwaysTrue},
+		{Cmd: sel("canBecomeMainWindow"), Fn: alwaysTrue},
+		{Cmd: sel("isKeyWindow"), Fn: alwaysTrue},
+		{Cmd: sel("isMainWindow"), Fn: alwaysTrue},
+		{Cmd: sel("_hasActiveControls"), Fn: alwaysTrue},
+		{Cmd: sel("_hasKeyAppearance"), Fn: alwaysTrue},
+		{Cmd: sel("_hasMainAppearance"), Fn: alwaysTrue},
+	})
+}
+
+type cgCaptureSyms struct {
+	saveGState      func(ctx uintptr)
+	restoreGState   func(ctx uintptr)
+	translateCTM    func(ctx uintptr, tx, ty float64)
+	scaleCTM        func(ctx uintptr, sx, sy float64)
+	windowListImage func(x, y, w, h float64, listOpt uint32, windowID uint32, imgOpt uint32) uintptr
+	imageGetWidth   func(img uintptr) uintptr
+	imageGetHeight  func(img uintptr) uintptr
+	imageRelease    func(img uintptr)
+}
+
+var (
+	cgCaptureOnce sync.Once
+	cgCaptureVal  *cgCaptureSyms
+	cgCaptureErr  error
+)
+
+func loadCGCaptureSyms() (*cgCaptureSyms, error) {
+	cgCaptureOnce.Do(func() {
+		cgCaptureVal, cgCaptureErr = initCGCaptureSyms()
+	})
+	return cgCaptureVal, cgCaptureErr
+}
+
+func initCGCaptureSyms() (*cgCaptureSyms, error) {
+	handle, err := purego.Dlopen("/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", purego.RTLD_LAZY|purego.RTLD_LOCAL)
+	if err != nil {
+		return nil, fmt.Errorf("open CoreGraphics: %w", err)
+	}
+	syms := &cgCaptureSyms{}
+	for _, spec := range []struct {
+		fn   any
+		name string
+	}{
+		{&syms.saveGState, "CGContextSaveGState"},
+		{&syms.restoreGState, "CGContextRestoreGState"},
+		{&syms.translateCTM, "CGContextTranslateCTM"},
+		{&syms.scaleCTM, "CGContextScaleCTM"},
+		{&syms.windowListImage, "CGWindowListCreateImage"},
+		{&syms.imageGetWidth, "CGImageGetWidth"},
+		{&syms.imageGetHeight, "CGImageGetHeight"},
+		{&syms.imageRelease, "CGImageRelease"},
+	} {
+		addr, err := purego.Dlsym(handle, spec.name)
+		if err != nil {
+			return nil, fmt.Errorf("resolve %s: %w", spec.name, err)
+		}
+		purego.RegisterFunc(spec.fn, addr)
+	}
+	return syms, nil
+}
+
+func withDisabledAnimations(fn func()) {
+	sel := objc.RegisterName
+	caTx := objc.ID(objc.GetClass("CATransaction"))
+	if caTx != 0 {
+		caTx.Send(sel("begin"))
+		caTx.Send(sel("setDisableActions:"), true)
+		caTx.Send(sel("setAnimationDuration:"), float64(0))
+	}
+	nsAnimCtx := objc.ID(objc.GetClass("NSAnimationContext"))
+	if nsAnimCtx != 0 {
+		nsAnimCtx.Send(sel("beginGrouping"))
+		if cur := nsAnimCtx.Send(sel("currentContext")); cur != 0 {
+			cur.Send(sel("setDuration:"), float64(0))
+			if objcRespondsTo(cur, sel("setAllowsImplicitAnimation:")) {
+				cur.Send(sel("setAllowsImplicitAnimation:"), false)
+			}
+		}
+	}
+	defer func() {
+		if nsAnimCtx != 0 {
+			nsAnimCtx.Send(sel("endGrouping"))
+		}
+		if caTx != 0 {
+			caTx.Send(sel("commit"))
+			caTx.Send(sel("flush"))
+		}
+	}()
+	fn()
+}
+
+func withDrawingAppearance(appearance objc.ID, fn func()) {
+	if appearance == 0 {
+		fn()
+		return
+	}
+	sel := objc.RegisterName
+	cls := objc.ID(objc.GetClass("NSAppearance"))
+	if cls == 0 || !objcRespondsTo(cls, sel("setCurrentDrawingAppearance:")) {
+		fn()
+		return
+	}
+	var prev objc.ID
+	if objcRespondsTo(cls, sel("currentDrawingAppearance")) {
+		prev = cls.Send(sel("currentDrawingAppearance"))
+		if prev != 0 {
+			prev.Send(sel("retain"))
+		}
+	}
+	cls.Send(sel("setCurrentDrawingAppearance:"), appearance)
+	defer func() {
+		cls.Send(sel("setCurrentDrawingAppearance:"), prev)
+		if prev != 0 {
+			prev.Send(sel("release"))
+		}
+	}()
+	fn()
+}
+
 type hostingSession struct {
-	host         *Host
-	window       objc.ID
-	view         objc.ID
-	nsColorSpace objc.ID
-	width        float64
-	height       float64
-	opts         normalizedRenderOptions
+	host              *Host
+	app               objc.ID
+	prevAppAppearance objc.ID
+	appearance        objc.ID
+	releaseAppActive  func()
+	window            objc.ID
+	view              objc.ID
+	nsColorSpace      objc.ID
+	initWidth         float64
+	initHeight        float64
+	width             float64
+	height            float64
+	opts              normalizedRenderOptions
 }
 
 func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalizedRenderOptions, primeAX bool) (*hostingSession, error) {
@@ -380,6 +645,38 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 			appkitbind.SetActivationPolicy(app, prohibited)
 		}
 	}
+
+	var releaseAppActive func()
+	if !opts.inactiveWindow {
+		releaseAppActive = pushOffscreenAppActive()
+	}
+	cleanupAppActive := true
+	defer func() {
+		if cleanupAppActive && releaseAppActive != nil {
+			releaseAppActive()
+		}
+	}()
+
+	appearance := hostingNSAppearance(opts.dark, opts.accessibilityMode)
+	var prevAppAppearance objc.ID
+	if appearance != 0 && objcRespondsTo(app, sel("setAppearance:")) {
+		if objcRespondsTo(app, sel("appearance")) {
+			prevAppAppearance = app.Send(sel("appearance"))
+			if prevAppAppearance != 0 {
+				prevAppAppearance.Send(sel("retain"))
+			}
+		}
+		app.Send(sel("setAppearance:"), appearance)
+	}
+	restoreAppAppearance := true
+	defer func() {
+		if restoreAppAppearance && appearance != 0 && objcRespondsTo(app, sel("setAppearance:")) {
+			app.Send(sel("setAppearance:"), prevAppAppearance)
+			if prevAppAppearance != 0 {
+				prevAppAppearance.Send(sel("release"))
+			}
+		}
+	}()
 
 	host, err := newHost(lib, func() Viewable { return root }, hostDefer)
 	if err != nil {
@@ -412,14 +709,25 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 
 	w, h := opts.width, opts.height
 	const (
-		borderless = uint64(0) // NSWindowStyleMaskBorderless
-		buffered   = uint64(2) // NSBackingStoreBuffered
+		borderless = uint64(0)             // NSWindowStyleMaskBorderless
+		titledMask = uint64(1 | 2 | 4 | 8) // Titled | Closable | Miniaturizable | Resizable
+		buffered   = uint64(2)             // NSBackingStoreBuffered
 	)
+	styleMask := borderless
+	if opts.includeWindowChrome {
+		styleMask = titledMask
+	}
 	rect := appkitbind.CGRect{
 		Origin: appkitbind.CGPoint{X: -10000, Y: -10000},
 		Size:   appkitbind.CGSize{Width: w, Height: h},
 	}
-	window := appkitbind.InitWindow(objc.ID(objc.GetClass("NSWindow")).Send(sel("alloc")), rect, borderless, buffered, false)
+	winCls := objc.GetClass("NSWindow")
+	if !opts.inactiveWindow {
+		if cls, clsErr := offscreenWindowClass(); clsErr == nil && cls != 0 {
+			winCls = cls
+		}
+	}
+	window := appkitbind.InitWindow(objc.ID(winCls).Send(sel("alloc")), rect, styleMask, buffered, false)
 	if window == 0 {
 		return nil, fmt.Errorf("create offscreen AppKit window")
 	}
@@ -431,7 +739,6 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 		}
 	}()
 
-	appearance := hostingNSAppearance(opts.dark, opts.accessibilityMode)
 	if appearance != 0 {
 		window.Send(sel("setAppearance:"), appearance)
 	}
@@ -449,9 +756,34 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 	}
 	if appearance != 0 {
 		view.Send(sel("setAppearance:"), appearance)
+		if cv := window.Send(sel("contentView")); cv != 0 && cv != view {
+			cv.Send(sel("setAppearance:"), appearance)
+		}
+	}
+	if opts.captureMode == "layer" {
+		view.Send(sel("setWantsLayer:"), true)
 	}
 
-	view.Send(sel("layoutSubtreeIfNeeded"))
+	if !opts.inactiveWindow {
+		// Notify AppKit and SwiftUI's NSHostingView that this offscreen window
+		// is key/main without ordering it on-screen or stealing desktop focus.
+		window.Send(sel("becomeMainWindow"))
+		window.Send(sel("becomeKeyWindow"))
+	}
+
+	initialLayout := func() {
+		// Give NSHostingView a non-zero initial frame before laying out so
+		// lazy containers (LazyVStack / LazyHStack) materialize children.
+		view.Send(sel("setFrameSize:"), appkitbind.CGSize{Width: w, Height: h})
+		view.Send(sel("layoutSubtreeIfNeeded"))
+	}
+	withDrawingAppearance(appearance, func() {
+		if opts.disableAnimations {
+			withDisabledAnimations(initialLayout)
+		} else {
+			initialLayout()
+		}
+	})
 	if err := host.Err(); err != nil {
 		return nil, err
 	}
@@ -469,17 +801,25 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 	}
 
 	sess := &hostingSession{
-		host:         host,
-		window:       window,
-		view:         view,
-		nsColorSpace: nsColorSpace,
-		width:        w,
-		height:       h,
-		opts:         opts,
+		host:              host,
+		app:               app,
+		prevAppAppearance: prevAppAppearance,
+		appearance:        appearance,
+		releaseAppActive:  releaseAppActive,
+		window:            window,
+		view:              view,
+		nsColorSpace:      nsColorSpace,
+		initWidth:         w,
+		initHeight:        h,
+		width:             w,
+		height:            h,
+		opts:              opts,
 	}
 	if opts.fit {
 		sess.fitToContent()
 	}
+	cleanupAppActive = false
+	restoreAppAppearance = false
 	cleanupHost = false
 	cleanupWindow = false
 	return sess, nil
@@ -495,9 +835,22 @@ func closeHostingWindow(window objc.ID) {
 }
 
 func (s *hostingSession) close() error {
+	sel := objc.RegisterName
 	if s.window != 0 {
 		closeHostingWindow(s.window)
 		s.window = 0
+	}
+	if s.releaseAppActive != nil {
+		s.releaseAppActive()
+		s.releaseAppActive = nil
+	}
+	if s.app != 0 && s.appearance != 0 && objcRespondsTo(s.app, sel("setAppearance:")) {
+		s.app.Send(sel("setAppearance:"), s.prevAppAppearance)
+		if s.prevAppAppearance != 0 {
+			s.prevAppAppearance.Send(sel("release"))
+			s.prevAppAppearance = 0
+		}
+		s.appearance = 0
 	}
 	if s.host != nil {
 		err := s.host.Close()
@@ -508,17 +861,117 @@ func (s *hostingSession) close() error {
 }
 
 func (s *hostingSession) fitToContent() {
-	s.width, s.height = measureAndResizeHostingView(s.host, s.window, s.view, s.width, s.height)
+	doFit := func() {
+		s.width, s.height = measureAndResizeHostingView(s.host, s.window, s.view, s.width, s.height, s.initWidth, s.initHeight)
+	}
+	withDrawingAppearance(s.appearance, func() {
+		if s.opts.disableAnimations {
+			withDisabledAnimations(doFit)
+		} else {
+			doFit()
+		}
+	})
 }
 
 func (s *hostingSession) prepareForCapture() {
-	if s.host != nil && s.host.Dirty() {
-		_ = s.host.Render()
+	doPrepare := func() {
+		if s.host != nil && s.host.Dirty() {
+			_ = s.host.Render()
+		}
+		sel := objc.RegisterName
+		s.view.Send(sel("layoutSubtreeIfNeeded"))
+		s.window.Send(sel("displayIfNeeded"))
+		s.view.Send(sel("displayIfNeeded"))
+		if caTx := objc.ID(objc.GetClass("CATransaction")); caTx != 0 {
+			caTx.Send(sel("flush"))
+		}
 	}
+	withDrawingAppearance(s.appearance, func() {
+		if s.opts.disableAnimations {
+			withDisabledAnimations(doPrepare)
+		} else {
+			doPrepare()
+		}
+	})
+}
+
+func (s *hostingSession) captureTarget() (objc.ID, float64, float64) {
 	sel := objc.RegisterName
-	s.view.Send(sel("layoutSubtreeIfNeeded"))
-	s.window.Send(sel("displayIfNeeded"))
-	s.view.Send(sel("displayIfNeeded"))
+	if s.opts.includeWindowChrome {
+		if cv := s.window.Send(sel("contentView")); cv != 0 {
+			if super := cv.Send(sel("superview")); super != 0 {
+				b := objc.Send[appkitbind.CGRect](super, sel("bounds"))
+				if isFiniteRect(b) && b.Size.Width > 0 && b.Size.Height > 0 {
+					return super, b.Size.Width, b.Size.Height
+				}
+				return super, s.width, s.height
+			}
+		}
+	}
+	return s.view, s.width, s.height
+}
+
+func (s *hostingSession) settleView() bool {
+	if s.opts.settle <= 0 {
+		return false
+	}
+	const pollInterval = 30 * time.Millisecond
+	deadline := time.Now().Add(s.opts.settle)
+	s.prepareForCapture()
+	prevHash, ok := s.captureFingerprint()
+	if !ok {
+		return false
+	}
+	for {
+		rem := time.Until(deadline)
+		if rem <= 0 {
+			return false
+		}
+		step := min(pollInterval, rem)
+		pumpRunLoop(step)
+		s.prepareForCapture()
+		curHash, ok := s.captureFingerprint()
+		if !ok {
+			return false
+		}
+		if curHash == prevHash {
+			return true
+		}
+		prevHash = curHash
+	}
+}
+
+func (s *hostingSession) captureFingerprint() (uint64, bool) {
+	sel := objc.RegisterName
+	targetView, w, h := s.captureTarget()
+	rep, err := s.captureBitmapRep(targetView, w, h)
+	if err != nil || rep == 0 {
+		return 0, false
+	}
+	defer rep.Send(sel("release"))
+
+	ptr := objc.Send[unsafe.Pointer](rep, sel("bitmapData"))
+	if ptr == nil {
+		return 0, false
+	}
+	bpr := objc.Send[int](rep, sel("bytesPerRow"))
+	ph := objc.Send[int](rep, sel("pixelsHigh"))
+	if bpr <= 0 || ph <= 0 {
+		return 0, false
+	}
+	hasher := fnv.New64a()
+	_, _ = hasher.Write(unsafe.Slice((*byte)(ptr), bpr*ph))
+	return hasher.Sum64(), true
+}
+
+func (s *hostingSession) capturePNG(path string) (RenderResult, error) {
+	targetView, w, h := s.captureTarget()
+	var res RenderResult
+	var err error
+	withDrawingAppearance(s.appearance, func() {
+		res, err = s.captureViewPNG(targetView, path, w, h)
+	})
+	return res, err
 }
 
 func (s *hostingSession) populateMetadata(res *RenderResult, beforeAG agSample) {
@@ -550,9 +1003,10 @@ func renderHostingFrames(root Viewable, opts normalizedRenderOptions, offsets []
 			if opts.profileGraph {
 				beforeAG = sampleAGGraph(sess.view)
 			}
+			targetTime := t0.Add(offset)
 			if i == 0 && offset == 0 {
 				pumpRunLoop(defaultHostingWait)
-			} else if remaining := time.Until(t0.Add(offset)); remaining > 0 {
+			} else if remaining := time.Until(targetTime); remaining > 0 {
 				pumpRunLoop(remaining)
 			} else {
 				pumpRunLoop(5 * time.Millisecond)
@@ -560,12 +1014,20 @@ func renderHostingFrames(root Viewable, opts normalizedRenderOptions, offsets []
 			if opts.fit && i == 0 {
 				sess.fitToContent()
 			}
+			settled := false
+			if opts.settle > 0 {
+				settled = sess.settleView()
+			}
 			sess.prepareForCapture()
 
-			res, err := captureHostingViewPNG(sess.view, outPaths[i], sess.width, sess.height, opts.scale, opts.colorSpace, sess.nsColorSpace)
+			actualOffset := time.Since(t0)
+			res, err := sess.capturePNG(outPaths[i])
 			if err != nil {
 				return err
 			}
+			res.RequestedOffset = offset
+			res.ActualOffset = actualOffset
+			res.Settled = settled
 			sess.populateMetadata(&res, beforeAG)
 			results[i] = res
 		}
@@ -590,6 +1052,7 @@ func renderHostingActions(root Viewable, opts normalizedRenderOptions, actions [
 		}
 		defer func() { err = errors.Join(err, sess.close()) }()
 
+		t0 := time.Now()
 		var beforeAG agSample
 		if opts.profileGraph {
 			beforeAG = sampleAGGraph(sess.view)
@@ -617,11 +1080,18 @@ func renderHostingActions(root Viewable, opts normalizedRenderOptions, actions [
 			case "drag":
 				sess.performDrag(act)
 			case "snapshot":
+				settled := false
+				if opts.settle > 0 {
+					settled = sess.settleView()
+				}
 				sess.prepareForCapture()
-				res, err := captureHostingViewPNG(sess.view, act.OutPath, sess.width, sess.height, opts.scale, opts.colorSpace, sess.nsColorSpace)
+				actualOffset := time.Since(t0)
+				res, err := sess.capturePNG(act.OutPath)
 				if err != nil {
 					return fmt.Errorf("action %d (snapshot): %w", i, err)
 				}
+				res.ActualOffset = actualOffset
+				res.Settled = settled
 				sess.populateMetadata(&res, beforeAG)
 				results = append(results, res)
 				if opts.profileGraph {
@@ -816,19 +1286,44 @@ func findAccessibilityElement(root objc.ID, target string) objc.ID {
 	return bestFallback
 }
 
-func measureAndResizeHostingView(host *Host, window, view objc.ID, curW, curH float64) (float64, float64) {
+func measureAndResizeHostingView(host *Host, window, view objc.ID, curW, curH, fallbackW, fallbackH float64) (float64, float64) {
 	sel := objc.RegisterName
+	if fallbackW <= 0 {
+		fallbackW = defaultHostingWidth
+	}
+	if fallbackH <= 0 {
+		fallbackH = defaultHostingHeight
+	}
+	// Ensure the hosting view has a non-zero layout proposal before measuring
+	// so lazy containers (LazyVStack / LazyHStack / ScrollView) can materialize.
+	bounds := objc.Send[appkitbind.CGRect](view, sel("bounds"))
+	if !isFiniteRect(bounds) || bounds.Size.Width <= 1 || bounds.Size.Height <= 1 {
+		propSize := appkitbind.CGSize{Width: max(curW, fallbackW), Height: max(curH, fallbackH)}
+		appkitbind.SetWindowContentSize(window, propSize)
+		view.Send(sel("setFrameSize:"), propSize)
+		view.Send(sel("layoutSubtreeIfNeeded"))
+	}
+
 	sz, err := host.FittingSize()
-	if err != nil || sz.Width <= 0 || sz.Height <= 0 {
-		if fit, fitErr := host.SizeThatFits(Size{Width: curW, Height: curH}); fitErr == nil && fit.Width > 0 && fit.Height > 0 {
-			sz = fit
+	wBad := err != nil || !isFiniteFloat(sz.Width) || sz.Width <= 1
+	hBad := err != nil || !isFiniteFloat(sz.Height) || sz.Height <= 1
+	if wBad || hBad {
+		if fit, fitErr := host.SizeThatFits(Size{Width: fallbackW, Height: fallbackH}); fitErr == nil {
+			if wBad && isFiniteFloat(fit.Width) && fit.Width > 1 {
+				sz.Width = fit.Width
+				wBad = false
+			}
+			if hBad && isFiniteFloat(fit.Height) && fit.Height > 1 {
+				sz.Height = fit.Height
+				hBad = false
+			}
 		}
 	}
-	newW, newH := curW, curH
-	if sz.Width > 0 && !math.IsNaN(sz.Width) && !math.IsInf(sz.Width, 0) {
+	newW, newH := fallbackW, fallbackH
+	if !wBad {
 		newW = max(minHostingFitSize, math.Ceil(sz.Width))
 	}
-	if sz.Height > 0 && !math.IsNaN(sz.Height) && !math.IsInf(sz.Height, 0) {
+	if !hBad {
 		newH = max(minHostingFitSize, math.Ceil(sz.Height))
 	}
 	if math.Abs(newW-curW) > 0.5 || math.Abs(newH-curH) > 0.5 {
@@ -858,10 +1353,21 @@ func hostingNSColorSpace(colorSpace string) objc.ID {
 	return cls.Send(sel("displayP3ColorSpace"))
 }
 
-func captureHostingViewPNG(view objc.ID, path string, width, height, scale float64, colorSpace string, nsColorSpace objc.ID) (RenderResult, error) {
+func (s *hostingSession) captureBitmapRep(view objc.ID, width, height float64) (objc.ID, error) {
+	switch s.opts.captureMode {
+	case "layer":
+		return s.captureLayerBitmapRep(view, width, height)
+	case "window":
+		return s.captureWindowBitmapRep(width, height)
+	default:
+		return s.captureHostingBitmapRep(view, width, height)
+	}
+}
+
+func (s *hostingSession) allocBitmapRep(width, height float64) (objc.ID, objc.ID, int, int, error) {
 	sel := objc.RegisterName
-	pixelW := max(1, int(math.Round(width*scale)))
-	pixelH := max(1, int(math.Round(height*scale)))
+	pixelW := max(1, int(math.Round(width*s.opts.scale)))
+	pixelH := max(1, int(math.Round(height*s.opts.scale)))
 
 	rep := objc.ID(objc.GetClass("NSBitmapImageRep")).Send(sel("alloc")).Send(
 		sel("initWithBitmapDataPlanes:pixelsWide:pixelsHigh:bitsPerSample:samplesPerPixel:hasAlpha:isPlanar:colorSpaceName:bitmapFormat:bytesPerRow:bitsPerPixel:"),
@@ -878,23 +1384,148 @@ func captureHostingViewPNG(view objc.ID, path string, width, height, scale float
 		0,
 	)
 	if rep == 0 {
-		return RenderResult{}, fmt.Errorf("allocate bitmap image rep")
+		return 0, 0, 0, 0, fmt.Errorf("allocate bitmap image rep")
 	}
-	defer rep.Send(sel("release"))
-
 	target := rep
-	if nsColorSpace != 0 {
-		if retagged := rep.Send(sel("bitmapImageRepByRetaggingWithColorSpace:"), nsColorSpace); retagged != 0 {
+	if s.nsColorSpace != 0 {
+		if retagged := rep.Send(sel("bitmapImageRepByRetaggingWithColorSpace:"), s.nsColorSpace); retagged != 0 {
+			retagged.Send(sel("retain"))
+			rep.Send(sel("release"))
 			target = retagged
 		}
 	}
 	target.Send(sel("setSize:"), appkitbind.CGSize{Width: width, Height: height})
+	return target, target, pixelW, pixelH, nil
+}
 
+func (s *hostingSession) captureHostingBitmapRep(view objc.ID, width, height float64) (objc.ID, error) {
+	sel := objc.RegisterName
+	_, target, _, _, err := s.allocBitmapRep(width, height)
+	if err != nil {
+		return 0, err
+	}
 	bounds := objc.Send[appkitbind.CGRect](view, sel("bounds"))
 	if bounds.Size.Width <= 0 || bounds.Size.Height <= 0 {
 		bounds = appkitbind.CGRect{Size: appkitbind.CGSize{Width: width, Height: height}}
 	}
 	view.Send(sel("cacheDisplayInRect:toBitmapImageRep:"), bounds, target)
+	return target, nil
+}
+
+func (s *hostingSession) captureLayerBitmapRep(view objc.ID, width, height float64) (objc.ID, error) {
+	sel := objc.RegisterName
+	syms, err := loadCGCaptureSyms()
+	if err != nil {
+		return 0, err
+	}
+	view.Send(sel("setWantsLayer:"), true)
+	view.Send(sel("layoutSubtreeIfNeeded"))
+	view.Send(sel("displayIfNeeded"))
+	if caTx := objc.ID(objc.GetClass("CATransaction")); caTx != 0 {
+		caTx.Send(sel("flush"))
+	}
+	layer := view.Send(sel("layer"))
+	if layer == 0 || !objcRespondsTo(layer, sel("renderInContext:")) {
+		return s.captureHostingBitmapRep(view, width, height)
+	}
+	_, target, _, _, err := s.allocBitmapRep(width, height)
+	if err != nil {
+		return 0, err
+	}
+	nsCtx := objc.ID(objc.GetClass("NSGraphicsContext")).Send(sel("graphicsContextWithBitmapImageRep:"), target)
+	if nsCtx == 0 {
+		target.Send(sel("release"))
+		return 0, fmt.Errorf("create bitmap graphics context")
+	}
+	cgCtx := objc.Send[uintptr](nsCtx, sel("CGContext"))
+	if cgCtx == 0 {
+		target.Send(sel("release"))
+		return 0, fmt.Errorf("get CGContext from bitmap graphics context")
+	}
+	syms.saveGState(cgCtx)
+	syms.scaleCTM(cgCtx, s.opts.scale, s.opts.scale)
+	if objcRespondsTo(layer, sel("isGeometryFlipped")) && objc.Send[bool](layer, sel("isGeometryFlipped")) {
+		syms.translateCTM(cgCtx, 0, height)
+		syms.scaleCTM(cgCtx, 1, -1)
+	}
+	layer.Send(sel("renderInContext:"), cgCtx)
+	syms.restoreGState(cgCtx)
+	nsCtx.Send(sel("flushGraphics"))
+	return target, nil
+}
+
+func (s *hostingSession) captureWindowBitmapRep(width, height float64) (objc.ID, error) {
+	sel := objc.RegisterName
+	syms, err := loadCGCaptureSyms()
+	if err != nil {
+		return 0, err
+	}
+	// Order the offscreen window back so WindowServer allocates a composited
+	// backing store (capturing CAMetalLayer, NSVisualEffectView, and chrome)
+	// without raising it or stealing desktop focus.
+	wasVisible := objc.Send[bool](s.window, sel("isVisible"))
+	if !wasVisible {
+		s.window.Send(sel("orderBack:"), objc.ID(0))
+		defer s.window.Send(sel("orderOut:"), objc.ID(0))
+	}
+	s.window.Send(sel("displayIfNeeded"))
+	if caTx := objc.ID(objc.GetClass("CATransaction")); caTx != 0 {
+		caTx.Send(sel("flush"))
+	}
+	pumpRunLoop(15 * time.Millisecond)
+
+	winNum := objc.Send[int](s.window, sel("windowNumber"))
+	if winNum <= 0 {
+		return 0, fmt.Errorf("offscreen window has no valid windowNumber")
+	}
+	const (
+		cgWindowListOptionIncludingWindow = uint32(1 << 3)
+		cgWindowImageBoundsIgnoreFraming  = uint32(1 << 0)
+		cgWindowImageBestResolution       = uint32(1 << 3)
+	)
+	cgImg := syms.windowListImage(
+		math.Inf(1), math.Inf(1), 0, 0, // CGRectNull
+		cgWindowListOptionIncludingWindow,
+		uint32(winNum),
+		cgWindowImageBoundsIgnoreFraming|cgWindowImageBestResolution,
+	)
+	if cgImg == 0 {
+		return 0, fmt.Errorf("CGWindowListCreateImage returned nil for window %d", winNum)
+	}
+	defer syms.imageRelease(cgImg)
+
+	rep := objc.ID(objc.GetClass("NSBitmapImageRep")).Send(sel("alloc")).Send(sel("initWithCGImage:"), cgImg)
+	if rep == 0 {
+		return 0, fmt.Errorf("create NSBitmapImageRep from CGImage")
+	}
+	target := rep
+	if s.nsColorSpace != 0 {
+		if retagged := rep.Send(sel("bitmapImageRepByRetaggingWithColorSpace:"), s.nsColorSpace); retagged != 0 {
+			retagged.Send(sel("retain"))
+			rep.Send(sel("release"))
+			target = retagged
+		}
+	}
+	target.Send(sel("setSize:"), appkitbind.CGSize{Width: width, Height: height})
+	return target, nil
+}
+
+func (s *hostingSession) captureViewPNG(view objc.ID, path string, width, height float64) (RenderResult, error) {
+	sel := objc.RegisterName
+	target, err := s.captureBitmapRep(view, width, height)
+	if err != nil {
+		return RenderResult{}, err
+	}
+	defer target.Send(sel("release"))
+
+	pixelW := objc.Send[int](target, sel("pixelsWide"))
+	pixelH := objc.Send[int](target, sel("pixelsHigh"))
+	if pixelW <= 0 {
+		pixelW = max(1, int(math.Round(width*s.opts.scale)))
+	}
+	if pixelH <= 0 {
+		pixelH = max(1, int(math.Round(height*s.opts.scale)))
+	}
 
 	const pngFileType = uint(4) // NSBitmapImageFileTypePNG
 	properties := objc.ID(objc.GetClass("NSDictionary")).Send(sel("dictionary"))
@@ -916,7 +1547,7 @@ func captureHostingViewPNG(view objc.ID, path string, width, height, scale float
 		Height:      height,
 		PixelWidth:  pixelW,
 		PixelHeight: pixelH,
-		ColorSpace:  colorSpace,
+		ColorSpace:  s.opts.colorSpace,
 	}, nil
 }
 
