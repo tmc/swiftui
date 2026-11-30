@@ -1,6 +1,6 @@
 # Examples
 
-All 32 examples run on Apple silicon macOS (`darwin/arm64`) with Go 1.27+ and
+All 31 examples run on Apple silicon macOS (`darwin/arm64`) with Go 1.27+ and
 `CGO_ENABLED=0`.
 
 Run any root-module example from the repository root:
@@ -71,7 +71,6 @@ CGO_ENABLED=0 go test -p 1 ./examples/...
 | [`web-browser`](web-browser) | WebKit browser (`webkit.WebView` on macOS 15+, `WebPage` and modifiers on macOS 26+) | `CGO_ENABLED=0 go run ./examples/web-browser [url]` |
 | [`video-player`](video-player) | AVKit video player (`avkit`) | `CGO_ENABLED=0 go run ./examples/video-player [url]` |
 | [`quicklook-preview`](quicklook-preview) | Quick Look document previewer (`quicklook`) | `CGO_ENABLED=0 go run ./examples/quicklook-preview [file]` |
-| [`arkit-placeholder`](arkit-placeholder) | ARKit overlay availability and placeholder example (`arkit`) | `CGO_ENABLED=0 go run ./examples/arkit-placeholder` |
 
 ## Full Applications
 

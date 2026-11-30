@@ -138,7 +138,7 @@ frameworks:
 
 ## Examples
 
-See [examples/README.md](examples/README.md) for the full catalog of all 32
+See [examples/README.md](examples/README.md) for the full catalog of all 31
 examples. Run any root-module example with `CGO_ENABLED=0`:
 
 ```sh
