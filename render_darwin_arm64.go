@@ -15,10 +15,13 @@ import (
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
-// RenderPNG renders root into a PNG file without opening a window. Width and
-// height are in points. A non-positive scale defaults to 1. The file is written
-// atomically. Call RenderPNG on the macOS main thread via [Main], or while
-// [Run] is servicing the main queue.
+// RenderPNG renders root into a PNG file via SwiftUI's ImageRenderer without
+// opening a window. Width and height are in points. A non-positive scale
+// defaults to 1. The file is written atomically. Call RenderPNG on the macOS
+// main thread via [Main], or while [Run] is servicing the main queue.
+//
+// For views containing AppKit-backed controls (such as Form, Picker, TextField,
+// or ScrollView), prefer [RenderHostingPNG].
 func RenderPNG(path string, root Viewable, width, height, scale float64) error {
 	switch {
 	case root == nil:
