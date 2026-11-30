@@ -2262,6 +2262,32 @@ type RenderOptions struct {
 	// ProfileGraph samples AttributeGraph counters around the render pass
 	// and populates [RenderResult.GraphProfile].
 	ProfileGraph bool
+
+	// InactiveWindow disables the active/key offscreen window appearance.
+	// By default, the offscreen window reports key and active control
+	// state (without stealing desktop focus) so .borderedProminent buttons,
+	// toggles, tints, and segmented controls render with active accent colors.
+	InactiveWindow bool
+
+	// CaptureMode selects the bitmap capture backend:
+	//   - "" or "hosting" (default): NSView.cacheDisplayInRect:toBitmapImageRep:
+	//   - "layer": CALayer.renderInContext: into a bitmap graphics context
+	//   - "window": CoreGraphics window-server capture (CGWindowListCreateImage)
+	//     which composites Metal layers (Chart3D) and vibrancy/selection materials.
+	CaptureMode string
+
+	// IncludeWindowChrome hosts the view in a titled NSWindow and captures
+	// the window's frame view (including titlebar, navigationTitle, and
+	// toolbar chrome) rather than only the content view.
+	IncludeWindowChrome bool
+
+	// Settle, when positive, polls consecutive frames up to this maximum
+	// duration after the initial wait until two consecutive captures match.
+	Settle time.Duration
+
+	// DisableAnimations disables implicit CoreAnimation and AppKit
+	// animations during layout and capture for deterministic still renders.
+	DisableAnimations bool
 }
 
 // AccessibilityNode describes a single element in the rendered view's
@@ -2314,6 +2340,9 @@ type RenderResult struct {
 	AccessibilityNodes      []AccessibilityNode
 	ViewHierarchy           string
 	GraphProfile            *GraphProfile
+	RequestedOffset         time.Duration
+	ActualOffset            time.Duration
+	Settled                 bool
 }
 
 // RenderHostingPNG renders root into a PNG file using an offscreen

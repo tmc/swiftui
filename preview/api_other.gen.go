@@ -52,7 +52,20 @@ type Entry struct {
 	Line int
 	// Column is the 1-based source column of the #Preview declaration.
 	Column int
-	_      struct{}
+	// Layout is the preview layout trait parsed from #Preview(traits:) or
+	// PreviewProvider .previewLayout: "", "sizeThatFits", or "fixed".
+	Layout string
+	// FixedWidth is the width in points when Layout == "fixed".
+	FixedWidth float64
+	// FixedHeight is the height in points when Layout == "fixed".
+	FixedHeight float64
+	// PreferredColorScheme is the color scheme requested by .preferredColorScheme
+	// in the preview body: "", "dark", or "light".
+	PreferredColorScheme string
+	// StackSize is the requested evaluation stack size in bytes from
+	// CompileOptions.StackSize (0 means default).
+	StackSize int
+	_         struct{}
 }
 
 // Location returns "File.swift:Line" for display in sidebars and diagnostics.
@@ -117,6 +130,40 @@ type CompileOptions struct {
 	// Jobs bounds swift-frontend parallelism via -num-threads when > 0.
 	// When 0, SWIFTPREVIEW_JOBS is consulted if set.
 	Jobs int
+	// DisableHotPatch omits the compiler flags used for live hot-patching
+	// (-enable-implicit-dynamic, -enable-private-imports, and
+	// -enable-experimental-opaque-type-erasure). Disabling hot-patching avoids
+	// a SwiftUI SIGTRAP in TableViewListCore_Mac2 when List(selection:) /
+	// ForEach applies .tag directly to a custom View or opaque `some View`
+	// helper, at the cost of Bundle.CanHotPatch returning false (edits require
+	// a full reload instead of @State-preserving in-place patching).
+	// Also enabled when SWIFTPREVIEW_DISABLE_HOTPATCH is set to 1/true/yes/on.
+	DisableHotPatch bool
+	// NoDebug omits -DDEBUG from the Swift compiler invocation. By default
+	// -DDEBUG is passed so #Preview and PreviewProvider blocks inside #if DEBUG
+	// are discovered and compiled.
+	NoDebug bool
+	// Optimize compiles with -O instead of -Onone.
+	Optimize bool
+	// SuppressWarnings passes -suppress-warnings to the Swift compiler.
+	SuppressWarnings bool
+	// DeploymentTarget overrides the macOS minimum deployment target version
+	// (for example "14.0", "15.0", or "26.0"). When empty and AutoSPM is true,
+	// the deployment target is read from Package.swift platforms if present;
+	// otherwise it defaults to the host SDK major version.
+	DeploymentTarget string
+	// WholeTarget compiles all SwiftPM target files discovered by AutoSPM
+	// together as one module instead of splitting sibling files into cached
+	// dependency objects. Even when false, AutoSPM automatically promotes to
+	// whole-target compilation when sibling files reference declarations in the
+	// primary file(s).
+	WholeTarget bool
+	// StackSize records an optional stack size in bytes for preview body
+	// evaluation (propagated to Entry.StackSize). Entry.View evaluates on the
+	// rendering thread (the macOS main thread, 8 MiB default stack, under
+	// swiftui.RenderPNG and swiftui.RenderHostingPNG, vs 512 KiB on secondary
+	// threads).
+	StackSize int
 }
 
 // CompileAndLoad compiles one or more unmodified .swift source files with
