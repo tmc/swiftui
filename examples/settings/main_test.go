@@ -30,7 +30,11 @@ func TestMain(m *testing.M) {
 
 	snapshot = filepath.Join(dir, "settings.png")
 	model := newSettingsModel(time.Unix(1710000000, 0))
-	snapshotErr = swiftui.RenderPNG(snapshot, model.view(), settingsWidth, settingsHeight, 1)
+	_, snapshotErr = swiftui.RenderHostingPNG(snapshot, model.view(), swiftui.RenderOptions{
+		Width:  settingsWidth,
+		Height: settingsHeight,
+		Scale:  1,
+	})
 	os.Exit(m.Run())
 }
 

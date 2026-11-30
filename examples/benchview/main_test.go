@@ -453,8 +453,8 @@ func TestTextPreviewAndGroupTitleIncludeUnits(t *testing.T) {
 
 func TestParseAnalysisOptionsValidation(t *testing.T) {
 	cases := []struct {
-		name                                             string
-		filter, table, row, col, ignore, alpha, conf     string
+		name                                         string
+		filter, table, row, col, ignore, alpha, conf string
 	}{
 		{name: "bad filter", filter: "(unclosed", alpha: "0.05", conf: "0.95"},
 		{name: "bad table", table: "a:b:c", alpha: "0.05", conf: "0.95"},
