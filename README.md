@@ -4,8 +4,10 @@
 
 Pure-Go bindings and declarative DSL for Apple's SwiftUI framework on macOS,
 powered by [github.com/tmc/swiftgo](https://github.com/tmc/swiftgo) and
-[purego](https://github.com/ebitengine/purego). No cgo, no Swift toolchain,
-and no embedded bridge dylibs are required.
+[purego](https://github.com/ebitengine/purego). No cgo and no embedded bridge
+dylibs are required; core and framework packages need no Swift toolchain at all
+(the optional `preview` and inline `rawswiftui` packages invoke macOS's `swiftc`
+at runtime).
 
 ## Requirements
 
@@ -121,6 +123,18 @@ frameworks:
 | `github.com/tmc/swiftui/translation` | Translation |
 | `github.com/tmc/swiftui/webkit` | WebKit (`WebView` on macOS 15+, `WebPage` and modifiers on macOS 26+) |
 | `github.com/tmc/swiftui/workoutkit` | WorkoutKit |
+
+## Previews, inline SwiftUI, and offscreen rendering
+
+- **`github.com/tmc/swiftui/preview`**: Pure-Go `#Preview` discovery, fast
+  compilation with zero-config SwiftPM discovery (`AutoSPM`), `VirtualFiles`,
+  structured diagnostics, and `@State`-preserving hot-patching (`cmd/swiftui-preview`).
+- **`github.com/tmc/swiftui/rawswiftui`**: Embed inline SwiftUI views inside Go
+  apps with companion dylib `Binding` bridging.
+- **Offscreen rendering & inspection**: `RenderHostingPNG`, `RenderHostingFrames`,
+  `RenderHostingPDF` (native Quartz vector PDF), `RenderHostingActions` (headless
+  interaction reels), `AccessibilityNode` / view-hierarchy capture, and live
+  `AttributeGraph` profiling (`GraphProfile`).
 
 ## Examples
 

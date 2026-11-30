@@ -64,7 +64,7 @@ jobs:
 
       - name: Vet (cross-platform)
         run: |
-          public_pkgs=". ./charts ./charts3d ./webkit ./arkit ./avkit ./localauth ./quicklook ./scenekit ./spritekit ./translation ./workoutkit"
+          public_pkgs=". ./preview ./rawswiftui ./charts ./charts3d ./webkit ./arkit ./avkit ./localauth ./quicklook ./scenekit ./spritekit ./translation ./workoutkit"
           GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go vet $public_pkgs ./...
           GOOS=darwin GOARCH=amd64 CGO_ENABLED=0 go vet $public_pkgs ./...
           (cd examples/benchview && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go vet ./...)
