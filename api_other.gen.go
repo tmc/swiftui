@@ -2333,16 +2333,17 @@ type PreviewAction struct {
 // RenderResult reports the actual dimensions, color space, and optional
 // textual trees, accessibility nodes, and graph profile of a render.
 type RenderResult struct {
-	Width, Height           float64
-	PixelWidth, PixelHeight int
-	ColorSpace              string
-	AccessibilityTree       string
-	AccessibilityNodes      []AccessibilityNode
-	ViewHierarchy           string
-	GraphProfile            *GraphProfile
-	RequestedOffset         time.Duration
-	ActualOffset            time.Duration
-	Settled                 bool
+	Width, Height               float64
+	FittingWidth, FittingHeight float64
+	PixelWidth, PixelHeight     int
+	ColorSpace                  string
+	AccessibilityTree           string
+	AccessibilityNodes          []AccessibilityNode
+	ViewHierarchy               string
+	GraphProfile                *GraphProfile
+	RequestedOffset             time.Duration
+	ActualOffset                time.Duration
+	Settled                     bool
 }
 
 // RenderHostingPNG renders root into a PNG file using an offscreen
