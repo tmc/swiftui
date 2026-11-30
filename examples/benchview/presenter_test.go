@@ -261,7 +261,7 @@ func TestChartGuardsNonFiniteAndSemanticDelta(t *testing.T) {
 	}
 	for _, s := range absSeries {
 		for _, w := range s.Whiskers {
-			if !isFinite(w.Start) || !isFinite(w.Point) || !isFinite(w.End) {
+			if !isFiniteChartValue(w.Start) || !isFiniteChartValue(w.Point) || !isFiniteChartValue(w.End) {
 				t.Fatalf("non-finite whisker produced: %+v", w)
 			}
 		}

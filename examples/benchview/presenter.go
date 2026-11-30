@@ -310,7 +310,7 @@ func dashboard(v comparisonView, prefs displayPrefs) []ui.Viewable {
 	return out
 }
 
-func isFinite(v float64) bool {
+func isFiniteChartValue(v float64) bool {
 	return !math.IsNaN(v) && !math.IsInf(v, 0)
 }
 
@@ -320,12 +320,12 @@ func finiteTableDomain(rows []rowView) metricDomain {
 		for _, cell := range row.Cells {
 			if cell.HasValue && cell.Stat.OK {
 				for _, v := range []float64{cell.Stat.Min, cell.Stat.Mean, cell.Stat.Max} {
-					if isFinite(v) && v > d.MaxValue {
+					if isFiniteChartValue(v) && v > d.MaxValue {
 						d.MaxValue = v
 					}
 				}
 			}
-			if cell.HasDelta && isFinite(cell.DeltaPct) {
+			if cell.HasDelta && isFiniteChartValue(cell.DeltaPct) {
 				if abs := math.Abs(cell.DeltaPct); abs > d.MaxDelta {
 					d.MaxDelta = abs
 				}
@@ -367,19 +367,19 @@ func uniqueChartCategories(rows []rowView) []string {
 func absolutePreview(table tableView) ui.View {
 	series, categories, style, labels := absoluteMarks(table)
 	maxValue := 0.0
-	if isFinite(table.Domain.MaxValue) && table.Domain.MaxValue > 0 {
+	if isFiniteChartValue(table.Domain.MaxValue) && table.Domain.MaxValue > 0 {
 		maxValue = table.Domain.MaxValue
 	}
 	for _, input := range series {
 		for _, mark := range input.Whiskers {
 			for _, v := range []float64{mark.Start, mark.Point, mark.End} {
-				if isFinite(v) && v > maxValue {
+				if isFiniteChartValue(v) && v > maxValue {
 					maxValue = v
 				}
 			}
 		}
 	}
-	if !isFinite(maxValue) || maxValue <= 0 {
+	if !isFiniteChartValue(maxValue) || maxValue <= 0 {
 		maxValue = 1
 	}
 	whiskerOpacity, pointArea := 0.55, math.Pi*25
@@ -418,7 +418,7 @@ func formatCompactScaled(scaled float64, suffix string) string {
 }
 
 func compactAxisValue(value float64) string {
-	if !isFinite(value) || value == 0 {
+	if !isFiniteChartValue(value) || value == 0 {
 		return "0"
 	}
 	magnitude := math.Abs(value)
@@ -456,7 +456,7 @@ func compactAxisValue(value float64) string {
 
 func percentAxisValue(value float64) string {
 	// DeltaPct is already expressed in percentage points (e.g. -20.0 for -20%).
-	if !isFinite(value) || math.Abs(value) < 0.05 {
+	if !isFiniteChartValue(value) || math.Abs(value) < 0.05 {
 		return "0%"
 	}
 	if math.Abs(value) < 10 && math.Abs(value-math.Round(value)) >= 0.05 {
@@ -495,14 +495,14 @@ func absoluteMarks(table tableView) ([]charts.CategoryIntervalSeries, []string, 
 				continue
 			}
 			stat := cell.Stat
-			if !isFinite(stat.Mean) {
+			if !isFiniteChartValue(stat.Mean) {
 				continue
 			}
 			lo, hi := stat.Min, stat.Max
-			if !isFinite(lo) || lo < 0 {
+			if !isFiniteChartValue(lo) || lo < 0 {
 				lo = stat.Mean
 			}
-			if !isFinite(hi) || hi < lo {
+			if !isFiniteChartValue(hi) || hi < lo {
 				hi = stat.Mean
 			}
 			if len(series) == 1 && shouldAnnotateSingleInput(table, rowIndex) {
@@ -522,7 +522,7 @@ func absoluteAccessibility(table tableView) []charts.ChartIntervalAccessibility 
 	var specs []charts.ChartIntervalAccessibility
 	for _, row := range table.Rows {
 		for i, cell := range row.Cells {
-			if i >= len(indices) || !cell.HasValue || !cell.Stat.OK || !isFinite(cell.Stat.Mean) {
+			if i >= len(indices) || !cell.HasValue || !cell.Stat.OK || !isFiniteChartValue(cell.Stat.Mean) {
 				continue
 			}
 			specs = append(specs, charts.ChartIntervalAccessibility{
@@ -541,7 +541,7 @@ func deltaAccessibility(table tableView) []charts.ChartIntervalAccessibility {
 	for _, row := range table.Rows {
 		for i := 1; i < len(row.Cells) && i < len(indices); i++ {
 			cell := row.Cells[i]
-			if !cell.HasDelta || !isFinite(cell.DeltaPct) {
+			if !cell.HasDelta || !isFiniteChartValue(cell.DeltaPct) {
 				continue
 			}
 			specs = append(specs, charts.ChartIntervalAccessibility{
@@ -562,7 +562,7 @@ func deltaSemanticMarks(table tableView) ([]charts.CategoryIntervalSeries, []str
 		all[i].Name = names[i]
 	}
 	maxAbs := 0.0
-	if isFinite(table.Domain.MaxDelta) && table.Domain.MaxDelta > 0 {
+	if isFiniteChartValue(table.Domain.MaxDelta) && table.Domain.MaxDelta > 0 {
 		maxAbs = table.Domain.MaxDelta
 	}
 	categories := uniqueChartCategories(table.Rows)
@@ -581,7 +581,7 @@ func deltaSemanticMarks(table tableView) ([]charts.CategoryIntervalSeries, []str
 			continue
 		}
 		cell := row.Cells[1]
-		if !cell.HasDelta || !isFinite(cell.DeltaPct) {
+		if !cell.HasDelta || !isFiniteChartValue(cell.DeltaPct) {
 			continue
 		}
 		maxAbs = math.Max(maxAbs, math.Abs(cell.DeltaPct))
@@ -617,7 +617,7 @@ func deltaSemanticMarks(table tableView) ([]charts.CategoryIntervalSeries, []str
 		})
 		all[bucket].Ranges = append(all[bucket].Ranges, charts.CategoryRange{Category: categories[rowIndex], Start: start, End: end})
 	}
-	if !isFinite(maxAbs) || maxAbs <= 0 {
+	if !isFiniteChartValue(maxAbs) || maxAbs <= 0 {
 		maxAbs = 1
 	}
 	// Compact to non-empty series so the legend only lists outcomes present in the chart.
@@ -672,7 +672,7 @@ func deltaPreview(table tableView) ui.View {
 		autoPos = false
 		rowHeight = 38
 	}
-	if !isFinite(maxAbs) || maxAbs <= 0 {
+	if !isFiniteChartValue(maxAbs) || maxAbs <= 0 {
 		maxAbs = 1
 	}
 	height := math.Min(380, math.Max(170, 90+rowHeight*float64(len(categories))))
@@ -709,7 +709,7 @@ func deltaMarks(table tableView) ([]charts.CategoryIntervalSeries, []string, []c
 		series[i].Name = table.Configs[i+1]
 	}
 	maxAbs := 0.0
-	if isFinite(table.Domain.MaxDelta) && table.Domain.MaxDelta > 0 {
+	if isFiniteChartValue(table.Domain.MaxDelta) && table.Domain.MaxDelta > 0 {
 		maxAbs = table.Domain.MaxDelta
 	}
 	categories := uniqueChartCategories(table.Rows)
@@ -723,7 +723,7 @@ func deltaMarks(table tableView) ([]charts.CategoryIntervalSeries, []string, []c
 				continue
 			}
 			cell := row.Cells[i+1]
-			if !isFinite(cell.DeltaPct) {
+			if !isFiniteChartValue(cell.DeltaPct) {
 				continue
 			}
 			mag := math.Abs(cell.DeltaPct)
@@ -760,7 +760,7 @@ func deltaMarks(table tableView) ([]charts.CategoryIntervalSeries, []string, []c
 			annotations = append(annotations, *bestPos)
 		}
 	}
-	if !isFinite(maxAbs) || maxAbs == 0 {
+	if !isFiniteChartValue(maxAbs) || maxAbs == 0 {
 		maxAbs = 1
 	}
 	return series, categories, annotations, maxAbs
