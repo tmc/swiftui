@@ -38,6 +38,9 @@ jobs:
             exit 1
           fi
 
+      - name: Check generated API stubs
+        run: CGO_ENABLED=0 go run ./internal/cmd/genstubs -check
+
       - name: Check release payload
         run: ./check-release.sh
 

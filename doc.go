@@ -41,4 +41,10 @@
 //
 // Package swiftui performs no work at import time: SwiftUI is opened lazily
 // only when a host or view is first materialized.
+//
+// On platforms other than darwin/arm64, this package and its framework
+// subpackages declare the same API so that code depending on them type-checks,
+// but nothing runs: functions return zero values or an error reporting that
+// darwin/arm64 is required, and actions without a result, such as [Main],
+// panic with that error.
 package swiftui
