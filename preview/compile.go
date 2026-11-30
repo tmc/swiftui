@@ -32,18 +32,23 @@ type toolchain struct {
 }
 
 type compileConfig struct {
-	modName       string
-	dylibPath     string
-	cacheDir      string
-	absPaths      []string
-	absDepPaths   []string
-	includeDirs   []string
-	frameworkDirs []string
-	libDirs       []string
-	rpaths        []string
-	virtualFiles  map[string][]byte
-	depKey        string
-	jobs          int
+	modName          string
+	dylibPath        string
+	cacheDir         string
+	absPaths         []string
+	absDepPaths      []string
+	includeDirs      []string
+	frameworkDirs    []string
+	libDirs          []string
+	rpaths           []string
+	virtualFiles     map[string][]byte
+	depKey           string
+	jobs             int
+	disableHotPatch  bool
+	noDebug          bool
+	optimize         bool
+	suppressWarnings bool
+	deploymentTarget string
 }
 
 var (
@@ -82,6 +87,45 @@ func effectiveJobs(jobs int) int {
 		}
 	}
 	return 0
+}
+
+func effectiveDisableHotPatch(flag bool) bool {
+	if flag {
+		return true
+	}
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("SWIFTPREVIEW_DISABLE_HOTPATCH"))) {
+	case "1", "true", "yes", "on":
+		return true
+	}
+	return false
+}
+
+// normalizeDeploymentTarget formats a macOS version string such as "14",
+// "14.0", "15.2", or "v15" into a Swift -target triple and ld -platform_version
+// minimum OS version.
+func normalizeDeploymentTarget(ver string) (targetTriple, minOS string) {
+	v := strings.TrimSpace(ver)
+	v = strings.TrimPrefix(v, "v")
+	v = strings.TrimPrefix(v, "V")
+	if v == "" {
+		return "", ""
+	}
+	parts := strings.Split(v, ".")
+	switch len(parts) {
+	case 1:
+		return "arm64-apple-macosx" + parts[0] + ".0", parts[0] + ".0.0"
+	case 2:
+		return "arm64-apple-macosx" + parts[0] + "." + parts[1], parts[0] + "." + parts[1] + ".0"
+	default:
+		return "arm64-apple-macosx" + v, strings.Join(parts[:3], ".")
+	}
+}
+
+func (tc *toolchain) effectiveTarget(deploymentTarget string) (targetTriple, minOS string) {
+	if t, m := normalizeDeploymentTarget(deploymentTarget); t != "" {
+		return t, m
+	}
+	return tc.target, tc.minOS
 }
 
 func discoverToolchain() (*toolchain, error) {
@@ -287,21 +331,36 @@ func materializeVirtualFiles(cfg compileConfig, buildDir string) (compileConfig,
 }
 
 func (tc *toolchain) baseFrontendArgs(cfg compileConfig, jobs int, disableTypoCorrection bool) []string {
-	args := make([]string, 0, 48+2*(len(cfg.includeDirs)+len(cfg.frameworkDirs)))
+	targetTriple, _ := tc.effectiveTarget(cfg.deploymentTarget)
+	optFlag := "-Onone"
+	if cfg.optimize {
+		optFlag = "-O"
+	}
+	args := make([]string, 0, 56+2*(len(cfg.includeDirs)+len(cfg.frameworkDirs)))
 	args = append(args,
 		"-frontend", "-c",
-		"-target", tc.target,
+		"-target", targetTriple,
 		"-Xllvm", "-aarch64-use-tbi",
 		"-enable-objc-interop",
 		"-stack-check",
 		"-sdk", tc.sdk,
 		"-no-color-diagnostics",
 		"-Xcc", "-fno-color-diagnostics",
-		"-Onone",
-		"-enable-implicit-dynamic",
-		"-enable-private-imports",
-		"-enable-experimental-opaque-type-erasure",
+		optFlag,
 	)
+	if !cfg.noDebug {
+		args = append(args, "-D", "DEBUG")
+	}
+	if !cfg.disableHotPatch {
+		args = append(args,
+			"-enable-implicit-dynamic",
+			"-enable-private-imports",
+			"-enable-experimental-opaque-type-erasure",
+		)
+	}
+	if cfg.suppressWarnings {
+		args = append(args, "-suppress-warnings")
+	}
 	if disableTypoCorrection {
 		args = append(args, "-disable-typo-correction")
 	}
@@ -434,6 +493,7 @@ func (tc *toolchain) compileDirect(cfg compileConfig, buildDir, outPath string, 
 	objPaths = append(objPaths, depObjs...)
 	objPaths = append(objPaths, primaryObjs...)
 
+	_, minOS := tc.effectiveTarget(cfg.deploymentTarget)
 	ldArgs := make([]string, 0, 20+len(objPaths)+2*(len(cfg.frameworkDirs)+len(cfg.libDirs)+len(cfg.rpaths)))
 	ldArgs = append(ldArgs,
 		"-demangle",
@@ -441,9 +501,13 @@ func (tc *toolchain) compileDirect(cfg compileConfig, buildDir, outPath string, 
 		"-dynamic",
 		"-dylib",
 		"-arch", "arm64",
-		"-platform_version", "macos", tc.minOS, tc.sdkVersion,
+		"-platform_version", "macos", minOS, tc.sdkVersion,
 		"-syslibroot", tc.sdk,
-		"-O0",
+	)
+	if !cfg.optimize {
+		ldArgs = append(ldArgs, "-O0")
+	}
+	ldArgs = append(ldArgs,
 		"-o", outPath,
 		"-L"+tc.swiftLibDir,
 		"-L"+tc.sdkSwiftLibDir,
@@ -467,17 +531,36 @@ func (tc *toolchain) compileDirect(cfg compileConfig, buildDir, outPath string, 
 	return nil
 }
 
-func compileWithSwiftc(cfg compileConfig, outPath string, absPaths []string, jobs int) error {
+func swiftcArgs(cfg compileConfig, outPath string, absPaths []string, jobs int) []string {
+	optFlag := "-Onone"
+	if cfg.optimize {
+		optFlag = "-O"
+	}
 	args := []string{
 		"-parse-as-library",
 		"-emit-library",
-		"-Onone",
-		"-Xfrontend", "-enable-implicit-dynamic",
-		"-Xfrontend", "-enable-private-imports",
-		"-Xfrontend", "-enable-experimental-opaque-type-erasure",
+		optFlag,
+	}
+	if targetTriple, _ := normalizeDeploymentTarget(cfg.deploymentTarget); targetTriple != "" {
+		args = append(args, "-target", targetTriple)
+	}
+	if !cfg.noDebug {
+		args = append(args, "-D", "DEBUG")
+	}
+	if !cfg.disableHotPatch {
+		args = append(args,
+			"-Xfrontend", "-enable-implicit-dynamic",
+			"-Xfrontend", "-enable-private-imports",
+			"-Xfrontend", "-enable-experimental-opaque-type-erasure",
+		)
+	}
+	if cfg.suppressWarnings {
+		args = append(args, "-suppress-warnings")
+	}
+	args = append(args,
 		"-module-name", cfg.modName,
 		"-o", outPath,
-	}
+	)
 	if jobs > 0 {
 		args = append(args, "-j", strconv.Itoa(jobs))
 	}
@@ -494,6 +577,11 @@ func compileWithSwiftc(cfg compileConfig, outPath string, absPaths []string, job
 		args = append(args, "-Xlinker", "-rpath", "-Xlinker", dir)
 	}
 	args = append(args, absPaths...)
+	return args
+}
+
+func compileWithSwiftc(cfg compileConfig, outPath string, absPaths []string, jobs int) error {
+	args := swiftcArgs(cfg, outPath, absPaths, jobs)
 	cmd := exec.Command("swiftc", args...)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		return formatToolError("swiftc", err, out)

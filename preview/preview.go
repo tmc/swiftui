@@ -35,6 +35,19 @@ type Entry struct {
 	Line int
 	// Column is the 1-based source column of the #Preview declaration.
 	Column int
+	// Layout is the preview layout trait parsed from #Preview(traits:) or
+	// PreviewProvider .previewLayout: "", "sizeThatFits", or "fixed".
+	Layout string
+	// FixedWidth is the width in points when Layout == "fixed".
+	FixedWidth float64
+	// FixedHeight is the height in points when Layout == "fixed".
+	FixedHeight float64
+	// PreferredColorScheme is the color scheme requested by .preferredColorScheme
+	// in the preview body: "", "dark", or "light".
+	PreferredColorScheme string
+	// StackSize is the requested evaluation stack size in bytes from
+	// CompileOptions.StackSize (0 means default).
+	StackSize int
 
 	rt       *runtimeSyms
 	typeMeta uintptr
@@ -243,6 +256,40 @@ type CompileOptions struct {
 	// Jobs bounds swift-frontend parallelism via -num-threads when > 0.
 	// When 0, SWIFTPREVIEW_JOBS is consulted if set.
 	Jobs int
+	// DisableHotPatch omits the compiler flags used for live hot-patching
+	// (-enable-implicit-dynamic, -enable-private-imports, and
+	// -enable-experimental-opaque-type-erasure). Disabling hot-patching avoids
+	// a SwiftUI SIGTRAP in TableViewListCore_Mac2 when List(selection:) /
+	// ForEach applies .tag directly to a custom View or opaque `some View`
+	// helper, at the cost of Bundle.CanHotPatch returning false (edits require
+	// a full reload instead of @State-preserving in-place patching).
+	// Also enabled when SWIFTPREVIEW_DISABLE_HOTPATCH is set to 1/true/yes/on.
+	DisableHotPatch bool
+	// NoDebug omits -DDEBUG from the Swift compiler invocation. By default
+	// -DDEBUG is passed so #Preview and PreviewProvider blocks inside #if DEBUG
+	// are discovered and compiled.
+	NoDebug bool
+	// Optimize compiles with -O instead of -Onone.
+	Optimize bool
+	// SuppressWarnings passes -suppress-warnings to the Swift compiler.
+	SuppressWarnings bool
+	// DeploymentTarget overrides the macOS minimum deployment target version
+	// (for example "14.0", "15.0", or "26.0"). When empty and AutoSPM is true,
+	// the deployment target is read from Package.swift platforms if present;
+	// otherwise it defaults to the host SDK major version.
+	DeploymentTarget string
+	// WholeTarget compiles all SwiftPM target files discovered by AutoSPM
+	// together as one module instead of splitting sibling files into cached
+	// dependency objects. Even when false, AutoSPM automatically promotes to
+	// whole-target compilation when sibling files reference declarations in the
+	// primary file(s).
+	WholeTarget bool
+	// StackSize records an optional stack size in bytes for preview body
+	// evaluation (propagated to Entry.StackSize). Entry.View evaluates on the
+	// rendering thread (the macOS main thread, 8 MiB default stack, under
+	// swiftui.RenderPNG and swiftui.RenderHostingPNG, vs 512 KiB on secondary
+	// threads).
+	StackSize int
 }
 
 // CompileAndLoad compiles one or more unmodified .swift source files with
@@ -312,8 +359,20 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 	frameworkDirs := append([]string(nil), opts.FrameworkDirs...)
 	libDirs := append([]string(nil), opts.LibDirs...)
 	rpaths := append([]string(nil), opts.RPaths...)
+	deploymentTarget := strings.TrimSpace(opts.DeploymentTarget)
+	disableHotPatch := effectiveDisableHotPatch(opts.DisableHotPatch)
+
+	primarySources := make(map[string][]byte, len(absPaths))
+	for i, abs := range absPaths {
+		data, err := readSource(abs)
+		if err != nil {
+			return nil, fmt.Errorf("preview: read %q: %w", paths[i], err)
+		}
+		primarySources[abs] = data
+	}
 
 	if opts.AutoSPM {
+		var spmSiblings []string
 		for _, abs := range absPaths {
 			ctx, err := DiscoverSPM(abs)
 			if err != nil {
@@ -322,10 +381,53 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 			if ctx == nil {
 				continue
 			}
-			depFiles = append(depFiles, ctx.SiblingSources...)
+			spmSiblings = append(spmSiblings, ctx.SiblingSources...)
 			includeDirs = append(includeDirs, ctx.IncludeDirs...)
 			libDirs = append(libDirs, ctx.LibDirs...)
 			rpaths = append(rpaths, ctx.RPaths...)
+			if deploymentTarget == "" && ctx.DeploymentTarget != "" {
+				deploymentTarget = ctx.DeploymentTarget
+			}
+		}
+		spmSiblings = dedupStrings(spmSiblings)
+		if len(spmSiblings) > 0 {
+			promoteWhole := opts.WholeTarget
+			if !promoteWhole {
+				siblingSources := make(map[string][]byte, len(spmSiblings))
+				for _, s := range spmSiblings {
+					abs, err := filepath.Abs(s)
+					if err != nil {
+						continue
+					}
+					if _, isPrimary := primarySet[abs]; isPrimary {
+						continue
+					}
+					if data, err := readSource(abs); err == nil {
+						siblingSources[abs] = data
+					}
+				}
+				promoteWhole = needsWholeTargetCompile(primarySources, siblingSources)
+			}
+			if promoteWhole {
+				for _, s := range spmSiblings {
+					abs, err := filepath.Abs(s)
+					if err != nil {
+						return nil, fmt.Errorf("preview: resolve sibling %q: %w", s, err)
+					}
+					if _, isPrimary := primarySet[abs]; isPrimary {
+						continue
+					}
+					data, err := readSource(abs)
+					if err != nil {
+						return nil, fmt.Errorf("preview: read sibling %q: %w", s, err)
+					}
+					primarySet[abs] = struct{}{}
+					absPaths = append(absPaths, abs)
+					primarySources[abs] = data
+				}
+			} else {
+				depFiles = append(depFiles, spmSiblings...)
+			}
 		}
 	}
 	includeDirs = dedupStrings(includeDirs)
@@ -333,16 +435,41 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 	libDirs = dedupStrings(libDirs)
 	rpaths = dedupStrings(rpaths)
 
+	// Synthesize in-memory #Preview shims for legacy PreviewProvider types
+	// without mutating files on disk.
+	shimsByBase := make(map[string][]synthesizedShim)
+	shimmedSources := make(map[string][]byte, len(absPaths))
+	for _, abs := range absPaths {
+		orig := primarySources[abs]
+		shimmed, shims := synthesizePreviewProviderShims(string(orig), !opts.NoDebug)
+		if len(shims) > 0 {
+			if virtualAbs == nil {
+				virtualAbs = make(map[string][]byte)
+			}
+			virtualAbs[abs] = []byte(shimmed)
+			shimmedSources[abs] = []byte(shimmed)
+			shimsByBase[filepath.Base(abs)] = shims
+		} else {
+			shimmedSources[abs] = orig
+		}
+	}
+
 	tcFP := toolchainFingerprint()
 	fileSources := make(map[string][]byte, len(absPaths)+len(depFiles))
 	h := sha256.New()
-	_, _ = h.Write([]byte("swiftui-preview-v4\x00"))
+	_, _ = h.Write([]byte("swiftui-preview-v5\x00"))
 	_, _ = h.Write([]byte(tcFP))
 	_, _ = h.Write([]byte{0})
 	_, _ = h.Write([]byte(opts.ModuleName))
 	_, _ = h.Write([]byte{0})
 	_, _ = h.Write([]byte(opts.Salt))
 	_, _ = h.Write([]byte{0})
+	writeCompileFlags := func(w interface{ Write([]byte) (int, error) }) {
+		flags := fmt.Sprintf("hp=%t;dbg=%t;opt=%t;sw=%t;dt=%s\x00",
+			!disableHotPatch, !opts.NoDebug, opts.Optimize, opts.SuppressWarnings, deploymentTarget)
+		_, _ = w.Write([]byte(flags))
+	}
+	writeCompileFlags(h)
 	writeHashList := func(w interface{ Write([]byte) (int, error) }, label string, items []string) {
 		if len(items) == 0 {
 			return
@@ -359,12 +486,9 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 	writeHashList(h, "lib", libDirs)
 	writeHashList(h, "rpath", rpaths)
 
-	for i, abs := range absPaths {
-		data, err := readSource(abs)
-		if err != nil {
-			return nil, fmt.Errorf("preview: read %q: %w", paths[i], err)
-		}
-		fileSources[filepath.Base(abs)] = data
+	for _, abs := range absPaths {
+		fileSources[filepath.Base(abs)] = primarySources[abs]
+		data := shimmedSources[abs]
 		_, _ = h.Write([]byte(abs))
 		_, _ = h.Write([]byte{0})
 		_, _ = h.Write(data)
@@ -376,9 +500,10 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 	if len(depFiles) > 0 {
 		depSeen := make(map[string]struct{}, len(depFiles))
 		depH := sha256.New()
-		_, _ = depH.Write([]byte("swiftui-preview-deps-v2\x00"))
+		_, _ = depH.Write([]byte("swiftui-preview-deps-v3\x00"))
 		_, _ = depH.Write([]byte(tcFP))
 		_, _ = depH.Write([]byte{0})
+		writeCompileFlags(depH)
 		writeHashList(depH, "inc", includeDirs)
 		writeHashList(depH, "fwk", frameworkDirs)
 		_, _ = h.Write([]byte("deps\x00"))
@@ -437,18 +562,23 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 
 	if _, err := os.Stat(dylibPath); err != nil {
 		cfg := compileConfig{
-			modName:       modName,
-			dylibPath:     dylibPath,
-			cacheDir:      cacheDir,
-			absPaths:      absPaths,
-			absDepPaths:   absDepPaths,
-			includeDirs:   includeDirs,
-			frameworkDirs: frameworkDirs,
-			libDirs:       libDirs,
-			rpaths:        rpaths,
-			virtualFiles:  virtualAbs,
-			depKey:        depTag,
-			jobs:          opts.Jobs,
+			modName:          modName,
+			dylibPath:        dylibPath,
+			cacheDir:         cacheDir,
+			absPaths:         absPaths,
+			absDepPaths:      absDepPaths,
+			includeDirs:      includeDirs,
+			frameworkDirs:    frameworkDirs,
+			libDirs:          libDirs,
+			rpaths:           rpaths,
+			virtualFiles:     virtualAbs,
+			depKey:           depTag,
+			jobs:             opts.Jobs,
+			disableHotPatch:  disableHotPatch,
+			noDebug:          opts.NoDebug,
+			optimize:         opts.Optimize,
+			suppressWarnings: opts.SuppressWarnings,
+			deploymentTarget: deploymentTarget,
 		}
 		if err := compileDylib(cfg); err != nil {
 			return nil, err
@@ -460,8 +590,53 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 		return nil, err
 	}
 	b.ModuleName = modName
+	enrichEntries(b.entries, fileSources, shimsByBase, opts.StackSize)
 	b.previewHashes = computePreviewHashes(b.entries, fileSources)
 	return b, nil
+}
+
+func enrichEntries(entries []*Entry, fileSources map[string][]byte, shimsByBase map[string][]synthesizedShim, stackSize int) {
+	remapped := false
+	for _, e := range entries {
+		e.StackSize = stackSize
+		base := filepath.Base(e.FileID)
+		matchedShim := false
+		if shims := shimsByBase[base]; len(shims) > 0 {
+			for _, s := range shims {
+				if e.Line == s.ShimLine {
+					e.Line = s.OrigLine
+					e.Layout = s.Layout
+					e.FixedWidth = s.FixedWidth
+					e.FixedHeight = s.FixedHeight
+					e.PreferredColorScheme = s.PreferredColorScheme
+					matchedShim = true
+					remapped = true
+					break
+				}
+			}
+		}
+		if !matchedShim {
+			if src := fileSources[base]; len(src) > 0 && e.Line > 0 {
+				block := extractPreviewBlock(src, e.Line)
+				meta := parsePreviewMetadata(block)
+				e.Layout = meta.Layout
+				e.FixedWidth = meta.FixedWidth
+				e.FixedHeight = meta.FixedHeight
+				e.PreferredColorScheme = meta.PreferredColorScheme
+			}
+		}
+	}
+	if remapped {
+		sort.Slice(entries, func(i, j int) bool {
+			if entries[i].FileID != entries[j].FileID {
+				return entries[i].FileID < entries[j].FileID
+			}
+			if entries[i].Line != entries[j].Line {
+				return entries[i].Line < entries[j].Line
+			}
+			return entries[i].Column < entries[j].Column
+		})
+	}
 }
 
 // LoadDylib opens an already-compiled Swift dynamic library and discovers all

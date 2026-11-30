@@ -57,11 +57,38 @@ struct CounterCard: View {
 }
 `
 
+const listTagReproSwift = `import SwiftUI
+
+struct Row: View {
+    var t: String
+    var body: some View { Text(t) }
+}
+
+struct ReproListView: View {
+    @State private var sel: String? = "a"
+    let xs = ["a", "b", "c"]
+    var body: some View {
+        List(selection: $sel) {
+            ForEach(xs, id: \.self) { Row(t: $0).tag($0) }
+        }
+        .frame(width: 240, height: 180)
+    }
+}
+
+#Preview("List Tag Repro") {
+    ReproListView()
+}
+`
+
 var (
-	testBundle  *preview.Bundle
-	testLoadErr error
-	testPNG     string
-	testPNGErr  error
+	testBundle        *preview.Bundle
+	testLoadErr       error
+	testPNG           string
+	testPNGErr        error
+	testListTagBundle *preview.Bundle
+	testListTagErr    error
+	testListTagPNG    string
+	testListTagPNGErr error
 )
 
 func TestMain(m *testing.M) {
@@ -80,6 +107,26 @@ func TestMain(m *testing.M) {
 		testPNG = filepath.Join(dir, "badge.png")
 		testPNGErr = swiftui.RenderPNG(testPNG, testBundle.Entries()[1].View(), 320, 120, 2)
 	}
+
+	// Render the B1 List(selection:) + ForEach custom View .tag repro on the
+	// main thread with NSHostingView (which exercises TableViewListCore_Mac2).
+	listSrc := filepath.Join(dir, "ListTagRepro.swift")
+	if err := os.WriteFile(listSrc, []byte(listTagReproSwift), 0o644); err != nil {
+		panic(err)
+	}
+	testListTagBundle, testListTagErr = preview.CompileAndLoadWithOptions(preview.CompileOptions{
+		CacheDir:        filepath.Join(dir, "cache"),
+		DisableHotPatch: true,
+	}, listSrc)
+	if testListTagErr == nil && len(testListTagBundle.Entries()) >= 1 {
+		testListTagPNG = filepath.Join(dir, "list-tag.png")
+		_, testListTagPNGErr = swiftui.RenderHostingPNG(testListTagPNG, testListTagBundle.Entries()[0].View(), swiftui.RenderOptions{
+			Width:  240,
+			Height: 180,
+			Scale:  1,
+		})
+	}
+
 	code := m.Run()
 	_ = os.RemoveAll(dir)
 	os.Exit(code)

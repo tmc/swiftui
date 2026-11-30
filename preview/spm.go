@@ -15,12 +15,13 @@ import (
 // SPMContext holds Swift Package Manager target metadata discovered for a
 // Swift source file.
 type SPMContext struct {
-	PackageRoot    string
-	TargetName     string
-	SiblingSources []string
-	IncludeDirs    []string
-	LibDirs        []string
-	RPaths         []string
+	PackageRoot      string
+	TargetName       string
+	SiblingSources   []string
+	IncludeDirs      []string
+	LibDirs          []string
+	RPaths           []string
+	DeploymentTarget string
 }
 
 type spmCacheKey struct {
@@ -30,9 +31,15 @@ type spmCacheKey struct {
 }
 
 type spmPackageDesc struct {
-	Name    string          `json:"name"`
-	Path    string          `json:"path"`
-	Targets []spmTargetDesc `json:"targets"`
+	Name      string            `json:"name"`
+	Path      string            `json:"path"`
+	Platforms []spmPlatformDesc `json:"platforms"`
+	Targets   []spmTargetDesc   `json:"targets"`
+}
+
+type spmPlatformDesc struct {
+	Name    string `json:"name"`
+	Version string `json:"version"`
 }
 
 type spmTargetDesc struct {
@@ -106,13 +113,21 @@ func DiscoverSPM(filePath string) (*SPMContext, error) {
 
 	incDirs, libDirs, rpaths := discoverSPMBuildDirs(pkgRoot)
 
+	deployTarget := macOSDeploymentTargetFromDesc(desc)
+	if deployTarget == "" {
+		if data, err := os.ReadFile(manifestPath); err == nil {
+			deployTarget = parsePackageDeploymentTarget(string(data))
+		}
+	}
+
 	return &SPMContext{
-		PackageRoot:    pkgRoot,
-		TargetName:     target.Name,
-		SiblingSources: siblings,
-		IncludeDirs:    incDirs,
-		LibDirs:        libDirs,
-		RPaths:         rpaths,
+		PackageRoot:      pkgRoot,
+		TargetName:       target.Name,
+		SiblingSources:   siblings,
+		IncludeDirs:      incDirs,
+		LibDirs:          libDirs,
+		RPaths:           rpaths,
+		DeploymentTarget: deployTarget,
 	}, nil
 }
 
@@ -342,4 +357,278 @@ func discoverSPMBuildDirs(pkgRoot string) (includeDirs, libDirs, rpaths []string
 		}
 	}
 	return includeDirs, libDirs, rpaths
+}
+
+func macOSDeploymentTargetFromDesc(desc *spmPackageDesc) string {
+	if desc == nil {
+		return ""
+	}
+	for _, p := range desc.Platforms {
+		if strings.EqualFold(p.Name, "macos") && strings.TrimSpace(p.Version) != "" {
+			return strings.TrimSpace(p.Version)
+		}
+	}
+	return ""
+}
+
+// parsePackageDeploymentTarget extracts the macOS minimum deployment version
+// from a Package.swift manifest's platforms array (e.g. .macOS(.v14) -> "14.0",
+// .macOS(.v15) -> "15.0", .macOS(.v26) -> "26.0", .macOS(.v10_15) -> "10.15",
+// or .macOS("14.2") -> "14.2").
+func parsePackageDeploymentTarget(manifest string) string {
+	src := stripSwiftComments(manifest)
+	for i := 0; i < len(src); {
+		idx := strings.Index(src[i:], ".macOS(")
+		if idx < 0 {
+			return ""
+		}
+		start := i + idx + len(".macOS(")
+		end := strings.IndexByte(src[start:], ')')
+		if end < 0 {
+			return ""
+		}
+		arg := strings.TrimSpace(src[start : start+end])
+		if v := parseMacOSPlatformArg(arg); v != "" {
+			return v
+		}
+		i = start + end + 1
+	}
+	return ""
+}
+
+func parseMacOSPlatformArg(arg string) string {
+	// String literal form: .macOS("14.0") or .macOS("15.2")
+	if len(arg) >= 2 && arg[0] == '"' && arg[len(arg)-1] == '"' {
+		v := strings.TrimSpace(arg[1 : len(arg)-1])
+		if isNumericVersion(v) {
+			return v
+		}
+		return ""
+	}
+	// Enum form: .v14, .v15, .v26, .v10_15, SupportedPlatform.MacOSVersion.v14
+	if dot := strings.LastIndexByte(arg, '.'); dot >= 0 {
+		arg = arg[dot+1:]
+	}
+	if len(arg) < 2 || (arg[0] != 'v' && arg[0] != 'V') {
+		return ""
+	}
+	ver := strings.ReplaceAll(arg[1:], "_", ".")
+	if !isNumericVersion(ver) {
+		return ""
+	}
+	if !strings.Contains(ver, ".") {
+		ver += ".0"
+	}
+	return ver
+}
+
+func isNumericVersion(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, part := range strings.Split(s, ".") {
+		if part == "" {
+			return false
+		}
+		for i := 0; i < len(part); i++ {
+			if part[i] < '0' || part[i] > '9' {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// stripSwiftComments removes // and /* ... */ comments while preserving string
+// literals and line structure.
+func stripSwiftComments(src string) string {
+	var b strings.Builder
+	b.Grow(len(src))
+	inStr := false
+	inLine := false
+	blockDepth := 0
+	for i := 0; i < len(src); i++ {
+		c := src[i]
+		if inLine {
+			if c == '\n' {
+				inLine = false
+				b.WriteByte('\n')
+			}
+			continue
+		}
+		if blockDepth > 0 {
+			if c == '/' && i+1 < len(src) && src[i+1] == '*' {
+				blockDepth++
+				i++
+			} else if c == '*' && i+1 < len(src) && src[i+1] == '/' {
+				blockDepth--
+				i++
+			} else if c == '\n' {
+				b.WriteByte('\n')
+			}
+			continue
+		}
+		if inStr {
+			b.WriteByte(c)
+			if c == '\\' && i+1 < len(src) {
+				i++
+				b.WriteByte(src[i])
+				continue
+			}
+			if c == '"' {
+				inStr = false
+			}
+			continue
+		}
+		if c == '/' && i+1 < len(src) {
+			if src[i+1] == '/' {
+				inLine = true
+				i++
+				continue
+			}
+			if src[i+1] == '*' {
+				blockDepth = 1
+				i++
+				continue
+			}
+		}
+		if c == '"' {
+			inStr = true
+		}
+		b.WriteByte(c)
+	}
+	return b.String()
+}
+
+// needsWholeTargetCompile reports whether any sibling source file references a
+// top-level type, symbol, or extended type declared in the primary source files.
+// When true, splitting siblings into a separate dependency object compile would
+// fail with "cannot find '<Type>' in scope", so the target must be compiled as
+// one module.
+func needsWholeTargetCompile(primarySources, siblingSources map[string][]byte) bool {
+	if len(primarySources) == 0 || len(siblingSources) == 0 {
+		return false
+	}
+	declared := make(map[string]struct{})
+	for _, data := range primarySources {
+		extractTopLevelDeclNames(string(data), declared)
+	}
+	if len(declared) == 0 {
+		return false
+	}
+	for _, data := range siblingSources {
+		if sourceReferencesAnyIdent(string(data), declared) {
+			return true
+		}
+	}
+	return false
+}
+
+func extractTopLevelDeclNames(src string, out map[string]struct{}) {
+	cleaned := stripSwiftComments(src)
+	depth := 0
+	inStr := false
+	for i := 0; i < len(cleaned); i++ {
+		c := cleaned[i]
+		if inStr {
+			if c == '\\' && i+1 < len(cleaned) {
+				i++
+				continue
+			}
+			if c == '"' {
+				inStr = false
+			}
+			continue
+		}
+		switch c {
+		case '"':
+			inStr = true
+		case '{':
+			depth++
+		case '}':
+			if depth > 0 {
+				depth--
+			}
+		default:
+			if depth != 0 || !isSwiftIdentStart(c) {
+				continue
+			}
+			start := i
+			for i+1 < len(cleaned) && isSwiftIdentPart(cleaned[i+1]) {
+				i++
+			}
+			kw := cleaned[start : i+1]
+			switch kw {
+			case "struct", "class", "enum", "actor", "protocol", "typealias", "func", "var", "let", "extension":
+				// Read the next identifier token after whitespace.
+				j := i + 1
+				for j < len(cleaned) && (cleaned[j] == ' ' || cleaned[j] == '\t' || cleaned[j] == '\r' || cleaned[j] == '\n') {
+					j++
+				}
+				if j < len(cleaned) && isSwiftIdentStart(cleaned[j]) {
+					k := j
+					for k+1 < len(cleaned) && isSwiftIdentPart(cleaned[k+1]) {
+						k++
+					}
+					name := cleaned[j : k+1]
+					// Skip common Swift keywords or single-letter names that are
+					// unlikely to be cross-file module types.
+					if len(name) > 1 && !isSwiftDeclModifier(name) {
+						out[name] = struct{}{}
+					}
+					i = k
+				}
+			}
+		}
+	}
+}
+
+func sourceReferencesAnyIdent(src string, targets map[string]struct{}) bool {
+	cleaned := stripSwiftComments(src)
+	inStr := false
+	for i := 0; i < len(cleaned); i++ {
+		c := cleaned[i]
+		if inStr {
+			if c == '\\' && i+1 < len(cleaned) {
+				i++
+				continue
+			}
+			if c == '"' {
+				inStr = false
+			}
+			continue
+		}
+		if c == '"' {
+			inStr = true
+			continue
+		}
+		if !isSwiftIdentStart(c) {
+			continue
+		}
+		start := i
+		for i+1 < len(cleaned) && isSwiftIdentPart(cleaned[i+1]) {
+			i++
+		}
+		ident := cleaned[start : i+1]
+		if _, ok := targets[ident]; ok {
+			return true
+		}
+	}
+	return false
+}
+
+func isSwiftIdentStart(c byte) bool {
+	return (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || c == '_'
+}
+
+func isSwiftIdentPart(c byte) bool {
+	return isSwiftIdentStart(c) || (c >= '0' && c <= '9')
+}
+
+func isSwiftDeclModifier(s string) bool {
+	switch s {
+	case "private", "fileprivate", "internal", "public", "open", "final", "static", "override", "mutating", "nonmutating", "indirect", "nonisolated", "isolated", "convenience", "required", "lazy", "weak", "unowned":
+		return true
+	}
+	return false
 }
