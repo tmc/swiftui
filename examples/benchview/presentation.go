@@ -4,6 +4,7 @@ package main
 
 import (
 	"fmt"
+	"math"
 	"strings"
 
 	ui "github.com/tmc/swiftui"
@@ -17,35 +18,119 @@ func benchV(spacing float64, views ...ui.Viewable) ui.View {
 	return ui.VStack(views...).Spacing(spacing).View
 }
 
+func benchVLeading(spacing float64, views ...ui.Viewable) ui.View {
+	return ui.VStack(views...).Alignment(ui.HorizontalLeading).Spacing(spacing).View
+}
+
 func benchRow(views ...ui.Viewable) ui.View { return ui.HStack(views...).View }
 func benchZ(views ...ui.Viewable) ui.View   { return ui.ZStack(views...).View }
 
+func surfaceFillColor() ui.Color { return ui.ColorPrimary.Opacity(0.04) }
+func cellFillColor() ui.Color    { return ui.ColorPrimary.Opacity(0.035) }
+func plotFillColor() ui.Color    { return ui.ColorPrimary.Opacity(0.03) }
+func plotBorderColor() ui.Color  { return ui.ColorPrimary.Opacity(0.14) }
+func trackFillColor() ui.Color   { return ui.ColorPrimary.Opacity(0.08) }
+
+// semanticChangeColor returns an adaptive system color with legible contrast
+// in both Light and Dark appearances.
+func semanticChangeColor(change int) ui.Color {
+	switch change {
+	case 1:
+		return ui.ColorGreen
+	case -1:
+		return ui.ColorRed
+	default:
+		return ui.ColorSecondary
+	}
+}
+
+func changeTintColor(change int, alpha float64) ui.Color {
+	switch change {
+	case 1:
+		return ui.ColorGreen.Opacity(alpha)
+	case -1:
+		return ui.ColorOrange.Opacity(alpha)
+	default:
+		return ui.ColorPrimary.Opacity(alpha)
+	}
+}
+
+func tableValueColumnWidth(n int) float64 {
+	switch {
+	case n >= 6:
+		return 96
+	case n == 5:
+		return 112
+	case n == 4:
+		return 132
+	case n == 3:
+		return 156
+	default:
+		return 184
+	}
+}
+
+func isHigherBetterUnit(metric string) bool {
+	u := strings.ToLower(strings.TrimSpace(metric))
+	if u == "" {
+		return false
+	}
+	if strings.HasSuffix(u, "/s") || strings.HasSuffix(u, "/sec") {
+		return true
+	}
+	for _, token := range []string{"qps", "throughput", "bandwidth", "ops/s", "tok/s", "req/s"} {
+		if strings.Contains(u, token) {
+			return true
+		}
+	}
+	return false
+}
+
+func summaryChangeFromDelta(metric, delta string) int {
+	sign := 0
+	switch {
+	case strings.HasPrefix(delta, "+"):
+		sign = 1
+	case strings.HasPrefix(delta, "-"):
+		sign = -1
+	default:
+		return 0
+	}
+	if isHigherBetterUnit(metric) {
+		return sign
+	}
+	return -sign
+}
+
 func overviewStrip(view comparisonView, prefs displayPrefs) ui.View {
-	lines := make([]ui.Viewable, 0, 4)
+	lines := make([]ui.Viewable, 0, 6)
 	tokens := make([]ui.Viewable, 0, 8)
 	if prefs.ShowSummaryCards {
-		tokens = append(tokens, compactStat("rows", fmt.Sprintf("%d", view.Rows), 0.58, 0.62, 0.82))
+		tokens = append(tokens, compactStatColor("rows", fmt.Sprintf("%d", view.Rows), ui.ColorGray))
 		if view.HasStreaming {
-			tokens = append(tokens, compactStat("stream", fmt.Sprintf("%d", view.LiveResults), 0.95, 0.6, 0.2))
+			tokens = append(tokens, compactStatColor("stream", fmt.Sprintf("%d", view.LiveResults), ui.ColorOrange))
 		}
 	}
 	if prefs.ShowChangeBar && view.Compared > 0 {
 		tokens = append(tokens,
-			compactStat("compared", fmt.Sprintf("%d", view.Compared), 0.35, 0.65, 1.0),
-			compactStat("wins", fmt.Sprintf("%d", view.Improved), 0.3, 0.8, 0.4),
-			compactStat("losses", fmt.Sprintf("%d", view.Regressed), 0.9, 0.5, 0.2),
-			compactStat("flat", fmt.Sprintf("%d", view.Unchanged), 0.58, 0.62, 0.82),
+			compactStatColor("compared", fmt.Sprintf("%d", view.Compared), ui.ColorBlue),
+			compactStatColor("wins", fmt.Sprintf("%d", view.Improved), ui.ColorGreen),
+			compactStatColor("losses", fmt.Sprintf("%d", view.Regressed), ui.ColorOrange),
+			compactStatColor("flat", fmt.Sprintf("%d", view.Unchanged), ui.ColorGray),
 		)
 	}
-	if len(tokens) > 0 {
-		lines = append(lines, benchH(8, append(tokens, ui.Spacer())...))
+	if len(view.Warnings) > 0 {
+		tokens = append(tokens, compactStatColor("warnings", fmt.Sprintf("%d", len(view.Warnings)), ui.ColorOrange))
 	}
-	lines = append(lines, analysisOptionStrip(view.Options, len(view.Warnings)))
+	if len(tokens) > 0 {
+		lines = append(lines, benchH(6, append(tokens, ui.Spacer())...))
+	}
 	lines = append(lines,
 		benchRow(
-			ui.Text(modeSummary(view)).
-				Font(ui.FontCaption).
-				ForegroundStyleNamed("secondary"),
+			ui.Text(modeSummary(view)+" • "+analysisOptionSummary(view.Options)).
+				Font(ui.FontCaption2).
+				ForegroundStyleNamed("secondary").
+				LineLimit(1),
 			ui.Spacer(),
 		),
 	)
@@ -60,67 +145,99 @@ func overviewStrip(view comparisonView, prefs displayPrefs) ui.View {
 				),
 			)
 		} else {
-			lines = append(lines, stackedChangeBar(view.Improved, view.Regressed, view.Unchanged, 560))
+			lines = append(lines, stackedChangeBar(view.Improved, view.Regressed, view.Unchanged))
 		}
+	}
+	if len(view.Warnings) > 0 {
+		lines = append(lines, warningsBanner(view.Warnings))
 	}
 	if prefs.ShowHighlights && len(view.Highlights) > 0 {
 		for _, highlight := range view.Highlights {
 			lines = append(lines, highlightLine(highlight))
 		}
 	}
-	return benchV(6, lines...).
+	return benchVLeading(6, lines...).
 		Padding(10).
-		BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.03)).
+		BackgroundColor(surfaceFillColor()).
 		CornerRadius(10).
 		FillWidth()
 }
 
-func analysisOptionStrip(opts analysisOptions, warnings int) ui.View {
-	tokens := []ui.Viewable{
-		compactStat("filter", opts.Filter, 0.42, 0.58, 0.94),
-		compactStat("table", opts.Table, 0.62, 0.62, 0.82),
-		compactStat("row", opts.Row, 0.62, 0.62, 0.82),
-		compactStat("col", opts.Col, 0.62, 0.62, 0.82),
-		compactStat("α", trimFloat(opts.Alpha), 0.35, 0.65, 1.0),
-		compactStat("ci", formatConfidence(opts.Confidence), 0.35, 0.65, 1.0),
+func analysisOptionSummary(opts analysisOptions) string {
+	parts := []string{
+		"filter " + opts.Filter,
+		"table " + opts.Table,
+		"row " + opts.Row,
+		"col " + opts.Col,
+		"α " + trimFloat(opts.Alpha),
+		"CI " + formatConfidence(opts.Confidence),
 	}
 	if opts.Ignore != "" {
-		tokens = append(tokens, compactStat("ignore", opts.Ignore, 0.62, 0.62, 0.82))
+		parts = append(parts, "ignore "+opts.Ignore)
 	}
 	if opts.Format != formatDashboard {
-		tokens = append(tokens, compactStat("view", strings.ToUpper(opts.Format), 0.95, 0.6, 0.2))
+		parts = append(parts, "view "+strings.ToUpper(opts.Format))
 	}
-	if warnings > 0 {
-		tokens = append(tokens, compactStat("warnings", fmt.Sprintf("%d", warnings), 0.9, 0.5, 0.2))
+	return strings.Join(parts, " • ")
+}
+
+func warningsBanner(warnings []string) ui.View {
+	const maxShown = 4
+	items := make([]ui.Viewable, 0, min(len(warnings), maxShown)+2)
+	items = append(items,
+		ui.Text("Warnings").
+			Font(ui.FontCaption2).
+			FontWeight(ui.WeightSemibold).
+			ForegroundStyle(ui.ColorOrange),
+	)
+	for i, w := range warnings {
+		if i >= maxShown {
+			items = append(items,
+				ui.Textf("+%d more warnings", len(warnings)-maxShown).
+					Font(ui.FontCaption2).
+					ForegroundStyleNamed("secondary"),
+			)
+			break
+		}
+		items = append(items,
+			ui.Text("• "+w).
+				Font(ui.FontCaption2).
+				ForegroundStyleNamed("secondary").
+				MultilineTextAlignment(ui.TextAlignmentLeading).
+				LineLimit(2),
+		)
 	}
-	return benchH(8, append(tokens, ui.Spacer())...)
+	return benchVLeading(2, items...).
+		Padding(8).
+		FillWidthAligned(ui.AlignLeading).
+		BackgroundColor(ui.ColorOrange.Opacity(0.10)).
+		CornerRadius(8)
 }
 
 func comparisonHeaderRow(table tableView) ui.View {
 	views := []ui.Viewable{headerText("Benchmark", 0)}
-	width := valueColumnWidth(len(table.Configs))
+	width := tableValueColumnWidth(len(table.Configs))
 	for _, config := range table.Configs {
 		views = append(views, headerText(config, width))
 	}
-	return benchH(12, views...)
+	return benchH(12, views...).Padding(6)
 }
 
 func comparisonRow(table tableView, row rowView, prefs displayPrefs) ui.View {
-	r, g, b := changeColor(row.Change)
 	views := []ui.Viewable{
 		benchmarkCell(table, row, prefs),
 	}
-	width := valueColumnWidth(len(table.Configs))
+	width := tableValueColumnWidth(len(table.Configs))
 	for _, cell := range row.Cells {
 		views = append(views, metricCellView(cell, width))
 	}
-	padding := 10.0
+	padding := 8.0
 	if prefs.CompactRows {
 		padding = 5
 	}
 	return benchH(12, views...).
 		Padding(padding).
-		BackgroundColor(ui.ColorRGBA(r, g, b, rowTint(table, row))).
+		BackgroundColor(changeTintColor(row.Change, rowTint(table, row))).
 		CornerRadius(10)
 }
 
@@ -130,15 +247,15 @@ func summaryRow(table tableView) ui.View {
 			Font(ui.FontCaption).
 			FontWeight(ui.WeightSemibold).
 			ForegroundStyleNamed("secondary").
-			FillWidth(),
+			FillWidthAligned(ui.AlignLeading),
 	}
-	width := valueColumnWidth(len(table.Configs))
+	width := tableValueColumnWidth(len(table.Configs))
 	for _, cell := range table.Summary.Cells {
-		views = append(views, summaryCellViewBox(cell, width))
+		views = append(views, summaryCellViewBox(cell, table.Metric, width))
 	}
 	return benchH(12, views...).
 		Padding(8).
-		BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.03)).
+		BackgroundColor(surfaceFillColor()).
 		CornerRadius(10)
 }
 
@@ -146,27 +263,29 @@ func headerText(label string, width float64) ui.View {
 	view := ui.Text(label).
 		Font(ui.FontCaption).
 		FontWeight(ui.WeightSemibold).
-		ForegroundStyleNamed("secondary")
+		ForegroundStyleNamed("secondary").
+		LineLimit(1)
 	if width > 0 {
-		return view.FrameWidth(width)
+		return view.Frame(ui.FrameOptions{Width: width, Alignment: ui.AlignLeading})
 	}
-	return view.FillWidth()
+	return view.FillWidthAligned(ui.AlignLeading)
 }
 
 func monoText(value string, width float64) ui.View {
-	return benchZ(
-		ui.RoundedRectangle(8).
-			ForegroundStyle(ui.ColorRGBA(1, 1, 1, 0.04)).
-			FrameSize(width, 30),
-		ui.Text(value).
-			Font(ui.FontCaption).
-			MonospacedDigit().
-			FrameWidth(width-12),
-	)
+	return ui.Text(value).
+		Font(ui.FontCaption).
+		ForegroundStyleNamed("secondary").
+		MonospacedDigit().
+		LineLimit(1).
+		Frame(ui.FrameOptions{Width: width - 12, Alignment: ui.AlignLeading}).
+		Padding(6).
+		BackgroundColor(cellFillColor()).
+		CornerRadius(6).
+		FrameWidth(width)
 }
 
-func compactStat(label, value string, r, g, b float64) ui.View {
-	return benchH(5,
+func compactStatColor(label, value string, tint ui.Color) ui.View {
+	return benchH(4,
 		ui.Text(label).
 			Font(ui.FontCaption2).
 			ForegroundStyleNamed("secondary"),
@@ -175,13 +294,12 @@ func compactStat(label, value string, r, g, b float64) ui.View {
 			FontWeight(ui.WeightSemibold).
 			MonospacedDigit().
 			LineLimit(1),
-	).Padding(6).
-		BackgroundColor(ui.ColorRGBA(r, g, b, 0.14)).
+	).Padding(5).
+		BackgroundColor(tint.Opacity(0.14)).
 		CornerRadius(999)
 }
 
 func highlightLine(highlight highlightView) ui.View {
-	r, g, b := changeColor(highlight.Change)
 	label, detail := benchmarkLabelParts(highlight.Benchmark)
 	if detail == "" {
 		detail = highlight.Metric
@@ -192,14 +310,15 @@ func highlightLine(highlight highlightView) ui.View {
 		ui.Text(highlight.Title).
 			Font(ui.FontCaption2).
 			FontWeight(ui.WeightSemibold).
-			ForegroundStyle(ui.ColorRGBA(r, g, b, 1.0)),
+			ForegroundStyle(semanticChangeColor(highlight.Change)),
 		ui.Text(label).
 			Font(ui.FontCaption).
 			FontWeight(ui.WeightSemibold).
 			LineLimit(1),
 		ui.Text(highlight.Detail).
 			Font(ui.FontCaption).
-			MonospacedDigit(),
+			MonospacedDigit().
+			LineLimit(1),
 		ui.Text(detail).
 			Font(ui.FontCaption2).
 			ForegroundStyleNamed("secondary").
@@ -222,14 +341,14 @@ func benchmarkCell(table tableView, row rowView, prefs displayPrefs) ui.View {
 		if detailLabel != "" {
 			parts = append(parts, detailLabel)
 		}
-		if row.SpreadPct > 0 {
+		if row.SpreadPct > 0 && !math.IsInf(row.SpreadPct, 0) && !math.IsNaN(row.SpreadPct) {
 			parts = append(parts, fmt.Sprintf("%s spread", formatPercent(row.SpreadPct)))
 		}
 		if row.Warning != "" {
 			parts = append(parts, row.Warning)
 		}
 		if len(parts) > 0 {
-			title = benchV(2,
+			title = benchVLeading(2,
 				title,
 				benchRow(
 					ui.Text(strings.Join(parts, " • ")).
@@ -248,34 +367,23 @@ func benchmarkCell(table tableView, row rowView, prefs displayPrefs) ui.View {
 	return benchH(10, views...).FillWidth()
 }
 
-func settingsLine(label, value string) ui.View {
-	return benchRow(
-		ui.Text(label).
-			ForegroundStyleNamed("secondary"),
-		ui.Spacer(),
-		ui.Text(value).
-			Font(ui.FontCaption).
-			FontWeight(ui.WeightSemibold),
-	)
-}
-
 func outcomePill(change int) ui.View {
 	label := "steady"
-	r, g, b := 0.58, 0.62, 0.82
+	tint := ui.ColorGray
 	switch change {
 	case 1:
 		label = "win"
-		r, g, b = 0.3, 0.8, 0.4
+		tint = ui.ColorGreen
 	case -1:
 		label = "loss"
-		r, g, b = 0.9, 0.5, 0.2
+		tint = ui.ColorOrange
 	}
-	return benchRow(
-		ui.Text(label).
-			Font(ui.FontCaption2).
-			FontWeight(ui.WeightSemibold),
-	).Padding(6).
-		BackgroundColor(ui.ColorRGBA(r, g, b, 0.18)).
+	return ui.Text(label).
+		Font(ui.FontCaption2).
+		FontWeight(ui.WeightSemibold).
+		LineLimit(1).
+		Padding(5).
+		BackgroundColor(tint.Opacity(0.18)).
 		CornerRadius(999)
 }
 
@@ -288,49 +396,52 @@ func configChipRow(configs []string) ui.View {
 }
 
 func configChip(label string) ui.View {
-	r, g, b := 0.35, 0.65, 1.0
+	tint := ui.ColorBlue
 	if label == "stdin" {
-		r, g, b = 0.95, 0.6, 0.2
+		tint = ui.ColorOrange
 	}
-	return benchRow(
-		ui.Text(label).
-			Font(ui.FontCaption2).
-			FontWeight(ui.WeightSemibold).
-			LineLimit(1),
-	).Padding(5).
-		BackgroundColor(ui.ColorRGBA(r, g, b, 0.18)).
+	return ui.Text(label).
+		Font(ui.FontCaption2).
+		FontWeight(ui.WeightSemibold).
+		LineLimit(1).
+		Padding(5).
+		BackgroundColor(tint.Opacity(0.16)).
 		CornerRadius(999)
 }
 
-func stackedChangeBar(improved, regressed, unchanged int, width float64) ui.View {
+func stackedChangeBar(improved, regressed, unchanged int) ui.View {
 	total := improved + regressed + unchanged
-	if total == 0 {
-		return ui.RoundedRectangle(999).
-			ForegroundStyle(ui.ColorRGBA(1, 1, 1, 0.06)).
-			FrameSize(width, 10)
-	}
-	segments := make([]ui.Viewable, 0, 3)
-	for _, segment := range []struct {
-		count int
-		r     float64
-		g     float64
-		b     float64
-	}{
-		{count: improved, r: 0.3, g: 0.8, b: 0.4},
-		{count: unchanged, r: 0.58, g: 0.62, b: 0.82},
-		{count: regressed, r: 0.9, g: 0.5, b: 0.2},
-	} {
-		if segment.count == 0 {
-			continue
+	return ui.GeometryReader(func(proxy ui.GeometryProxy) ui.Viewable {
+		width := proxy.Size().Width
+		if width <= 0 {
+			width = 320
 		}
-		segments = append(segments,
-			ui.ColorRGBA(segment.r, segment.g, segment.b, 0.9).View().
-				FrameSize(width*float64(segment.count)/float64(total), 10),
-		)
-	}
-	return benchH(0, segments...).
-		BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.04)).
-		CornerRadius(999)
+		if total == 0 {
+			return ui.RoundedRectangle(999).
+				ForegroundStyle(trackFillColor()).
+				FrameSize(width, 10)
+		}
+		segments := make([]ui.Viewable, 0, 3)
+		for _, segment := range []struct {
+			count int
+			color ui.Color
+		}{
+			{count: improved, color: ui.ColorGreen.Opacity(0.9)},
+			{count: unchanged, color: ui.ColorGray.Opacity(0.55)},
+			{count: regressed, color: ui.ColorOrange.Opacity(0.9)},
+		} {
+			if segment.count == 0 {
+				continue
+			}
+			segments = append(segments,
+				segment.color.View().
+					FrameSize(width*float64(segment.count)/float64(total), 10),
+			)
+		}
+		return benchH(0, segments...).
+			BackgroundColor(trackFillColor()).
+			CornerRadius(999)
+	}).FrameHeight(10).FillWidth()
 }
 
 func metricCellView(cell valueCellView, width float64) ui.View {
@@ -341,16 +452,17 @@ func metricCellView(cell valueCellView, width float64) ui.View {
 		ui.Text(cell.Value).
 			Font(ui.FontCaption).
 			FontWeight(ui.WeightSemibold).
-			MonospacedDigit(),
+			MonospacedDigit().
+			LineLimit(1),
 	}
 	if cell.HasDelta {
-		r, g, b := changeColor(cell.Change)
 		top = append(top,
 			ui.Text(cell.Delta).
 				Font(ui.FontCaption2).
 				FontWeight(ui.WeightSemibold).
 				MonospacedDigit().
-				ForegroundStyle(ui.ColorRGBA(r, g, b, 1.0)),
+				LineLimit(1).
+				ForegroundStyle(semanticChangeColor(cell.Change)),
 		)
 	}
 	meta := []string{cell.Range}
@@ -360,7 +472,7 @@ func metricCellView(cell valueCellView, width float64) ui.View {
 	if cell.Warning != "" {
 		meta = append(meta, cell.Warning)
 	}
-	return benchV(1,
+	return benchVLeading(2,
 		benchH(6, append(top, ui.Spacer())...),
 		benchRow(
 			ui.Text(strings.Join(meta, " • ")).
@@ -371,12 +483,12 @@ func metricCellView(cell valueCellView, width float64) ui.View {
 		),
 	).
 		Padding(6).
-		BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.025)).
+		BackgroundColor(cellFillColor()).
 		CornerRadius(6).
 		FrameWidth(width)
 }
 
-func summaryCellViewBox(cell summaryCellView, width float64) ui.View {
+func summaryCellViewBox(cell summaryCellView, metric string, width float64) ui.View {
 	if !cell.HasValue && !cell.HasDelta {
 		return monoText(" ", width)
 	}
@@ -386,18 +498,20 @@ func summaryCellViewBox(cell summaryCellView, width float64) ui.View {
 			ui.Text(cell.Value).
 				Font(ui.FontCaption).
 				FontWeight(ui.WeightSemibold).
-				MonospacedDigit(),
+				MonospacedDigit().
+				LineLimit(1),
 		)
 	}
 	meta := make([]string, 0, 2)
 	if cell.HasDelta {
-		r, g, b := changeColor(changeFromDeltaLabel(cell.Delta))
+		change := summaryChangeFromDelta(metric, cell.Delta)
 		top = append(top,
 			ui.Text(cell.Delta).
 				Font(ui.FontCaption2).
 				FontWeight(ui.WeightSemibold).
 				MonospacedDigit().
-				ForegroundStyle(ui.ColorRGBA(r, g, b, 1.0)),
+				LineLimit(1).
+				ForegroundStyle(semanticChangeColor(change)),
 		)
 	}
 	if cell.Warning != "" {
@@ -417,9 +531,9 @@ func summaryCellViewBox(cell summaryCellView, width float64) ui.View {
 			),
 		)
 	}
-	return benchV(1, views...).
+	return benchVLeading(2, views...).
 		Padding(6).
-		BackgroundColor(ui.ColorRGBA(1, 1, 1, 0.025)).
+		BackgroundColor(cellFillColor()).
 		CornerRadius(6).
 		FrameWidth(width)
 }
@@ -437,29 +551,36 @@ func previewPanel(view comparisonView) ui.View {
 		preview = "No output."
 	}
 	return ui.GroupBox(title,
-		benchV(8,
+		benchVLeading(8,
 			benchRow(
 				ui.Text("The preview follows the current benchstat filter and projection settings.").
 					Font(ui.FontCaption).
 					ForegroundStyleNamed("secondary"),
 				ui.Spacer(),
+				ui.CopyButton("Copy", preview).ButtonStyle(ui.ButtonStyleBordered),
 			),
 			ui.Text(preview).
-				Font(ui.FontCaption).
-				LineLimit(0),
-		).Padding(12),
+				Font(ui.FontSystemDesign(11, ui.WeightRegular, ui.FontDesignMonospaced)).
+				MultilineTextAlignment(ui.TextAlignmentLeading).
+				LineLimit(0).
+				FillWidthAligned(ui.AlignLeading),
+		).Padding(12).FillWidthAligned(ui.AlignLeading),
 	).FillWidth()
 }
 
 func errorPanel(message string) ui.View {
 	return ui.GroupBox("Analysis Error",
-		benchV(8,
+		benchVLeading(8,
 			ui.Text(message).
-				Font(ui.FontCallout).
-				ForegroundStyle(ui.ColorRGBA(0.9, 0.5, 0.2, 1.0)),
+				Font(ui.FontSystemDesign(12, ui.WeightRegular, ui.FontDesignMonospaced)).
+				ForegroundStyle(ui.ColorRed).
+				MultilineTextAlignment(ui.TextAlignmentLeading).
+				LineLimit(0).
+				FillWidthAligned(ui.AlignLeading),
 			ui.Text("Adjust the benchstat options and apply again.").
 				Font(ui.FontCaption).
-				ForegroundStyleNamed("secondary"),
-		).Padding(12),
+				ForegroundStyleNamed("secondary").
+				FillWidthAligned(ui.AlignLeading),
+		).Padding(12).FillWidthAligned(ui.AlignLeading),
 	).FillWidth()
 }
