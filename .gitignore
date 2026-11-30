@@ -7,6 +7,10 @@ dist/
 *.test
 *.out
 
+# Local Go workspaces
+go.work
+go.work.sum
+
 # macOS
 .DS_Store
 
