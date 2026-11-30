@@ -22,10 +22,16 @@ type inputSpec struct {
 	Data     []byte
 }
 
+var errHelp = errors.New("help requested")
+
 // runCommand handles the command's input and diagnostics before selecting
 // a backend. The backend receives a loaded report and its stdin reader.
 func runCommand(argv []string, stdin io.Reader, stdinPiped bool, stderr io.Writer, run func(*reportSession, io.Reader) error) int {
 	inputs, err := parseInputs(argv[1:], stdinPiped)
+	if errors.Is(err, errHelp) {
+		printUsage(stderr, argv[0])
+		return 0
+	}
 	if err != nil {
 		fmt.Fprintf(stderr, "%v\n\n", err)
 		printUsage(stderr, argv[0])
@@ -52,6 +58,11 @@ func printUsage(stderr io.Writer, argv0 string) {
 }
 
 func parseInputs(args []string, stdinPiped bool) ([]inputSpec, error) {
+	for _, arg := range args {
+		if arg == "-h" || arg == "-help" || arg == "--help" {
+			return nil, errHelp
+		}
+	}
 	if len(args) == 0 && !stdinPiped {
 		return nil, errors.New("benchview needs at least one file or piped stdin")
 	}
@@ -67,6 +78,9 @@ func parseInputs(args []string, stdinPiped bool) ([]inputSpec, error) {
 			return nil, err
 		}
 		if spec.Stream {
+			if !stdinPiped {
+				return nil, errors.New(`stdin input "-" requires piped or redirected stdin`)
+			}
 			if hasStream {
 				return nil, errors.New("benchview accepts at most one stdin input")
 			}
@@ -102,11 +116,13 @@ func parseInput(arg string) (inputSpec, error) {
 	}
 	spec := inputSpec{Path: arg}
 	if i := strings.Index(arg, "="); i > 0 {
-		spec.Label = arg[:i]
-		spec.Path = arg[i+1:]
-		spec.Explicit = true
-		if spec.Label == "" || spec.Path == "" {
-			return inputSpec{}, fmt.Errorf("invalid input %q", arg)
+		if _, err := os.Stat(arg); err != nil {
+			spec.Label = arg[:i]
+			spec.Path = arg[i+1:]
+			spec.Explicit = true
+			if spec.Label == "" || spec.Path == "" {
+				return inputSpec{}, fmt.Errorf("invalid input %q", arg)
+			}
 		}
 	}
 	if spec.Path == "-" {
@@ -152,6 +168,7 @@ func loadInputs(inputs []inputSpec) error {
 }
 
 func readInputFiles(inputs []inputSpec) (string, error) {
+	loaded := make([][]byte, len(inputs))
 	for i := range inputs {
 		if inputs[i].Stream {
 			continue
@@ -161,7 +178,13 @@ func readInputFiles(inputs []inputSpec) (string, error) {
 		if err != nil {
 			return path, err
 		}
-		inputs[i].Data = data
+		loaded[i] = data
+	}
+	for i := range inputs {
+		if inputs[i].Stream {
+			continue
+		}
+		inputs[i].Data = loaded[i]
 	}
 	return "", nil
 }

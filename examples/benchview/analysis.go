@@ -342,6 +342,9 @@ func (t *analysisTables) TextPreview() string {
 			if label == "" {
 				label = "(baseline)"
 			}
+			if table.Unit != "" {
+				label += " " + table.Unit
+			}
 			headers = append(headers, label)
 		}
 		buf.WriteString(strings.Join(headers, " | "))
@@ -383,10 +386,29 @@ func (t *analysisTables) TextPreview() string {
 	return strings.TrimSpace(buf.String())
 }
 
-func loadAnalysisTables(inputs []inputSpec, opts analysisOptions) (*analysisTables, []string, error) {
+type compiledAnalysisOptions struct {
+	filter  *benchproc.Filter
+	tableBy *benchproc.Projection
+	rowBy   *benchproc.Projection
+	colBy   *benchproc.Projection
+	residue *benchproc.Projection
+}
+
+func validateAnalysisOptions(opts analysisOptions) error {
+	_, err := compileAnalysisOptions(opts)
+	return err
+}
+
+func compileAnalysisOptions(opts analysisOptions) (compiledAnalysisOptions, error) {
+	if math.IsNaN(opts.Alpha) || opts.Alpha < 0 || opts.Alpha > 1 {
+		return compiledAnalysisOptions{}, fmt.Errorf("-alpha must be in range [0, 1]")
+	}
+	if math.IsNaN(opts.Confidence) || opts.Confidence < 0 || opts.Confidence > 1 {
+		return compiledAnalysisOptions{}, fmt.Errorf("-confidence must be in range [0, 1]")
+	}
 	filter, err := benchproc.NewFilter(opts.Filter)
 	if err != nil {
-		return nil, nil, fmt.Errorf("parsing -filter: %w", err)
+		return compiledAnalysisOptions{}, fmt.Errorf("parsing -filter: %w", err)
 	}
 	var parser benchproc.ProjectionParser
 	var parseErr error
@@ -410,16 +432,24 @@ func loadAnalysisTables(inputs []inputSpec, opts analysisOptions) (*analysisTabl
 	parseProjection("-ignore", opts.Ignore, false)
 	residue := parser.Residue()
 	if parseErr != nil {
-		return nil, nil, parseErr
+		return compiledAnalysisOptions{}, parseErr
 	}
-	if opts.Alpha < 0 || opts.Alpha > 1 {
-		return nil, nil, fmt.Errorf("-alpha must be in range [0, 1]")
-	}
-	if opts.Confidence < 0 || opts.Confidence > 1 {
-		return nil, nil, fmt.Errorf("-confidence must be in range [0, 1]")
+	return compiledAnalysisOptions{
+		filter:  filter,
+		tableBy: tableBy,
+		rowBy:   rowBy,
+		colBy:   colBy,
+		residue: residue,
+	}, nil
+}
+
+func loadAnalysisTables(inputs []inputSpec, opts analysisOptions) (*analysisTables, []string, error) {
+	compiled, err := compileAnalysisOptions(opts)
+	if err != nil {
+		return nil, nil, err
 	}
 
-	builder := newAnalysisBuilder(tableBy, rowBy, colBy, residue)
+	builder := newAnalysisBuilder(compiled.tableBy, compiled.rowBy, compiled.colBy, compiled.residue)
 	units := make(benchfmt.UnitMetadataMap)
 	var warnings []string
 
@@ -434,7 +464,7 @@ func loadAnalysisTables(inputs []inputSpec, opts analysisOptions) (*analysisTabl
 			case *benchfmt.SyntaxError:
 				warnings = append(warnings, rec.Error())
 			case *benchfmt.Result:
-				ok, err := filter.Apply(rec)
+				ok, err := compiled.filter.Apply(rec)
 				if !ok {
 					if err != nil {
 						warnings = append(warnings, err.Error())

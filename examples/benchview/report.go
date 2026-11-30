@@ -76,6 +76,7 @@ type summaryRowView struct {
 type summaryCellView struct {
 	Value    string
 	Delta    string
+	Change   int
 	Warning  string
 	HasValue bool
 	HasDelta bool
@@ -171,14 +172,11 @@ func buildComparisonWithOptions(inputs []inputSpec, opts analysisOptions) compar
 			SummaryLabel:   table.Assumption.SummaryLabel(),
 			Configs:        make([]string, len(table.Cols)),
 			HasComparisons: len(table.Cols) > 1,
-			Summary: summaryRowView{
-				Label: table.SummaryLabel,
-				Cells: make([]summaryCellView, len(table.Cols)),
-			},
 		}
 		for i, col := range table.Cols {
 			tv.Configs[i] = keyLabel(col, fmt.Sprintf("col%d", i+1))
 		}
+		better := table.Opts.Units.GetBetter(table.Unit)
 		for _, row := range table.Rows {
 			scaler := table.rowScaler(row)
 			rv := rowView{
@@ -192,17 +190,30 @@ func buildComparisonWithOptions(inputs []inputSpec, opts analysisOptions) compar
 				if !ok {
 					continue
 				}
+				lo, center, hi, finiteCI, statOK := finiteSummaryBounds(cell.Summary)
+				rangeLabel := cell.Summary.PctRangeString()
+				if !finiteCI {
+					if cell.Sample != nil && len(cell.Sample.Values) < 6 {
+						rangeLabel = "<6 samples"
+					} else {
+						rangeLabel = "n/a"
+					}
+				}
+				warning := joinWarnings(cell.Sample.Warnings, cell.Summary.Warnings, cell.Comparison.Warnings)
+				if !finiteCI && warning == "" {
+					warning = "need >= 6 samples for finite confidence interval"
+				}
 				cv := valueCellView{
 					HasValue: true,
 					Value:    scaler.Format(cell.Summary.Center),
-					Range:    cell.Summary.PctRangeString(),
+					Range:    rangeLabel,
 					Stat: metricStat{
-						Min:  cell.Summary.Lo,
-						Mean: cell.Summary.Center,
-						Max:  cell.Summary.Hi,
-						OK:   true,
+						Min:  lo,
+						Mean: center,
+						Max:  hi,
+						OK:   statOK,
 					},
-					Warning: joinWarnings(cell.Sample.Warnings, cell.Summary.Warnings),
+					Warning: warning,
 				}
 				if cv.Warning != "" {
 					rowWarningParts = append(rowWarningParts, cv.Warning)
@@ -211,20 +222,23 @@ func buildComparisonWithOptions(inputs []inputSpec, opts analysisOptions) compar
 						tv.WarningPreview = cv.Warning
 					}
 				}
-				tv.Domain.MaxValue = math.Max(tv.Domain.MaxValue, cell.Summary.Hi)
+				if statOK {
+					tv.Domain.MaxValue = math.Max(tv.Domain.MaxValue, hi)
+				}
 				if spreadPct := summarySpread(cell.Summary); spreadPct > rv.SpreadPct {
 					rv.SpreadPct = spreadPct
 				}
 				if cell.Baseline != nil {
 					cv.HasDelta = true
-					cv.Delta = cell.Comparison.FormatDelta(cell.Baseline.Summary.Center, cell.Summary.Center)
+					baseCenter := cell.Baseline.Summary.Center
+					cv.Delta = cell.Comparison.FormatDelta(baseCenter, cell.Summary.Center)
 					cv.Note = cell.Comparison.String()
-					if cell.Baseline.Summary.Center != 0 {
-						cv.DeltaPct = ((cell.Summary.Center / cell.Baseline.Summary.Center) - 1) * 100
+					if baseCenter != 0 && isFinite(baseCenter) && isFinite(cell.Summary.Center) {
+						cv.DeltaPct = ((cell.Summary.Center / baseCenter) - 1) * 100
 						tv.Domain.MaxDelta = math.Max(tv.Domain.MaxDelta, math.Abs(cv.DeltaPct))
 						rv.MaxDelta = math.Max(rv.MaxDelta, math.Abs(cv.DeltaPct))
 					}
-					cv.Change = comparisonChange(table.Opts.Units.GetBetter(table.Unit), cell.Comparison, cv.DeltaPct, cv.Delta)
+					cv.Change = comparisonChange(better, cell.Comparison, baseCenter, cell.Summary.Center, cv.DeltaPct, cv.Delta)
 					tv.Compared++
 					view.Compared++
 					switch cv.Change {
@@ -238,9 +252,16 @@ func buildComparisonWithOptions(inputs []inputSpec, opts analysisOptions) compar
 						tv.Unchanged++
 						view.Unchanged++
 					}
-					if math.Abs(cv.DeltaPct) >= rowBetter {
-						rowBetter = math.Abs(cv.DeltaPct)
-						rv.Change = cv.Change
+					if cv.Change != 0 {
+						mag := math.Abs(cv.DeltaPct)
+						if rv.Change == 0 || mag > rowBetter {
+							rowBetter = mag
+							rv.Change = cv.Change
+						}
+					}
+					highlightDetail := formatDeltaPercent(cv.DeltaPct)
+					if baseCenter == 0 && cell.Summary.Center != 0 {
+						highlightDetail = fmt.Sprintf("0 -> %s", cv.Value)
 					}
 					if cv.Change == 1 && (!bestWin.Valid || math.Abs(cv.DeltaPct) > bestWin.Value) {
 						bestWin = rowHighlight{
@@ -248,7 +269,7 @@ func buildComparisonWithOptions(inputs []inputSpec, opts analysisOptions) compar
 							Metric:    table.Unit,
 							Benchmark: rv.Name,
 							Config:    tv.Configs[i],
-							Detail:    formatDeltaPercent(cv.DeltaPct),
+							Detail:    highlightDetail,
 							Value:     math.Abs(cv.DeltaPct),
 							Change:    1,
 						}
@@ -259,7 +280,7 @@ func buildComparisonWithOptions(inputs []inputSpec, opts analysisOptions) compar
 							Metric:    table.Unit,
 							Benchmark: rv.Name,
 							Config:    tv.Configs[i],
-							Detail:    formatDeltaPercent(cv.DeltaPct),
+							Detail:    highlightDetail,
 							Value:     math.Abs(cv.DeltaPct),
 							Change:    -1,
 						}
@@ -280,30 +301,44 @@ func buildComparisonWithOptions(inputs []inputSpec, opts analysisOptions) compar
 				}
 			}
 		}
-		summaryScale := summaryScaler(table)
-		for i, col := range table.Cols {
-			summary := table.Summary[col]
-			if summary == nil {
-				continue
+		if len(table.Rows) > 1 {
+			tv.Summary = summaryRowView{
+				Label: table.SummaryLabel,
+				Cells: make([]summaryCellView, len(table.Cols)),
 			}
-			cell := summaryCellView{
-				Warning: joinWarnings(summary.Warnings),
-			}
-			if summary.HasSummary {
-				cell.HasValue = true
-				cell.Value = summaryScale.Format(summary.Summary)
-			}
-			if i > 0 && summary.HasRatio {
-				cell.HasDelta = true
-				cell.Delta = fmt.Sprintf("%+.2f%%", (summary.Ratio-1)*100)
-			}
-			if cell.Warning != "" {
-				tv.WarningCount++
-				if tv.WarningPreview == "" {
-					tv.WarningPreview = cell.Warning
+			summaryScale := summaryScaler(table)
+			for i, col := range table.Cols {
+				summary := table.Summary[col]
+				if summary == nil {
+					continue
 				}
+				cell := summaryCellView{
+					Warning: joinWarnings(summary.Warnings),
+				}
+				if summary.HasSummary {
+					cell.HasValue = true
+					cell.Value = summaryScale.Format(summary.Summary)
+				}
+				if i > 0 && summary.HasRatio {
+					ratioDelta := (summary.Ratio - 1) * 100
+					cell.HasDelta = true
+					cell.Delta = fmt.Sprintf("%+.2f%%", ratioDelta)
+					if better != 0 && ratioDelta != 0 {
+						if ratioDelta*float64(better) > 0 {
+							cell.Change = 1
+						} else {
+							cell.Change = -1
+						}
+					}
+				}
+				if cell.Warning != "" {
+					tv.WarningCount++
+					if tv.WarningPreview == "" {
+						tv.WarningPreview = cell.Warning
+					}
+				}
+				tv.Summary.Cells[i] = cell
 			}
-			tv.Summary.Cells[i] = cell
 		}
 		if len(tv.Rows) > 0 {
 			sortTableRows(&tv)
@@ -317,6 +352,7 @@ func buildComparisonWithOptions(inputs []inputSpec, opts analysisOptions) compar
 			Title:     "Biggest Win",
 			Metric:    bestWin.Metric,
 			Benchmark: bestWin.Benchmark,
+			Config:    bestWin.Config,
 			Detail:    bestWin.Detail,
 			Change:    bestWin.Change,
 		})
@@ -326,6 +362,7 @@ func buildComparisonWithOptions(inputs []inputSpec, opts analysisOptions) compar
 			Title:     "Biggest Loss",
 			Metric:    bestLoss.Metric,
 			Benchmark: bestLoss.Benchmark,
+			Config:    bestLoss.Config,
 			Detail:    bestLoss.Detail,
 			Change:    bestLoss.Change,
 		})
@@ -366,13 +403,13 @@ func metricInsight(table tableView) string {
 			fmt.Sprintf("%d losses", table.Regressed),
 		}
 		if highlight := tableTopDelta(table, 1); highlight.Valid {
-			parts = append(parts, fmt.Sprintf("largest win %s %s", highlight.Benchmark, highlight.Detail))
+			parts = append(parts, fmt.Sprintf("largest win %s %s", chartRowLabel(highlight.Benchmark), highlight.Detail))
 		}
 		if highlight := tableTopDelta(table, -1); highlight.Valid {
-			parts = append(parts, fmt.Sprintf("largest loss %s %s", highlight.Benchmark, highlight.Detail))
+			parts = append(parts, fmt.Sprintf("largest loss %s %s", chartRowLabel(highlight.Benchmark), highlight.Detail))
 		}
 		if widest := tableWidestSpread(table); widest.Valid {
-			parts = append(parts, fmt.Sprintf("widest spread %s %s", widest.Benchmark, widest.Detail))
+			parts = append(parts, fmt.Sprintf("widest spread %s %s", chartRowLabel(widest.Benchmark), widest.Detail))
 		}
 		if table.WarningCount > 0 {
 			parts = append(parts, fmt.Sprintf("%d warnings", table.WarningCount))
@@ -380,7 +417,7 @@ func metricInsight(table tableView) string {
 		return strings.Join(parts, " • ")
 	}
 	if widest := tableWidestSpread(table); widest.Valid {
-		return fmt.Sprintf("%d configs side by side; widest spread %s %s", len(table.Configs), widest.Benchmark, widest.Detail)
+		return fmt.Sprintf("%d configs side by side; widest spread %s %s", len(table.Configs), chartRowLabel(widest.Benchmark), widest.Detail)
 	}
 	return fmt.Sprintf("%d configs side by side", len(table.Configs))
 }
@@ -424,7 +461,11 @@ func comparisonMode(inputs []inputSpec) string {
 
 func tableGroupTitle(table tableView) string {
 	if table.Title != "" {
-		return compactTableTitle(table.Title)
+		title := compactTableTitle(table.Title)
+		if table.Metric != "" && !strings.Contains(title, table.Metric) {
+			return title + " • " + table.Metric
+		}
+		return title
 	}
 	return table.Metric
 }
@@ -467,18 +508,52 @@ func tableLabel(key benchproc.Key) string {
 	return strings.Join(lines, " • ")
 }
 
-func summarySpread(summary benchmath.Summary) float64 {
-	if summary.Center == 0 {
-		return 0
-	}
-	return math.Max(summary.Hi/summary.Center-1, 1-summary.Lo/summary.Center)
+func isFinite(v float64) bool {
+	return !math.IsNaN(v) && !math.IsInf(v, 0)
 }
 
-func comparisonChange(better int, cmp benchmath.Comparison, deltaPct float64, deltaLabel string) int {
-	if deltaLabel == "~" || deltaLabel == "?" || better == 0 || deltaPct == 0 {
+func finiteSummaryBounds(summary benchmath.Summary) (lo, center, hi float64, finiteCI, ok bool) {
+	if !isFinite(summary.Center) {
+		return 0, 0, 0, false, false
+	}
+	center = summary.Center
+	lo = summary.Lo
+	hi = summary.Hi
+	finiteCI = isFinite(lo) && isFinite(hi)
+	if !isFinite(lo) {
+		lo = center
+	}
+	if !isFinite(hi) {
+		hi = center
+	}
+	return lo, center, hi, finiteCI, true
+}
+
+func summarySpread(summary benchmath.Summary) float64 {
+	if summary.Center == 0 || !isFinite(summary.Center) || !isFinite(summary.Lo) || !isFinite(summary.Hi) {
 		return 0
 	}
-	if cmp.P > cmp.Alpha {
+	spread := math.Max(summary.Hi/summary.Center-1, 1-summary.Lo/summary.Center)
+	if !isFinite(spread) || spread < 0 {
+		return 0
+	}
+	return spread
+}
+
+func comparisonChange(better int, cmp benchmath.Comparison, baseCenter, curCenter, deltaPct float64, deltaLabel string) int {
+	if deltaLabel == "~" || better == 0 || cmp.P > cmp.Alpha {
+		return 0
+	}
+	if baseCenter == 0 {
+		if !isFinite(curCenter) || curCenter == 0 {
+			return 0
+		}
+		if curCenter*float64(better) > 0 {
+			return 1
+		}
+		return -1
+	}
+	if deltaLabel == "?" || deltaPct == 0 {
 		return 0
 	}
 	if deltaPct*float64(better) > 0 {
@@ -539,8 +614,12 @@ func shouldShowCharts(table tableView) bool {
 }
 
 func chartRowLabel(name string) string {
-	label, _ := benchmarkLabelParts(name)
-	return abbreviateBenchmarkLabel(label)
+	label, meta := benchmarkLabelParts(name)
+	label = abbreviateBenchmarkLabel(label)
+	if meta == "" {
+		return label
+	}
+	return label + " (" + meta + ")"
 }
 
 func benchmarkLabelParts(name string) (string, string) {
@@ -548,21 +627,24 @@ func benchmarkLabelParts(name string) (string, string) {
 	if raw == "" {
 		return name, ""
 	}
+	raw = trimBenchmarkSuffix(raw)
 	parts := strings.Split(raw, "/")
 	base := parts[0]
-	if len(parts) == 1 {
-		base = trimBenchmarkSuffix(base)
-	}
 	attrs := make(map[string]string)
+	attrOrder := make([]string, 0, len(parts))
 	segments := make([]string, 0, len(parts))
 	for _, part := range parts[1:] {
 		if key, value, ok := strings.Cut(part, "="); ok {
+			if _, exists := attrs[key]; !exists {
+				attrOrder = append(attrOrder, key)
+			}
 			attrs[key] = value
 			continue
 		}
 		segments = append(segments, part)
 	}
-	op := cleanBenchmarkSegment(base, false)
+	baseLabel := cleanBenchmarkSegment(base, false)
+	op := baseLabel
 	if len(segments) > 0 {
 		op = cleanBenchmarkSegment(segments[len(segments)-1], false)
 	}
@@ -575,13 +657,26 @@ func benchmarkLabelParts(name string) (string, string) {
 	}
 	title := strings.Join(titleParts, " ")
 	if title == "" {
-		title = cleanBenchmarkSegment(base, false)
+		title = baseLabel
 	}
 	meta := make([]string, 0, 4)
+	usedAttr := map[string]bool{"language": true}
 	for _, key := range []string{"model", "size", "mode"} {
 		if value := attrs[key]; value != "" {
 			meta = append(meta, compactAttrValue(key, value))
+			usedAttr[key] = true
 		}
+	}
+	for _, key := range attrOrder {
+		if usedAttr[key] {
+			continue
+		}
+		if value := attrs[key]; value != "" {
+			meta = append(meta, key+"="+value)
+		}
+	}
+	if len(segments) > 0 && attrs["language"] == "" && baseLabel != "" && baseLabel != op {
+		meta = append(meta, baseLabel)
 	}
 	if len(segments) > 1 {
 		for _, segment := range segments[:len(segments)-1] {
@@ -635,7 +730,7 @@ func compactTableTitle(title string) string {
 }
 
 func trimBenchmarkSuffix(name string) string {
-	if i := strings.LastIndex(name, "-"); i >= 0 && allDigits(name[i+1:]) {
+	if i := strings.LastIndex(name, "-"); i > 0 && name[i-1] != '=' && name[i-1] != '/' && allDigits(name[i+1:]) {
 		return name[:i]
 	}
 	return name
@@ -835,6 +930,9 @@ func parseAnalysisOptions(filter, table, row, col, ignore, alpha, confidence, fo
 		opts.Confidence = v
 	}
 	opts.Format = format
+	if err := validateAnalysisOptions(opts); err != nil {
+		return analysisOptions{}, err
+	}
 	return opts, nil
 }
 
@@ -859,11 +957,11 @@ func shouldAnnotateSingleInput(table tableView, index int) bool {
 func changeColor(change int) (float64, float64, float64) {
 	switch change {
 	case 1:
-		return 0.3, 0.8, 0.4
+		return 0.10, 0.54, 0.24
 	case -1:
-		return 0.9, 0.5, 0.2
+		return 0.82, 0.34, 0.08
 	default:
-		return 0.62, 0.66, 0.74
+		return 0.46, 0.50, 0.58
 	}
 }
 
@@ -882,11 +980,13 @@ func rowTint(table tableView, row rowView) float64 {
 func valueColumnWidth(n int) float64 {
 	switch {
 	case n >= 6:
-		return 80
+		return 112
 	case n >= 4:
-		return 92
+		return 132
+	case n == 3:
+		return 156
 	default:
-		return 108
+		return 172
 	}
 }
 
