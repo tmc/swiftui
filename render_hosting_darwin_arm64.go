@@ -309,6 +309,7 @@ type normalizedRenderOptions struct {
 	profileGraph             bool
 	inactiveWindow           bool
 	captureMode              string
+	explicitCaptureMode      bool
 	includeWindowChrome      bool
 	settle                   time.Duration
 	disableAnimations        bool
@@ -366,6 +367,7 @@ func normalizeRenderOptions(opts RenderOptions) (normalizedRenderOptions, error)
 		profileGraph:             opts.ProfileGraph,
 		inactiveWindow:           opts.InactiveWindow,
 		captureMode:              mode,
+		explicitCaptureMode:      strings.TrimSpace(opts.CaptureMode) != "",
 		includeWindowChrome:      opts.IncludeWindowChrome,
 		settle:                   opts.Settle,
 		disableAnimations:        opts.DisableAnimations,
@@ -508,14 +510,18 @@ func registerOffscreenWindowClass() (objc.Class, error) {
 }
 
 type cgCaptureSyms struct {
-	saveGState      func(ctx uintptr)
-	restoreGState   func(ctx uintptr)
-	translateCTM    func(ctx uintptr, tx, ty float64)
-	scaleCTM        func(ctx uintptr, sx, sy float64)
-	windowListImage func(x, y, w, h float64, listOpt uint32, windowID uint32, imgOpt uint32) uintptr
-	imageGetWidth   func(img uintptr) uintptr
-	imageGetHeight  func(img uintptr) uintptr
-	imageRelease    func(img uintptr)
+	saveGState               func(ctx uintptr)
+	restoreGState            func(ctx uintptr)
+	translateCTM             func(ctx uintptr, tx, ty float64)
+	scaleCTM                 func(ctx uintptr, sx, sy float64)
+	drawImage                func(ctx uintptr, x, y, w, h float64, img uintptr)
+	windowListImage          func(x, y, w, h float64, listOpt uint32, windowID uint32, imgOpt uint32) uintptr
+	windowListImageFromArray func(x, y, w, h float64, windowArray uintptr, imgOpt uint32) uintptr
+	imageGetWidth            func(img uintptr) uintptr
+	imageGetHeight           func(img uintptr) uintptr
+	imageRelease             func(img uintptr)
+	cfArrayCreate            func(allocator uintptr, values *uintptr, numValues int, callbacks uintptr) uintptr
+	cfRelease                func(cf uintptr)
 }
 
 var (
@@ -545,12 +551,31 @@ func initCGCaptureSyms() (*cgCaptureSyms, error) {
 		{&syms.restoreGState, "CGContextRestoreGState"},
 		{&syms.translateCTM, "CGContextTranslateCTM"},
 		{&syms.scaleCTM, "CGContextScaleCTM"},
+		{&syms.drawImage, "CGContextDrawImage"},
 		{&syms.windowListImage, "CGWindowListCreateImage"},
+		{&syms.windowListImageFromArray, "CGWindowListCreateImageFromArray"},
 		{&syms.imageGetWidth, "CGImageGetWidth"},
 		{&syms.imageGetHeight, "CGImageGetHeight"},
 		{&syms.imageRelease, "CGImageRelease"},
 	} {
 		addr, err := purego.Dlsym(handle, spec.name)
+		if err != nil {
+			return nil, fmt.Errorf("resolve %s: %w", spec.name, err)
+		}
+		purego.RegisterFunc(spec.fn, addr)
+	}
+	cfHandle, err := purego.Dlopen("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation", purego.RTLD_LAZY|purego.RTLD_LOCAL)
+	if err != nil {
+		return nil, fmt.Errorf("open CoreFoundation: %w", err)
+	}
+	for _, spec := range []struct {
+		fn   any
+		name string
+	}{
+		{&syms.cfArrayCreate, "CFArrayCreate"},
+		{&syms.cfRelease, "CFRelease"},
+	} {
+		addr, err := purego.Dlsym(cfHandle, spec.name)
 		if err != nil {
 			return nil, fmt.Errorf("resolve %s: %w", spec.name, err)
 		}
@@ -630,6 +655,7 @@ type hostingSession struct {
 	initHeight        float64
 	width             float64
 	height            float64
+	autoWindowCapture bool
 	opts              normalizedRenderOptions
 }
 
@@ -764,6 +790,14 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 	if opts.captureMode == "layer" {
 		view.Send(sel("setWantsLayer:"), true)
 	}
+	if opts.captureMode == "window" {
+		// Place the window on a screen matching the requested backing scale at
+		// below-desktop level so WindowServer allocates a full-resolution
+		// backing store and AppKit can present attached sheets/popovers without
+		// ever appearing on the user's desktop.
+		positionWindowForCapture(window, w, h, opts.scale, opts.includeWindowChrome)
+		window.Send(sel("orderBack:"), objc.ID(0))
+	}
 
 	if !opts.inactiveWindow {
 		// Notify AppKit and SwiftUI's NSHostingView that this offscreen window
@@ -818,6 +852,15 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 	}
 	if opts.fit {
 		sess.fitToContent()
+	}
+	if !sess.opts.explicitCaptureMode && sess.opts.captureMode == "hosting" && viewContainsSplitView(view) {
+		// NavigationSplitView / NSSplitView relies on WindowServer compositing
+		// for dark-mode material and sidebar appearance; automatically promote
+		// default capture to window mode (with hosting fallback if unavailable).
+		sess.opts.captureMode = "window"
+		sess.autoWindowCapture = true
+		positionWindowForCapture(window, sess.width, sess.height, sess.opts.scale, sess.opts.includeWindowChrome)
+		window.Send(sel("orderBack:"), objc.ID(0))
 	}
 	cleanupAppActive = false
 	restoreAppAppearance = false
@@ -1359,10 +1402,46 @@ func (s *hostingSession) captureBitmapRep(view objc.ID, width, height float64) (
 	case "layer":
 		return s.captureLayerBitmapRep(view, width, height)
 	case "window":
-		return s.captureWindowBitmapRep(width, height)
+		rep, err := s.captureWindowBitmapRep(width, height)
+		if err != nil && s.autoWindowCapture {
+			return s.captureHostingBitmapRep(view, width, height)
+		}
+		return rep, err
 	default:
 		return s.captureHostingBitmapRep(view, width, height)
 	}
+}
+
+func viewContainsSplitView(view objc.ID) bool {
+	if view == 0 {
+		return false
+	}
+	sel := objc.RegisterName
+	splitCls := objc.GetClass("NSSplitView")
+	if splitCls == 0 {
+		return false
+	}
+	var walk func(v objc.ID, depth int) bool
+	walk = func(v objc.ID, depth int) bool {
+		if v == 0 || depth > 32 {
+			return false
+		}
+		if objc.Send[bool](v, sel("isKindOfClass:"), splitCls) {
+			return true
+		}
+		subs := v.Send(sel("subviews"))
+		if subs == 0 {
+			return false
+		}
+		n := objc.Send[int](subs, sel("count"))
+		for i := 0; i < n; i++ {
+			if walk(subs.Send(sel("objectAtIndex:"), i), depth+1) {
+				return true
+			}
+		}
+		return false
+	}
+	return walk(view, 0)
 }
 
 func (s *hostingSession) allocBitmapRep(width, height float64) (objc.ID, objc.ID, int, int, error) {
@@ -1444,7 +1523,9 @@ func (s *hostingSession) captureLayerBitmapRep(view objc.ID, width, height float
 		return 0, fmt.Errorf("get CGContext from bitmap graphics context")
 	}
 	syms.saveGState(cgCtx)
-	syms.scaleCTM(cgCtx, s.opts.scale, s.opts.scale)
+	// NSGraphicsContext.graphicsContextWithBitmapImageRep: already installs
+	// the pixel/point scale transform matching target.size -> pixelsWide/High,
+	// so do not scaleCTM by s.opts.scale a second time.
 	if objcRespondsTo(layer, sel("isGeometryFlipped")) && objc.Send[bool](layer, sel("isGeometryFlipped")) {
 		syms.translateCTM(cgCtx, 0, height)
 		syms.scaleCTM(cgCtx, 1, -1)
@@ -1455,16 +1536,126 @@ func (s *hostingSession) captureLayerBitmapRep(view objc.ID, width, height float
 	return target, nil
 }
 
+// positionWindowForCapture moves window onto an NSScreen whose
+// backingScaleFactor meets scale (or the highest available scale) at
+// below-desktop window level so it stays invisible behind the wallpaper while
+// receiving a native Retina backing store.
+func positionWindowForCapture(window objc.ID, width, height, scale float64, includeChrome bool) {
+	sel := objc.RegisterName
+	const belowDesktopLevel = int(-2147483624) // kCGDesktopWindowLevel - 1
+	window.Send(sel("setLevel:"), belowDesktopLevel)
+	if !includeChrome {
+		window.Send(sel("setHasShadow:"), false)
+	}
+	screen := pickCaptureScreen(scale)
+	if screen == 0 {
+		return
+	}
+	sf := objc.Send[appkitbind.CGRect](screen, sel("frame"))
+	// Place inside the chosen screen's bounds so WindowServer binds the window
+	// to this screen's backingScaleFactor.
+	ox := sf.Origin.X
+	oy := sf.Origin.Y
+	if sf.Size.Width > width {
+		ox += math.Floor((sf.Size.Width - width) / 2)
+	}
+	if sf.Size.Height > height {
+		oy += math.Floor((sf.Size.Height - height) / 2)
+	}
+	window.Send(sel("setFrameOrigin:"), appkitbind.CGPoint{X: ox, Y: oy})
+}
+
+func pickCaptureScreen(wantScale float64) objc.ID {
+	sel := objc.RegisterName
+	screens := objc.ID(objc.GetClass("NSScreen")).Send(sel("screens"))
+	if screens == 0 {
+		return objc.ID(objc.GetClass("NSScreen")).Send(sel("mainScreen"))
+	}
+	n := objc.Send[int](screens, sel("count"))
+	var best objc.ID
+	bestScale := 0.0
+	for i := 0; i < n; i++ {
+		sc := screens.Send(sel("objectAtIndex:"), i)
+		if sc == 0 {
+			continue
+		}
+		bsf := objc.Send[float64](sc, sel("backingScaleFactor"))
+		if bsf >= wantScale && (best == 0 || bsf < bestScale || bestScale < wantScale) {
+			best = sc
+			bestScale = bsf
+		} else if best == 0 || (bestScale < wantScale && bsf > bestScale) {
+			best = sc
+			bestScale = bsf
+		}
+	}
+	if best == 0 {
+		return objc.ID(objc.GetClass("NSScreen")).Send(sel("mainScreen"))
+	}
+	return best
+}
+
+func primaryScreenHeight() float64 {
+	sel := objc.RegisterName
+	screens := objc.ID(objc.GetClass("NSScreen")).Send(sel("screens"))
+	if screens != 0 && objc.Send[int](screens, sel("count")) > 0 {
+		if sc := screens.Send(sel("objectAtIndex:"), 0); sc != 0 {
+			sf := objc.Send[appkitbind.CGRect](sc, sel("frame"))
+			if sf.Size.Height > 0 {
+				return sf.Size.Height
+			}
+		}
+	}
+	if sc := objc.ID(objc.GetClass("NSScreen")).Send(sel("mainScreen")); sc != 0 {
+		sf := objc.Send[appkitbind.CGRect](sc, sel("frame"))
+		return sf.Size.Height
+	}
+	return 0
+}
+
+// collectWindowTreeIDs returns window IDs for window and any attached sheets or
+// child windows (such as popovers) in front-to-back order for composited
+// WindowServer capture.
+func collectWindowTreeIDs(root objc.ID) []uintptr {
+	sel := objc.RegisterName
+	seen := make(map[int]bool)
+	var ids []uintptr
+	var visit func(w objc.ID)
+	visit = func(w objc.ID) {
+		if w == 0 {
+			return
+		}
+		// Visit attached sheets and child windows first so they composite in
+		// front of their parent window.
+		if sheet := w.Send(sel("attachedSheet")); sheet != 0 {
+			visit(sheet)
+		}
+		if children := w.Send(sel("childWindows")); children != 0 {
+			n := objc.Send[int](children, sel("count"))
+			for i := n - 1; i >= 0; i-- {
+				visit(children.Send(sel("objectAtIndex:"), i))
+			}
+		}
+		num := objc.Send[int](w, sel("windowNumber"))
+		if num > 0 && !seen[num] {
+			seen[num] = true
+			ids = append(ids, uintptr(uint32(num)))
+		}
+	}
+	visit(root)
+	return ids
+}
+
 func (s *hostingSession) captureWindowBitmapRep(width, height float64) (objc.ID, error) {
 	sel := objc.RegisterName
 	syms, err := loadCGCaptureSyms()
 	if err != nil {
 		return 0, err
 	}
-	// Order the offscreen window back so WindowServer allocates a composited
-	// backing store (capturing CAMetalLayer, NSVisualEffectView, and chrome)
-	// without raising it or stealing desktop focus.
+	// Ensure the window is positioned on a screen matching the requested scale
+	// and ordered behind the desktop wallpaper so WindowServer maintains a
+	// full-resolution composited backing store without disturbing the desktop.
 	wasVisible := objc.Send[bool](s.window, sel("isVisible"))
+	positionWindowForCapture(s.window, width, height, s.opts.scale, s.opts.includeWindowChrome)
 	if !wasVisible {
 		s.window.Send(sel("orderBack:"), objc.ID(0))
 		defer s.window.Send(sel("orderOut:"), objc.ID(0))
@@ -1475,39 +1666,92 @@ func (s *hostingSession) captureWindowBitmapRep(width, height float64) (objc.ID,
 	}
 	pumpRunLoop(15 * time.Millisecond)
 
-	winNum := objc.Send[int](s.window, sel("windowNumber"))
-	if winNum <= 0 {
+	winIDs := collectWindowTreeIDs(s.window)
+	if len(winIDs) == 0 {
 		return 0, fmt.Errorf("offscreen window has no valid windowNumber")
 	}
+
+	winFrame := objc.Send[appkitbind.CGRect](s.window, sel("frame"))
+	capW, capH := winFrame.Size.Width, winFrame.Size.Height
+	if capW <= 0 || capH <= 0 {
+		capW, capH = width, height
+	}
+	cgX := winFrame.Origin.X
+	cgY := primaryScreenHeight() - (winFrame.Origin.Y + capH)
+
 	const (
 		cgWindowListOptionIncludingWindow = uint32(1 << 3)
-		cgWindowImageBoundsIgnoreFraming  = uint32(1 << 0)
 		cgWindowImageBestResolution       = uint32(1 << 3)
+		cgWindowImageNominalResolution    = uint32(1 << 4)
 	)
-	cgImg := syms.windowListImage(
-		math.Inf(1), math.Inf(1), 0, 0, // CGRectNull
-		cgWindowListOptionIncludingWindow,
-		uint32(winNum),
-		cgWindowImageBoundsIgnoreFraming|cgWindowImageBestResolution,
-	)
+	imgOpt := cgWindowImageBestResolution
+	if s.opts.scale <= 1.0 {
+		imgOpt = cgWindowImageNominalResolution
+	}
+
+	var cgImg uintptr
+	if len(winIDs) > 1 {
+		cfArr := syms.cfArrayCreate(0, &winIDs[0], len(winIDs), 0)
+		if cfArr != 0 {
+			cgImg = syms.windowListImageFromArray(cgX, cgY, capW, capH, cfArr, imgOpt)
+			syms.cfRelease(cfArr)
+		}
+	}
 	if cgImg == 0 {
-		return 0, fmt.Errorf("CGWindowListCreateImage returned nil for window %d", winNum)
+		cgImg = syms.windowListImage(
+			cgX, cgY, capW, capH,
+			cgWindowListOptionIncludingWindow,
+			uint32(winIDs[len(winIDs)-1]),
+			imgOpt,
+		)
+	}
+	if cgImg == 0 {
+		return 0, fmt.Errorf("CGWindowListCreateImage returned nil for window %d", winIDs[len(winIDs)-1])
 	}
 	defer syms.imageRelease(cgImg)
 
-	rep := objc.ID(objc.GetClass("NSBitmapImageRep")).Send(sel("alloc")).Send(sel("initWithCGImage:"), cgImg)
-	if rep == 0 {
-		return 0, fmt.Errorf("create NSBitmapImageRep from CGImage")
-	}
-	target := rep
-	if s.nsColorSpace != 0 {
-		if retagged := rep.Send(sel("bitmapImageRepByRetaggingWithColorSpace:"), s.nsColorSpace); retagged != 0 {
-			retagged.Send(sel("retain"))
-			rep.Send(sel("release"))
-			target = retagged
+	gotW := int(syms.imageGetWidth(cgImg))
+	gotH := int(syms.imageGetHeight(cgImg))
+	wantW := max(1, int(math.Round(capW*s.opts.scale)))
+	wantH := max(1, int(math.Round(capH*s.opts.scale)))
+
+	// If WindowServer captured at the exact requested pixel resolution (e.g. 2x
+	// on a Retina display or 1x with NominalResolution), wrap directly.
+	// Otherwise resample into a bitmap rep of the exact target pixel size so
+	// -scale is always honored even on 1x displays or non-native scales.
+	if gotW == wantW && gotH == wantH {
+		rep := objc.ID(objc.GetClass("NSBitmapImageRep")).Send(sel("alloc")).Send(sel("initWithCGImage:"), cgImg)
+		if rep == 0 {
+			return 0, fmt.Errorf("create NSBitmapImageRep from CGImage")
 		}
+		target := rep
+		if s.nsColorSpace != 0 {
+			if retagged := rep.Send(sel("bitmapImageRepByRetaggingWithColorSpace:"), s.nsColorSpace); retagged != 0 {
+				retagged.Send(sel("retain"))
+				rep.Send(sel("release"))
+				target = retagged
+			}
+		}
+		target.Send(sel("setSize:"), appkitbind.CGSize{Width: capW, Height: capH})
+		return target, nil
 	}
-	target.Send(sel("setSize:"), appkitbind.CGSize{Width: width, Height: height})
+
+	_, target, _, _, err := s.allocBitmapRep(capW, capH)
+	if err != nil {
+		return 0, err
+	}
+	nsCtx := objc.ID(objc.GetClass("NSGraphicsContext")).Send(sel("graphicsContextWithBitmapImageRep:"), target)
+	if nsCtx == 0 {
+		target.Send(sel("release"))
+		return 0, fmt.Errorf("create bitmap graphics context for window capture")
+	}
+	cgCtx := objc.Send[uintptr](nsCtx, sel("CGContext"))
+	if cgCtx == 0 {
+		target.Send(sel("release"))
+		return 0, fmt.Errorf("get CGContext for window capture")
+	}
+	syms.drawImage(cgCtx, 0, 0, capW, capH, cgImg)
+	nsCtx.Send(sel("flushGraphics"))
 	return target, nil
 }
 
