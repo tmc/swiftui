@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"hash/fnv"
 	"math"
+	"os"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -797,6 +798,12 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 		// ever appearing on the user's desktop.
 		positionWindowForCapture(window, w, h, opts.scale, opts.includeWindowChrome)
 		window.Send(sel("orderBack:"), objc.ID(0))
+	} else if !opts.explicitCaptureMode {
+		// Order the offscreen window back at (-10000, -10000) so SwiftUI's
+		// sheet/popover presenters see a visible host window and populate
+		// attachedSheet/childWindows, allowing default capture to auto-promote
+		// to window mode only when an overlay is actually presented.
+		window.Send(sel("orderBack:"), objc.ID(0))
 	}
 
 	if !opts.inactiveWindow {
@@ -1398,18 +1405,48 @@ func hostingNSColorSpace(colorSpace string) objc.ID {
 }
 
 func (s *hostingSession) captureBitmapRep(view objc.ID, width, height float64) (objc.ID, error) {
+	if !s.opts.explicitCaptureMode && s.opts.captureMode == "hosting" && windowHasOverlay(s.window) {
+		// Presented sheets and popovers live in attachedSheet / childWindows
+		// and are invisible to cacheDisplayInRect; promote default capture to
+		// window mode (with hosting fallback if WindowServer capture fails).
+		s.opts.captureMode = "window"
+		s.autoWindowCapture = true
+	}
 	switch s.opts.captureMode {
 	case "layer":
 		return s.captureLayerBitmapRep(view, width, height)
 	case "window":
 		rep, err := s.captureWindowBitmapRep(width, height)
 		if err != nil && s.autoWindowCapture {
+			fmt.Fprintf(os.Stderr, "swiftui: auto window capture failed (%v); falling back to hosting capture (may require an active WindowServer session or macOS Screen Recording permission)\n", err)
 			return s.captureHostingBitmapRep(view, width, height)
 		}
 		return rep, err
 	default:
 		return s.captureHostingBitmapRep(view, width, height)
 	}
+}
+
+func windowHasOverlay(w objc.ID) bool {
+	if w == 0 {
+		return false
+	}
+	sel := objc.RegisterName
+	if w.Send(sel("attachedSheet")) != 0 {
+		return true
+	}
+	if sheets := w.Send(sel("sheets")); sheets != 0 && objc.Send[int](sheets, sel("count")) > 0 {
+		return true
+	}
+	if children := w.Send(sel("childWindows")); children != 0 && objc.Send[int](children, sel("count")) > 0 {
+		return true
+	}
+	if vc := w.Send(sel("contentViewController")); vc != 0 {
+		if presented := vc.Send(sel("presentedViewControllers")); presented != 0 && objc.Send[int](presented, sel("count")) > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func viewContainsSplitView(view objc.ID) bool {
@@ -1663,6 +1700,13 @@ func (s *hostingSession) captureWindowBitmapRep(width, height float64) (objc.ID,
 	s.window.Send(sel("displayIfNeeded"))
 	if caTx := objc.ID(objc.GetClass("CATransaction")); caTx != 0 {
 		caTx.Send(sel("flush"))
+	}
+	if !wasVisible {
+		pumpRunLoop(60 * time.Millisecond)
+		s.window.Send(sel("displayIfNeeded"))
+		if caTx := objc.ID(objc.GetClass("CATransaction")); caTx != 0 {
+			caTx.Send(sel("flush"))
+		}
 	}
 	pumpRunLoop(15 * time.Millisecond)
 
