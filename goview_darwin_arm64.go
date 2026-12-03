@@ -6,6 +6,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"unsafe"
@@ -491,12 +492,15 @@ func (r *goViewRuntime) initValue(id int64) func(unsafe.Pointer) error {
 // readState returns the wrappedValue of the State<Int> at addr. Reading it in
 // the body registers the dependency SwiftUI uses to re-evaluate the body.
 func (r *goViewRuntime) readState(addr uintptr) (int, error) {
-	var out int64
+	out := new(int64)
+	var pin runtime.Pinner
+	pin.Pin(out)
+	defer pin.Unpin()
 	args := [7]uintptr{r.state.Pointer()}
-	if _, _, _, _, err := swiftcall.CallIndirect(r.stateGet, addr, uintptr(unsafe.Pointer(&out)), &args, 1); err != nil {
+	if _, _, _, _, err := swiftcall.CallIndirect(r.stateGet, addr, uintptr(unsafe.Pointer(out)), &args, 1); err != nil {
 		return 0, fmt.Errorf("swiftui: State.wrappedValue: %w", err)
 	}
-	return int(out), nil
+	return int(*out), nil
 }
 
 // body is the GoView.body getter witness: x20 holds the GoView value address

@@ -254,14 +254,16 @@ func (r *representableABI) makeCoordinator(f *swiftproto.Frame) {
 }
 
 func (r *representableABI) owner(self, context uintptr) *NativeView {
-	var id uint64
+	id := new(uint64)
+	var pin runtime.Pinner
+	pin.Pin(id)
+	defer pin.Unpin()
 	args := [7]uintptr{r.context.Pointer()}
-	_, _, _, _, err := swiftcall.CallIndirect(r.readCoordinator, context, uintptr(unsafe.Pointer(&id)), &args, 1)
-	runtime.KeepAlive(&id)
-	if err != nil || id != nativeWord(self+r.idOffset) {
+	_, _, _, _, err := swiftcall.CallIndirect(r.readCoordinator, context, uintptr(unsafe.Pointer(id)), &args, 1)
+	if err != nil || *id != nativeWord(self+r.idOffset) {
 		return nil
 	}
-	return nativeOwner(id)
+	return nativeOwner(*id)
 }
 
 func nativeWord(addr uintptr) uint64 {

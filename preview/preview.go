@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -81,11 +82,23 @@ func (e *Entry) materialize(s *viewcore.Scope) (swiftuibind.View, error) {
 	args[0] = e.typeMeta
 	args[1] = e.wt
 
-	var previewBuf [72]byte
+	// Pin indirect-return buffers on the heap so Go stack growth inside
+	// swiftcall.CallIndirect cannot invalidate uintptr addresses passed in x8/x20.
+	bufs := new(struct {
+		preview         [72]byte
+		srcExistential  [5]uintptr
+		structBuf       [8]uintptr
+		vpbBuf          [6]uintptr
+		viewExistential [5]uintptr
+	})
+	var pin runtime.Pinner
+	pin.Pin(bufs)
+	defer pin.Unpin()
+
 	_, _, _, swiftErr, err := swiftcall.CallIndirect(
 		rt.thunkMakePreview,
 		e.typeMeta,
-		uintptr(unsafe.Pointer(&previewBuf[0])),
+		uintptr(unsafe.Pointer(&bufs.preview[0])),
 		&args,
 		2,
 	)
@@ -97,29 +110,27 @@ func (e *Entry) materialize(s *viewcore.Scope) (swiftuibind.View, error) {
 	}
 
 	var emptyArgs [7]uintptr
-	var srcExistential [5]uintptr
 	_, _, _, _, err = swiftcall.CallIndirect(
 		rt.previewSource,
-		uintptr(unsafe.Pointer(&previewBuf[0])),
-		uintptr(unsafe.Pointer(&srcExistential[0])),
+		uintptr(unsafe.Pointer(&bufs.preview[0])),
+		uintptr(unsafe.Pointer(&bufs.srcExistential[0])),
 		&emptyArgs,
 		0,
 	)
 	if err != nil {
 		return nil, fmt.Errorf("preview: source %s: %w", e.Name, err)
 	}
-	if srcExistential[3] != rt.dpsMeta {
+	if bufs.srcExistential[3] != rt.dpsMeta {
 		return nil, fmt.Errorf("preview: %s is not a SwiftUI View preview", e.Name)
 	}
 
-	dpsPtr := projectExistential(&srcExistential)
-	var structBuf [8]uintptr
+	dpsPtr := projectExistential(&bufs.srcExistential)
 	var structArgs [7]uintptr
 	structArgs[0] = rt.dpsMeta
 	_, _, _, _, err = swiftcall.CallIndirect(
 		rt.defaultPreviewSourceStructure,
 		uintptr(dpsPtr),
-		uintptr(unsafe.Pointer(&structBuf[0])),
+		uintptr(unsafe.Pointer(&bufs.structBuf[0])),
 		&structArgs,
 		1,
 	)
@@ -127,17 +138,16 @@ func (e *Entry) materialize(s *viewcore.Scope) (swiftuibind.View, error) {
 		return nil, fmt.Errorf("preview: structure %s: %w", e.Name, err)
 	}
 
-	fnPtr := structBuf[0]
-	ctxPtr := structBuf[1]
+	fnPtr := bufs.structBuf[0]
+	ctxPtr := bufs.structBuf[1]
 	if fnPtr == 0 {
 		return nil, fmt.Errorf("preview: %s returned nil body builder", e.Name)
 	}
 
-	var vpbBuf [6]uintptr
 	_, _, _, _, err = swiftcall.CallIndirect(
 		fnPtr,
 		ctxPtr,
-		uintptr(unsafe.Pointer(&vpbBuf[0])),
+		uintptr(unsafe.Pointer(&bufs.vpbBuf[0])),
 		&emptyArgs,
 		0,
 	)
@@ -145,11 +155,10 @@ func (e *Entry) materialize(s *viewcore.Scope) (swiftuibind.View, error) {
 		return nil, fmt.Errorf("preview: makeBody %s: %w", e.Name, err)
 	}
 
-	var viewExistential [5]uintptr
 	_, _, _, _, err = swiftcall.CallIndirect(
 		rt.viewPreviewBodyGetter,
-		uintptr(unsafe.Pointer(&vpbBuf[0])),
-		uintptr(unsafe.Pointer(&viewExistential[0])),
+		uintptr(unsafe.Pointer(&bufs.vpbBuf[0])),
+		uintptr(unsafe.Pointer(&bufs.viewExistential[0])),
 		&emptyArgs,
 		0,
 	)
@@ -157,9 +166,9 @@ func (e *Entry) materialize(s *viewcore.Scope) (swiftuibind.View, error) {
 		return nil, fmt.Errorf("preview: body %s: %w", e.Name, err)
 	}
 
-	viewValPtr := projectExistential(&viewExistential)
-	viewMeta := viewExistential[3]
-	viewWT := viewExistential[4]
+	viewValPtr := projectExistential(&bufs.viewExistential)
+	viewMeta := bufs.viewExistential[3]
+	viewWT := bufs.viewExistential[4]
 	if viewMeta == 0 || viewWT == 0 {
 		return nil, fmt.Errorf("preview: %s returned empty View existential", e.Name)
 	}
@@ -691,26 +700,33 @@ func LoadDylib(dylibPath string) (*Bundle, error) {
 			return nil, fmt.Errorf("preview: column for %s: %w", typeName, err)
 		}
 
-		var previewBuf [72]byte
+		bufs := new(struct {
+			preview        [72]byte
+			srcExistential [5]uintptr
+		})
+		var pin runtime.Pinner
+		pin.Pin(bufs)
 		_, _, _, swiftErr, err := swiftcall.CallIndirect(
 			rt.thunkMakePreview,
 			typeMeta,
-			uintptr(unsafe.Pointer(&previewBuf[0])),
+			uintptr(unsafe.Pointer(&bufs.preview[0])),
 			&args,
 			2,
 		)
 		if err != nil || swiftErr != 0 {
+			pin.Unpin()
 			return nil, fmt.Errorf("preview: makePreview %s: err=%v swiftErr=%#x", typeName, err, swiftErr)
 		}
 
 		var emptyArgs [7]uintptr
 		dw0, dw1, _, _, err := swiftcall.Call(
 			rt.previewDisplayName,
-			uintptr(unsafe.Pointer(&previewBuf[0])),
+			uintptr(unsafe.Pointer(&bufs.preview[0])),
 			&emptyArgs,
 			0,
 		)
 		if err != nil {
+			pin.Unpin()
 			return nil, fmt.Errorf("preview: displayName %s: %w", typeName, err)
 		}
 		displayName := ""
@@ -718,18 +734,19 @@ func LoadDylib(dylibPath string) (*Bundle, error) {
 			displayName = decodeSwiftString(dw0, dw1)
 		}
 
-		var srcExistential [5]uintptr
 		_, _, _, _, err = swiftcall.CallIndirect(
 			rt.previewSource,
-			uintptr(unsafe.Pointer(&previewBuf[0])),
-			uintptr(unsafe.Pointer(&srcExistential[0])),
+			uintptr(unsafe.Pointer(&bufs.preview[0])),
+			uintptr(unsafe.Pointer(&bufs.srcExistential[0])),
 			&emptyArgs,
 			0,
 		)
+		srcMeta := bufs.srcExistential[3]
+		pin.Unpin()
 		if err != nil {
 			return nil, fmt.Errorf("preview: source %s: %w", typeName, err)
 		}
-		if srcExistential[3] != rt.dpsMeta {
+		if srcMeta != rt.dpsMeta {
 			continue
 		}
 
