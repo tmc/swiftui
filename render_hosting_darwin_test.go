@@ -1060,3 +1060,73 @@ func TestRenderHostingOffscreenFindings(t *testing.T) {
 		}
 	})
 }
+
+func TestRenderHostingTransparentBackground(t *testing.T) {
+	dir := t.TempDir()
+
+	cases := []struct {
+		name  string
+		mode  string
+		scale float64
+		dark  bool
+	}{
+		{name: "hosting", mode: "hosting", scale: 2},
+		{name: "window", mode: "window", scale: 2},
+		{name: "layer", mode: "layer", scale: 2},
+		{name: "hosting_dark", mode: "hosting", scale: 2, dark: true},
+		{name: "window_dark", mode: "window", scale: 2, dark: true},
+		{name: "window_resample_3x", mode: "window", scale: 3},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(dir, "transparent_"+tc.name+".png")
+			runOnMain(t, func() error {
+				root := ui.Circle().
+					ForegroundStyle(ui.ColorBlue).
+					FrameSize(80, 80).
+					Padding(20).
+					FrameSize(120, 120)
+
+				_, err := ui.RenderHostingPNG(path, root, ui.RenderOptions{
+					Width:                 120,
+					Height:                120,
+					Scale:                 tc.scale,
+					Dark:                  tc.dark,
+					CaptureMode:           tc.mode,
+					TransparentBackground: true,
+				})
+				return err
+			})
+
+			img, _ := decodePNGFile(t, path)
+			b := img.Bounds()
+			wantW := int(math.Round(120 * tc.scale))
+			wantH := int(math.Round(120 * tc.scale))
+			if b.Dx() != wantW || b.Dy() != wantH {
+				t.Fatalf("%s bounds = %v, want %dx%d", tc.name, b, wantW, wantH)
+			}
+
+			corners := [][2]int{
+				{b.Min.X, b.Min.Y},
+				{b.Max.X - 1, b.Min.Y},
+				{b.Min.X, b.Max.Y - 1},
+				{b.Max.X - 1, b.Max.Y - 1},
+			}
+			for _, pt := range corners {
+				r, g, bl, a := img.At(pt[0], pt[1]).RGBA()
+				if a != 0 {
+					t.Errorf("%s corner (%d,%d) RGBA=(%d,%d,%d,%d), want A==0",
+						tc.name, pt[0], pt[1], r>>8, g>>8, bl>>8, a>>8)
+				}
+			}
+
+			cx, cy := b.Min.X+b.Dx()/2, b.Min.Y+b.Dy()/2
+			cr, cg, cb, ca := img.At(cx, cy).RGBA()
+			t.Logf("%s center (%d,%d) RGBA=(%d,%d,%d,%d)", tc.name, cx, cy, cr>>8, cg>>8, cb>>8, ca>>8)
+			if ca == 0 {
+				t.Errorf("%s center (%d,%d) has A==0, want A>0", tc.name, cx, cy)
+			}
+		})
+	}
+}

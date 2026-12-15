@@ -103,6 +103,12 @@ type RenderOptions struct {
 	// DisableAnimations disables implicit CoreAnimation and AppKit
 	// animations during layout and capture for deterministic still renders.
 	DisableAnimations bool
+
+	// TransparentBackground configures the offscreen window and hosting view
+	// with a transparent background (non-opaque window, clear background color,
+	// and clear hosting view/layer backdrop) so floating panels and shapes
+	// preserve alpha=0 pixels outside the SwiftUI content bounds.
+	TransparentBackground bool
 }
 
 // AccessibilityNode describes a single element in the rendered view's
@@ -314,6 +320,7 @@ type normalizedRenderOptions struct {
 	includeWindowChrome      bool
 	settle                   time.Duration
 	disableAnimations        bool
+	transparentBackground    bool
 }
 
 func normalizeRenderOptions(opts RenderOptions) (normalizedRenderOptions, error) {
@@ -372,6 +379,7 @@ func normalizeRenderOptions(opts RenderOptions) (normalizedRenderOptions, error)
 		includeWindowChrome:      opts.IncludeWindowChrome,
 		settle:                   opts.Settle,
 		disableAnimations:        opts.DisableAnimations,
+		transparentBackground:    opts.TransparentBackground,
 	}, nil
 }
 
@@ -774,6 +782,14 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 	if nsColorSpace != 0 {
 		window.Send(sel("setColorSpace:"), nsColorSpace)
 	}
+	if opts.transparentBackground {
+		clearColor := objc.ID(objc.GetClass("NSColor")).Send(sel("clearColor"))
+		window.Send(sel("setOpaque:"), false)
+		window.Send(sel("setBackgroundColor:"), clearColor)
+		if !opts.includeWindowChrome {
+			window.Send(sel("setHasShadow:"), false)
+		}
+	}
 
 	window.Send(sel("setContentViewController:"), controller)
 	appkitbind.SetWindowContentSize(window, appkitbind.CGSize{Width: w, Height: h})
@@ -787,6 +803,9 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 		if cv := window.Send(sel("contentView")); cv != 0 && cv != view {
 			cv.Send(sel("setAppearance:"), appearance)
 		}
+	}
+	if opts.transparentBackground {
+		clearHostingViewBackground(window, view)
 	}
 	if opts.captureMode == "layer" {
 		view.Send(sel("setWantsLayer:"), true)
@@ -876,6 +895,30 @@ func openHostingSession(lib *swiftuibind.Library, root Viewable, opts normalized
 	return sess, nil
 }
 
+func clearViewLayerBackground(v objc.ID) {
+	if v == 0 {
+		return
+	}
+	sel := objc.RegisterName
+	v.Send(sel("setWantsLayer:"), true)
+	if layer := v.Send(sel("layer")); layer != 0 {
+		if objcRespondsTo(layer, sel("setOpaque:")) {
+			layer.Send(sel("setOpaque:"), false)
+		}
+		if objcRespondsTo(layer, sel("setBackgroundColor:")) {
+			layer.Send(sel("setBackgroundColor:"), uintptr(0))
+		}
+	}
+}
+
+func clearHostingViewBackground(window, view objc.ID) {
+	sel := objc.RegisterName
+	clearViewLayerBackground(view)
+	if cv := window.Send(sel("contentView")); cv != 0 && cv != view {
+		clearViewLayerBackground(cv)
+	}
+}
+
 func closeHostingWindow(window objc.ID) {
 	sel := objc.RegisterName
 	window.Send(sel("orderOut:"), objc.ID(0))
@@ -930,6 +973,9 @@ func (s *hostingSession) prepareForCapture() {
 			_ = s.host.Render()
 		}
 		sel := objc.RegisterName
+		if s.opts.transparentBackground {
+			clearHostingViewBackground(s.window, s.view)
+		}
 		s.view.Send(sel("layoutSubtreeIfNeeded"))
 		s.window.Send(sel("displayIfNeeded"))
 		s.view.Send(sel("displayIfNeeded"))
@@ -1512,6 +1558,15 @@ func (s *hostingSession) allocBitmapRep(width, height float64) (objc.ID, objc.ID
 		}
 	}
 	target.Send(sel("setSize:"), appkitbind.CGSize{Width: width, Height: height})
+	if s.opts.transparentBackground {
+		if ptr := objc.Send[unsafe.Pointer](target, sel("bitmapData")); ptr != nil {
+			bpr := objc.Send[int](target, sel("bytesPerRow"))
+			ph := objc.Send[int](target, sel("pixelsHigh"))
+			if bpr > 0 && ph > 0 {
+				clear(unsafe.Slice((*byte)(ptr), bpr*ph))
+			}
+		}
+	}
 	return target, target, pixelW, pixelH, nil
 }
 

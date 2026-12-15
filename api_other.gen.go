@@ -2288,6 +2288,12 @@ type RenderOptions struct {
 	// DisableAnimations disables implicit CoreAnimation and AppKit
 	// animations during layout and capture for deterministic still renders.
 	DisableAnimations bool
+
+	// TransparentBackground configures the offscreen window and hosting view
+	// with a transparent background (non-opaque window, clear background color,
+	// and clear hosting view/layer backdrop) so floating panels and shapes
+	// preserve alpha=0 pixels outside the SwiftUI content bounds.
+	TransparentBackground bool
 }
 
 // AccessibilityNode describes a single element in the rendered view's
