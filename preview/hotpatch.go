@@ -365,24 +365,31 @@ func decodeSymbolicName(p uintptr) string {
 			refAddr := p + i + 1
 			off := *(*int32)(unsafePtr(refAddr))
 			target := uintptr(int64(refAddr) + int64(off))
-			if ch == 0x02 { // indirect reference through GOT/stub pointer
-				target = *(*uintptr)(unsafePtr(target))
-			}
-			b.WriteByte('{')
-			b.WriteByte('0' + ch)
-			b.WriteByte(':')
-			if target != 0 {
-				// Context descriptors (struct/class/enum/protocol) store their
-				// C name as a relative pointer at offset +8.
-				if namePtr := relPtr(target + 8); namePtr != 0 {
-					b.WriteString(cstrPtr(namePtr))
+			switch ch {
+			case 1: // Direct context descriptor.
+				// Only nominal types and protocols have a name at offset 8.
+				switch *(*uint32)(unsafePtr(target)) & 0x1f {
+				case 3, 16, 17, 18:
+					if name := relPtr(target + 8); name != 0 {
+						fmt.Fprintf(&b, "{1:%s}", cstrPtr(name))
+						break
+					}
+					fallthrough
+				default:
+					fmt.Fprintf(&b, "{context:%x}", target)
 				}
+			case 2: // Imported context. Compare its identity across loads.
+				fmt.Fprintf(&b, "{2:%x}", *(*uintptr)(unsafePtr(target)))
+			default:
+				// Accessors, ObjC protocols and other symbolic references
+				// are not nominal descriptors. A bundle-local identity
+				// conservatively forces a reload instead of a hot patch.
+				fmt.Fprintf(&b, "{ref:%x:%x}", ch, refAddr)
 			}
-			b.WriteByte('}')
 			i += 5
 		case ch >= 0x18 && ch <= 0x1f:
 			// 8-byte absolute symbolic reference.
-			b.WriteString("{abs}")
+			fmt.Fprintf(&b, "{abs:%x}", p+i)
 			i += 9
 		default:
 			b.WriteByte(ch)
