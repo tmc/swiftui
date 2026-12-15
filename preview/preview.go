@@ -211,12 +211,22 @@ type Bundle struct {
 	DylibPath  string
 	ModuleName string
 
+	metallibPath  string
 	entries       []*Entry
 	handle        *swiftgo.Library
 	txSyms        []string
 	fieldLayout   map[string][]fieldSig
 	previewHashes []string
 	patches       []*swiftgo.Library
+}
+
+// MetallibPath returns the path to the compiled default.metallib associated
+// with this bundle, or "" if no Metal shaders were compiled.
+func (b *Bundle) MetallibPath() string {
+	if b == nil {
+		return ""
+	}
+	return b.metallibPath
 }
 
 // Entries returns the discovered #Preview entries sorted by FileID and Line.
@@ -244,6 +254,11 @@ type CompileOptions struct {
 	// Primary files can reference internal types in DepFiles without extra
 	// imports, and editing a primary file reuses the cached DepFiles objects.
 	DepFiles []string
+	// MetalFiles lists Metal shader source files (.metal) to compile into a
+	// companion default.metallib for SwiftUI ShaderLibrary and MTLDevice use.
+	// When AutoSPM is true, .metal files in the owning SwiftPM target are also
+	// discovered automatically.
+	MetalFiles []string
 	// IncludeDirs lists additional Swift module search paths passed via -I.
 	IncludeDirs []string
 	// FrameworkDirs lists additional framework search paths passed via -F.
@@ -330,7 +345,16 @@ func dedupStrings(in []string) []string {
 // CompileAndLoadWithOptions compiles the given .swift source files using opts
 // and discovers all SwiftUI #Preview blocks.
 func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, error) {
-	if len(paths) == 0 {
+	var swiftPaths []string
+	metalFiles := append([]string(nil), opts.MetalFiles...)
+	for _, p := range paths {
+		if strings.EqualFold(filepath.Ext(p), ".metal") {
+			metalFiles = append(metalFiles, p)
+			continue
+		}
+		swiftPaths = append(swiftPaths, p)
+	}
+	if len(swiftPaths) == 0 {
 		return nil, fmt.Errorf("preview: at least one .swift file is required")
 	}
 
@@ -352,9 +376,9 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 		return os.ReadFile(abs)
 	}
 
-	absPaths := make([]string, len(paths))
-	primarySet := make(map[string]struct{}, len(paths))
-	for i, p := range paths {
+	absPaths := make([]string, len(swiftPaths))
+	primarySet := make(map[string]struct{}, len(swiftPaths))
+	for i, p := range swiftPaths {
 		abs, err := filepath.Abs(p)
 		if err != nil {
 			return nil, fmt.Errorf("preview: resolve %q: %w", p, err)
@@ -375,7 +399,7 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 	for i, abs := range absPaths {
 		data, err := readSource(abs)
 		if err != nil {
-			return nil, fmt.Errorf("preview: read %q: %w", paths[i], err)
+			return nil, fmt.Errorf("preview: read %q: %w", swiftPaths[i], err)
 		}
 		primarySources[abs] = data
 	}
@@ -391,6 +415,7 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 				continue
 			}
 			spmSiblings = append(spmSiblings, ctx.SiblingSources...)
+			metalFiles = append(metalFiles, ctx.MetalFiles...)
 			includeDirs = append(includeDirs, ctx.IncludeDirs...)
 			libDirs = append(libDirs, ctx.LibDirs...)
 			rpaths = append(rpaths, ctx.RPaths...)
@@ -444,6 +469,81 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 	libDirs = dedupStrings(libDirs)
 	rpaths = dedupStrings(rpaths)
 
+	cacheDir := opts.CacheDir
+	if cacheDir == "" {
+		cacheDir = filepath.Join(os.TempDir(), "swiftui-preview-cache")
+	}
+	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
+		return nil, fmt.Errorf("preview: create cache dir: %w", err)
+	}
+
+	var absMetalPaths []string
+	var metalTag string
+	var metallibPath string
+	if len(metalFiles) > 0 {
+		metalSeen := make(map[string]struct{}, len(metalFiles))
+		metalH := sha256.New()
+		_, _ = metalH.Write([]byte("swiftui-preview-metal-v1\x00"))
+		_, _ = metalH.Write([]byte(metalToolchainFingerprint()))
+		_, _ = metalH.Write([]byte{0})
+		_, _ = metalH.Write([]byte(deploymentTarget))
+		_, _ = metalH.Write([]byte{0})
+		for _, dir := range includeDirs {
+			_, _ = metalH.Write([]byte(dir))
+			_, _ = metalH.Write([]byte{0})
+		}
+		for _, p := range metalFiles {
+			if p == "" {
+				continue
+			}
+			abs, err := filepath.Abs(p)
+			if err != nil {
+				return nil, fmt.Errorf("preview: resolve metal %q: %w", p, err)
+			}
+			if _, dup := metalSeen[abs]; dup {
+				continue
+			}
+			metalSeen[abs] = struct{}{}
+			data, err := readSource(abs)
+			if err != nil {
+				return nil, fmt.Errorf("preview: read metal %q: %w", p, err)
+			}
+			absMetalPaths = append(absMetalPaths, abs)
+			_, _ = metalH.Write([]byte(abs))
+			_, _ = metalH.Write([]byte{0})
+			_, _ = metalH.Write(data)
+			_, _ = metalH.Write([]byte{0})
+		}
+		if len(absMetalPaths) > 0 {
+			metalTag = hex.EncodeToString(metalH.Sum(nil))[:16]
+			metallibPath = filepath.Join(cacheDir, "metal", metalTag, "default.metallib")
+			if !nonEmptyFile(metallibPath) {
+				if err := compileMetallib(metalCompileConfig{
+					outPath:          metallibPath,
+					absMetalPaths:    absMetalPaths,
+					includeDirs:      includeDirs,
+					virtualFiles:     virtualAbs,
+					deploymentTarget: deploymentTarget,
+				}); err != nil {
+					return nil, err
+				}
+			}
+			shimPath := filepath.Join(cacheDir, "metal", metalTag, "_SwiftUIPreviewShaderLibrary.swift")
+			shimSrc := []byte(shaderLibraryShimSource(metallibPath))
+			if virtualAbs == nil {
+				virtualAbs = make(map[string][]byte)
+			}
+			virtualAbs[shimPath] = shimSrc
+			if len(depFiles) > 0 {
+				depFiles = append(depFiles, shimPath)
+			} else {
+				absPaths = append(absPaths, shimPath)
+				primarySet[shimPath] = struct{}{}
+				primarySources[shimPath] = shimSrc
+			}
+		}
+	}
+
 	// Synthesize in-memory #Preview shims for legacy PreviewProvider types
 	// without mutating files on disk.
 	shimsByBase := make(map[string][]synthesizedShim)
@@ -494,6 +594,9 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 	writeHashList(h, "fwk", frameworkDirs)
 	writeHashList(h, "lib", libDirs)
 	writeHashList(h, "rpath", rpaths)
+	if metalTag != "" {
+		_, _ = h.Write([]byte("metal\x00" + metalTag + "\x00"))
+	}
 
 	for _, abs := range absPaths {
 		fileSources[filepath.Base(abs)] = primarySources[abs]
@@ -547,13 +650,6 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 	}
 	tag := hex.EncodeToString(h.Sum(nil))[:16]
 
-	cacheDir := opts.CacheDir
-	if cacheDir == "" {
-		cacheDir = filepath.Join(os.TempDir(), "swiftui-preview-cache")
-	}
-	if err := os.MkdirAll(cacheDir, 0o755); err != nil {
-		return nil, fmt.Errorf("preview: create cache dir: %w", err)
-	}
 	modName := opts.ModuleName
 	var dylibName string
 	if modName == "" {
@@ -599,6 +695,10 @@ func CompileAndLoadWithOptions(opts CompileOptions, paths ...string) (*Bundle, e
 		return nil, err
 	}
 	b.ModuleName = modName
+	if metallibPath != "" {
+		b.metallibPath = metallibPath
+		setProcessEnv("SWIFTPREVIEW_METALLIB", metallibPath)
+	}
 	enrichEntries(b.entries, fileSources, shimsByBase, opts.StackSize)
 	b.previewHashes = computePreviewHashes(b.entries, fileSources)
 	return b, nil
@@ -775,12 +875,19 @@ func LoadDylib(dylibPath string) (*Bundle, error) {
 		return entries[i].Column < entries[j].Column
 	})
 
+	var metallibPath string
+	if cand := filepath.Join(filepath.Dir(absPath), "default.metallib"); nonEmptyFile(cand) {
+		metallibPath = cand
+		setProcessEnv("SWIFTPREVIEW_METALLIB", metallibPath)
+	}
+
 	return &Bundle{
-		DylibPath:   absPath,
-		entries:     entries,
-		handle:      handle,
-		txSyms:      txSyms,
-		fieldLayout: fieldLayout,
+		DylibPath:    absPath,
+		metallibPath: metallibPath,
+		entries:      entries,
+		handle:       handle,
+		txSyms:       txSyms,
+		fieldLayout:  fieldLayout,
 	}, nil
 }
 
@@ -789,6 +896,7 @@ type runtimeSyms struct {
 	dyldName                      uintptr
 	dyldHeader                    uintptr
 	dyldSlide                     uintptr
+	setenv                        uintptr
 	swift                         *swiftruntime.Runtime
 	previewRegistry               swiftruntime.Protocol
 	thunkFileID                   uintptr
@@ -850,6 +958,7 @@ func initRuntimeSyms() (*runtimeSyms, error) {
 		{libSystem, "_dyld_get_image_name", &rt.dyldName},
 		{libSystem, "_dyld_get_image_header", &rt.dyldHeader},
 		{libSystem, "_dyld_get_image_vmaddr_slide", &rt.dyldSlide},
+		{libSystem, "setenv", &rt.setenv},
 		{libDTS, "$s21DeveloperToolsSupport15PreviewRegistryMp", &previewRegistryMp},
 		{libDTS, "$s21DeveloperToolsSupport15PreviewRegistryP6fileIDSSvgZTj", &rt.thunkFileID},
 		{libDTS, "$s21DeveloperToolsSupport15PreviewRegistryP4lineSivgZTj", &rt.thunkLine},
@@ -997,6 +1106,24 @@ func callC(fn uintptr, args ...uintptr) (uintptr, error) {
 	copy(a[:], args)
 	r0, _, _, _, err := swiftcall.Call(fn, 0, &a, len(args))
 	return r0, err
+}
+
+// setProcessEnv updates both Go's environment map and libc's environ so
+// Foundation ProcessInfo.processInfo.environment in loaded Swift dylibs
+// observes the updated value without cgo.
+func setProcessEnv(key, val string) {
+	_ = os.Setenv(key, val)
+	rt, err := loadRuntimeSyms()
+	if err != nil || rt.setenv == 0 {
+		return
+	}
+	k := append([]byte(key), 0)
+	v := append([]byte(val), 0)
+	var pin runtime.Pinner
+	pin.Pin(&k[0])
+	pin.Pin(&v[0])
+	defer pin.Unpin()
+	_, _ = callC(rt.setenv, uintptr(unsafe.Pointer(&k[0])), uintptr(unsafe.Pointer(&v[0])), 1)
 }
 
 func decodeSwiftString(w0, w1 uintptr) string {

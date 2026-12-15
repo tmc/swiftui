@@ -18,6 +18,7 @@ type SPMContext struct {
 	PackageRoot      string
 	TargetName       string
 	SiblingSources   []string
+	MetalFiles       []string
 	IncludeDirs      []string
 	LibDirs          []string
 	RPaths           []string
@@ -112,6 +113,7 @@ func DiscoverSPM(filePath string) (*SPMContext, error) {
 	sort.Strings(siblings)
 
 	incDirs, libDirs, rpaths := discoverSPMBuildDirs(pkgRoot)
+	metalFiles, _ := DiscoverMetalFiles(targetDir)
 
 	deployTarget := macOSDeploymentTargetFromDesc(desc)
 	if deployTarget == "" {
@@ -124,11 +126,52 @@ func DiscoverSPM(filePath string) (*SPMContext, error) {
 		PackageRoot:      pkgRoot,
 		TargetName:       target.Name,
 		SiblingSources:   siblings,
+		MetalFiles:       metalFiles,
 		IncludeDirs:      incDirs,
 		LibDirs:          libDirs,
 		RPaths:           rpaths,
 		DeploymentTarget: deployTarget,
 	}, nil
+}
+
+// DiscoverMetalFiles walks dir and returns all .metal shader files sorted by
+// path, skipping hidden directories such as .build and .git.
+func DiscoverMetalFiles(dir string) ([]string, error) {
+	if dir == "" {
+		return nil, nil
+	}
+	absDir, err := filepath.Abs(dir)
+	if err != nil {
+		return nil, fmt.Errorf("preview: resolve metal dir %q: %w", dir, err)
+	}
+	fi, err := os.Stat(absDir)
+	if err != nil {
+		return nil, fmt.Errorf("preview: stat metal dir %q: %w", dir, err)
+	}
+	if !fi.IsDir() {
+		return nil, nil
+	}
+	var files []string
+	err = filepath.WalkDir(absDir, func(path string, d os.DirEntry, walkErr error) error {
+		if walkErr != nil {
+			return walkErr
+		}
+		if d.IsDir() {
+			if path != absDir && strings.HasPrefix(d.Name(), ".") {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if strings.EqualFold(filepath.Ext(d.Name()), ".metal") {
+			files = append(files, path)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("preview: walk metal dir %q: %w", dir, err)
+	}
+	sort.Strings(files)
+	return files, nil
 }
 
 func findPackageManifest(startDir string) (manifestPath, pkgRoot string) {

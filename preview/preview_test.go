@@ -89,6 +89,10 @@ var (
 	testListTagErr    error
 	testListTagPNG    string
 	testListTagPNGErr error
+	testMetalBundle   *preview.Bundle
+	testMetalErr      error
+	testMetalPNG      string
+	testMetalPNGErr   error
 )
 
 func TestMain(m *testing.M) {
@@ -125,6 +129,24 @@ func TestMain(m *testing.M) {
 			Height: 180,
 			Scale:  1,
 		})
+	}
+
+	// Compile and render a Metal ShaderLibrary preview on the main thread.
+	metalSrc := filepath.Join(dir, "Effects.metal")
+	metalSwiftSrc := filepath.Join(dir, "MetalPreview.swift")
+	if err := os.WriteFile(metalSrc, []byte(sampleMetalShader), 0o644); err != nil {
+		panic(err)
+	}
+	if err := os.WriteFile(metalSwiftSrc, []byte(sampleMetalSwift), 0o644); err != nil {
+		panic(err)
+	}
+	testMetalBundle, testMetalErr = preview.CompileAndLoadWithOptions(preview.CompileOptions{
+		CacheDir:   filepath.Join(dir, "cache"),
+		MetalFiles: []string{metalSrc},
+	}, metalSwiftSrc)
+	if testMetalErr == nil && len(testMetalBundle.Entries()) >= 1 {
+		testMetalPNG = filepath.Join(dir, "metal-shader.png")
+		testMetalPNGErr = swiftui.RenderPNG(testMetalPNG, testMetalBundle.Entries()[0].View(), 120, 120, 1)
 	}
 
 	code := m.Run()

@@ -36,6 +36,9 @@ func (b *Bundle) CanHotPatch(next *Bundle) bool {
 	if b.ModuleName == "" || b.ModuleName != next.ModuleName {
 		return false
 	}
+	if b.metallibPath != next.metallibPath {
+		return false
+	}
 	if b.handle == nil || next.handle == nil || len(b.txSyms) == 0 {
 		return false
 	}

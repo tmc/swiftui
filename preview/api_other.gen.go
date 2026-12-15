@@ -94,6 +94,13 @@ func (b *Bundle) Entries() []*Entry {
 	return zero0
 }
 
+// MetallibPath returns the path to the compiled default.metallib associated
+// with this bundle, or "" if no Metal shaders were compiled.
+func (b *Bundle) MetallibPath() string {
+	var zero0 string
+	return zero0
+}
+
 // CompileOptions configures how [CompileAndLoadWithOptions] invokes swiftc.
 type CompileOptions struct {
 	// CacheDir overrides the compiled dylib cache directory.
@@ -109,6 +116,11 @@ type CompileOptions struct {
 	// Primary files can reference internal types in DepFiles without extra
 	// imports, and editing a primary file reuses the cached DepFiles objects.
 	DepFiles []string
+	// MetalFiles lists Metal shader source files (.metal) to compile into a
+	// companion default.metallib for SwiftUI ShaderLibrary and MTLDevice use.
+	// When AutoSPM is true, .metal files in the owning SwiftPM target are also
+	// discovered automatically.
+	MetalFiles []string
 	// IncludeDirs lists additional Swift module search paths passed via -I.
 	IncludeDirs []string
 	// FrameworkDirs lists additional framework search paths passed via -F.
