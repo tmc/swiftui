@@ -3,8 +3,12 @@
 package swiftui_test
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"fmt"
+	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
 	"testing"
@@ -16,17 +20,29 @@ func TestToggleStyle(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "toggle.png")
 	runOnMain(t, func() error {
 		on := ui.NewState(true)
-		digests := make(map[string][32]byte)
+		// Warm up the renderer before comparing adjacent captures.
+		for range 2 {
+			view := ui.Toggle("Enabled", on.Binding()).ToggleStyle(ui.ToggleStyleAutomatic)
+			if err := ui.RenderPNG(path, view, 140, 44, 1); err != nil {
+				return err
+			}
+		}
+		renders := make(map[string]image.Image)
 		for _, tc := range []struct {
-			name  string
-			style ui.ToggleStyle
+			name   string
+			style  ui.ToggleStyle
+			symbol string
 		}{
-			{"automatic", ui.ToggleStyleAutomatic},
-			{"switch", ui.ToggleStyleSwitch},
-			{"checkbox", ui.ToggleStyleCheckbox},
-			{"button", ui.ToggleStyleButton},
-			{"fallback", ui.ToggleStyle(99)},
+			{"automatic", ui.ToggleStyleAutomatic, ""},
+			{"fallback", ui.ToggleStyle(99), ""},
+			{"switch", ui.ToggleStyleSwitch, "$s7SwiftUI17SwitchToggleStyleV"},
+			{"checkbox", ui.ToggleStyleCheckbox, "$s7SwiftUI19CheckboxToggleStyleV"},
+			{"button", ui.ToggleStyleButton, ""},
 		} {
+			// Distinct renders alone cannot detect a reversal of the styles.
+			if tc.symbol != "" && ui.ToggleStyleSymbol(tc.style) != tc.symbol {
+				return fmt.Errorf("ToggleStyle(%s) resolved to %s, want %s", tc.name, ui.ToggleStyleSymbol(tc.style), tc.symbol)
+			}
 			view := ui.Toggle("Enabled", on.Binding()).ToggleStyle(tc.style)
 			if err := ui.RenderPNG(path, view, 140, 44, 1); err != nil {
 				return fmt.Errorf("ToggleStyle(%s): %w", tc.name, err)
@@ -35,16 +51,41 @@ func TestToggleStyle(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			digests[tc.name] = sha256.Sum256(data)
+			img, err := png.Decode(bytes.NewReader(data))
+			if err != nil {
+				return err
+			}
+			renders[tc.name] = img
 		}
-		if digests["automatic"] != digests["fallback"] {
+		if !sameToggleRender(renders["automatic"], renders["fallback"]) {
 			return fmt.Errorf("ToggleStyle fallback did not match automatic")
 		}
-		if digests["switch"] == digests["checkbox"] {
+		if sameToggleRender(renders["switch"], renders["checkbox"]) {
 			return fmt.Errorf("ToggleStyle switch and checkbox rendered identically")
 		}
 		return nil
 	})
+}
+
+// On macOS 27 identical automatic draws can differ by one green level at
+// (6,12). Allow a total RGB difference of one across the entire image.
+func sameToggleRender(a, b image.Image) bool {
+	if a.Bounds() != b.Bounds() {
+		return false
+	}
+	delta := 0
+	bounds := a.Bounds()
+	for row := bounds.Min.Y; row < bounds.Max.Y; row++ {
+		for col := bounds.Min.X; col < bounds.Max.X; col++ {
+			x := color.NRGBAModel.Convert(a.At(col, row)).(color.NRGBA)
+			y := color.NRGBAModel.Convert(b.At(col, row)).(color.NRGBA)
+			delta += int(max(x.R, y.R)-min(x.R, y.R)) + int(max(x.G, y.G)-min(x.G, y.G)) + int(max(x.B, y.B)-min(x.B, y.B))
+			if x.A != y.A || delta > 1 {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func TestTextFieldStyle(t *testing.T) {

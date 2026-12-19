@@ -12,9 +12,10 @@ func SwiftView(build func(*Scope) (swiftuibind.View, error)) View {
 
 // Test-only exports for package swiftui_test.
 var (
-	NewScope         = newScope
-	NewHostWithLib   = newHostWithLib
-	NewGoViewWithLib = newGoViewWithLib
+	ToggleStyleSymbol = toggleStyleSymbol
+	NewScope          = newScope
+	NewHostWithLib    = newHostWithLib
+	NewGoViewWithLib  = newGoViewWithLib
 )
 
 func MaterializeView(v Viewable, s *Scope) (swiftuibind.View, error) {
