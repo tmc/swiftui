@@ -4,8 +4,10 @@ package main
 
 import (
 	"fmt"
+	"github.com/tmc/swiftui/internal/hosttest"
 	"os"
 	"runtime"
+	"sync"
 	"testing"
 
 	"github.com/ebitengine/purego/objc"
@@ -55,6 +57,7 @@ func exerciseNativeForm() error {
 	app := send(class("NSApplication"), "sharedApplication")
 	send(app, "setActivationPolicy:", int(1))
 	send(app, "finishLaunching")
+	hosttest.EnableAccessibility()
 	view, err := h.NSView()
 	if err != nil {
 		return err
@@ -76,11 +79,28 @@ func exerciseNativeForm() error {
 	pumpAppKit()
 
 	editors := findViews(view, "NSSecureTextField")
-	pickers := findViews(view, "NSPopUpButton")
-	if len(editors) != 1 || len(pickers) != 1 {
-		return fmt.Errorf("native form has %d secure fields and %d popup buttons, want one of each", len(editors), len(pickers))
+	native := findViews(view, "NSPopUpButton")
+	pickerControl := func() (objc.ID, error) {
+		if len(native) == 0 {
+			return hosttest.Control(view, "AXPopUpButton")
+		}
+		buttons := findViews(view, "NSPopUpButton")
+		if len(buttons) != 1 {
+			return 0, fmt.Errorf("found %d popup buttons, want 1", len(buttons))
+		}
+		return buttons[0], nil
 	}
-	field, picker := editors[0], pickers[0]
+	picker, err := pickerControl()
+	if err != nil {
+		return err
+	}
+	if len(native) == 0 && pickerValue(picker) != frequencies[0] {
+		return fmt.Errorf("initial picker value = %q, want %q", pickerValue(picker), frequencies[0])
+	}
+	if len(editors) != 1 {
+		return fmt.Errorf("found %d secure fields, want 1", len(editors))
+	}
+	field := editors[0]
 	if !objc.Send[bool](w, objc.RegisterName("makeFirstResponder:"), field) {
 		return fmt.Errorf("secure field did not become first responder")
 	}
@@ -102,11 +122,21 @@ func exerciseNativeForm() error {
 	}
 	send(w, "makeFirstResponder:", objc.ID(0))
 
-	menu := send(picker, "menu")
+	var menu objc.ID
+	if len(native) == 0 {
+		menu, err = pressPicker(picker)
+		if err != nil {
+			return err
+		}
+		defer send(menu, "release")
+	} else {
+		menu = send(picker, "menu")
+	}
 	if got := objc.Send[int](menu, objc.RegisterName("numberOfItems")); got != len(frequencies) {
 		return fmt.Errorf("native picker has %d items, want %d", got, len(frequencies))
 	}
 	send(menu, "performActionForItemAtIndex:", int(1))
+	pumpAppKit()
 	if f.frequency.Get() != 1 || !h.Dirty() {
 		return fmt.Errorf("native Picker action selected %d, want 1 with invalidation", f.frequency.Get())
 	}
@@ -116,12 +146,19 @@ func exerciseNativeForm() error {
 		return fmt.Errorf("render after Go update: rendered=%v err=%v", rendered, err)
 	}
 	pumpAppKit()
-	pickers = findViews(view, "NSPopUpButton")
+	current, err := pickerControl()
+	if err != nil {
+		return err
+	}
 	editors = findViews(view, "NSSecureTextField")
-	if len(pickers) != 1 || pickers[0] != picker || len(editors) != 1 || editors[0] != field {
+	if current != picker || len(editors) != 1 || editors[0] != field {
 		return fmt.Errorf("rerender replaced native form controls")
 	}
-	if got := objc.Send[int](picker, objc.RegisterName("indexOfSelectedItem")); got != 2 {
+	if len(native) == 0 {
+		if got := pickerValue(current); got != frequencies[2] {
+			return fmt.Errorf("picker after Go update = %q, want %q", got, frequencies[2])
+		}
+	} else if got := objc.Send[int](picker, objc.RegisterName("indexOfSelectedItem")); got != 2 {
 		return fmt.Errorf("native Picker selected %d after Go update, want 2", got)
 	}
 	value := send(field, "stringValue")
@@ -152,4 +189,47 @@ func findViews(root objc.ID, name string) []objc.ID {
 func pumpAppKit() {
 	deadline := send(class("NSDate"), "dateWithTimeIntervalSinceNow:", 0.1)
 	send(send(class("NSRunLoop"), "currentRunLoop"), "runUntilDate:", deadline)
+}
+
+func pickerValue(picker objc.ID) string {
+	return objc.Send[string](send(picker, "accessibilityValue"), objc.RegisterName("UTF8String"))
+}
+
+// The form test runs on the AppKit main thread. Capture the menu opened by
+// the accessibility press so both picker implementations use the same action.
+var openedMenu objc.ID
+var menuObserver = sync.OnceValues(func() (objc.Class, error) {
+	return objc.RegisterClass("TMCPureControlsMenuObserver", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{{
+		Cmd: objc.RegisterName("menuOpened:"),
+		Fn: func(_ objc.ID, _ objc.SEL, n objc.ID) {
+			menu := send(n, "object")
+			openedMenu = send(menu, "retain")
+			// Tracking has not started yet. Cancel inside the menu's tracking loop.
+			modes := send(class("NSArray"), "arrayWithObject:", send(class("NSString"), "stringWithUTF8String:", "NSEventTrackingRunLoopMode"))
+			send(menu, "performSelector:withObject:afterDelay:inModes:", objc.RegisterName("cancelTracking"), objc.ID(0), 0.01, modes)
+		},
+	}})
+})
+
+func pressPicker(picker objc.ID) (objc.ID, error) {
+	cls, err := menuObserver()
+	if err != nil {
+		return 0, err
+	}
+	obs := send(objc.ID(cls), "new")
+	defer send(obs, "release")
+	center := send(class("NSNotificationCenter"), "defaultCenter")
+	name := send(class("NSString"), "stringWithUTF8String:", "NSMenuDidBeginTrackingNotification")
+	send(center, "addObserver:selector:name:object:", obs, objc.RegisterName("menuOpened:"), name, objc.ID(0))
+	defer send(center, "removeObserver:", obs)
+	if !objc.Send[bool](picker, objc.RegisterName("accessibilityPerformPress")) {
+		return 0, fmt.Errorf("picker press failed")
+	}
+	pumpAppKit()
+	menu := openedMenu
+	openedMenu = 0
+	if menu == 0 {
+		return 0, fmt.Errorf("picker press did not open a menu")
+	}
+	return menu, nil
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/ebitengine/purego/objc"
 	"github.com/tmc/swiftgo/swiftclosure"
 	ui "github.com/tmc/swiftui"
+	"github.com/tmc/swiftui/internal/hosttest"
 	"github.com/tmc/swiftui/internal/swiftuibind"
 )
 
@@ -168,9 +169,6 @@ func replaceFieldText(editor objc.ID, text string) {
 
 func TestHostToggleTwoWay(t *testing.T) {
 	runOnMain(t, func() error {
-		app := send(class("NSApplication"), "sharedApplication")
-		send(app, "setActivationPolicy:", int(1))
-		send(app, "finishLaunching")
 		enabled := ui.NewState(false)
 		host, err := ui.NewHost(func() ui.Viewable {
 			return ui.Toggle("Enabled", enabled.Binding())
@@ -179,6 +177,10 @@ func TestHostToggleTwoWay(t *testing.T) {
 			return err
 		}
 		defer host.Close()
+		app := send(class("NSApplication"), "sharedApplication")
+		send(app, "setActivationPolicy:", int(1))
+		send(app, "finishLaunching")
+		hosttest.EnableAccessibility()
 		view, err := hostingView(host)
 		if err != nil {
 			return err
@@ -200,6 +202,11 @@ func TestHostToggleTwoWay(t *testing.T) {
 			return append(findViews(view, "NSButton"), findViews(view, "NSSwitch")...)
 		}
 		controls := toggles()
+		if len(controls) == 0 {
+			return checkAXBinding(view, host, "AXCheckBox", 0, 1, 0,
+				func(el objc.ID) bool { return objc.Send[bool](el, objc.RegisterName("accessibilityPerformPress")) },
+				func() bool { return enabled.Get() }, func() { enabled.Set(false) })
+		}
 		if len(controls) != 1 {
 			return fmt.Errorf("Toggle contains %d native controls, want 1", len(controls))
 		}
@@ -256,7 +263,6 @@ func clickInWindow(win objc.ID, location swiftuibind.CGPoint) bool {
 
 func TestHostSliderTwoWay(t *testing.T) {
 	runOnMain(t, func() error {
-		send(class("NSApplication"), "sharedApplication")
 		volume := ui.NewState(0.25)
 		host, err := ui.NewHost(func() ui.Viewable {
 			return ui.Slider("Volume", volume.Binding(), 0, 1)
@@ -265,11 +271,37 @@ func TestHostSliderTwoWay(t *testing.T) {
 			return err
 		}
 		defer host.Close()
+		app := send(class("NSApplication"), "sharedApplication")
+		send(app, "setActivationPolicy:", int(1))
+		send(app, "finishLaunching")
+		hosttest.EnableAccessibility()
 		view, err := hostingView(host)
 		if err != nil {
 			return err
 		}
 		sliders := findViews(view, "NSSlider")
+		if len(sliders) == 0 {
+			win := send(send(class("NSWindow"), "alloc"), "initWithContentRect:styleMask:backing:defer:",
+				nsRect{0, 0, 240, 100}, uint(1), uint(2), false)
+			send(win, "setReleasedWhenClosed:", false)
+			send(win, "setContentView:", view)
+			send(win, "makeKeyAndOrderFront:", objc.ID(0))
+			defer func() {
+				send(win, "close")
+				send(win, "release")
+			}()
+			pumpAppKit()
+			if err := host.Render(); err != nil {
+				return err
+			}
+
+			return checkAXBinding(view, host, "AXSlider", 0.25, 0.75, 0.5,
+				func(el objc.ID) bool {
+					send(el, "setAccessibilityValue:", send(class("NSNumber"), "numberWithDouble:", 0.75))
+					return true
+				},
+				func() bool { return volume.Get() == 0.75 }, func() { volume.Set(0.5) })
+		}
 		if len(sliders) != 1 {
 			return fmt.Errorf("Slider contains %d NSSliders, want 1", len(sliders))
 		}
@@ -449,4 +481,57 @@ func TestHostRenderPanicInView(t *testing.T) {
 		}
 		return nil
 	})
+}
+
+// SwiftUI can draw a control itself without an AppKit control subview.
+func checkAXBinding(view objc.ID, host *ui.Host, role string, initial, edited, reset float64, edit func(objc.ID) bool, written func() bool, update func()) error {
+	// The first query starts SwiftUI's lazy accessibility layout.
+	control, err := hosttest.Control(view, role)
+	for deadline := time.Now().Add(2 * time.Second); err != nil && time.Now().Before(deadline); {
+		send(view, "layoutSubtreeIfNeeded")
+		pumpAppKit()
+		control, err = hosttest.Control(view, role)
+	}
+	if err != nil {
+		return err
+	}
+	check := func(want float64) error {
+		el, err := hosttest.Control(view, role)
+		if err != nil {
+			return err
+		}
+		if el != control {
+			return fmt.Errorf("%s replaced during render", role)
+		}
+		n := send(el, "accessibilityValue")
+		if n == 0 {
+			return fmt.Errorf("%s missing value", role)
+		}
+		if got := objc.Send[float64](n, objc.RegisterName("doubleValue")); got != want {
+			return fmt.Errorf("%s value = %g, want %g", role, got, want)
+		}
+		return nil
+	}
+	if err := check(initial); err != nil {
+		return err
+	}
+	if !edit(control) {
+		return fmt.Errorf("%s action failed", role)
+	}
+	pumpAppKit()
+	if !written() || !host.Dirty() {
+		return fmt.Errorf("%s edit did not update Go state and invalidate host", role)
+	}
+	render := func(want float64) error {
+		if ok, err := host.RenderIfDirty(); err != nil || !ok {
+			return fmt.Errorf("%s render: rendered=%v err=%v", role, ok, err)
+		}
+		pumpAppKit()
+		return check(want)
+	}
+	if err := render(edited); err != nil {
+		return err
+	}
+	update()
+	return render(reset)
 }
