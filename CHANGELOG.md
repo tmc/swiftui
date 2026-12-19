@@ -1,6 +1,6 @@
 # Changelog
 
-## v0.1.2
+## v0.1.2 - 2026-12-19
 
 - Set `RenderOptions.TransparentBackground` to preserve transparency when
   capturing a hosted view offscreen.
